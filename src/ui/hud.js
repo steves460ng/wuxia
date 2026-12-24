@@ -12,7 +12,7 @@ import { isFriend, isFriendFac } from '../game/faction.js';
 import { sfx } from '../core/audio.js';
 import { POTCD } from '../game/tempo.js';
 import { open } from './windows.js';
-import { WHEN, prof, profI, skCond } from '../game/prof.js';
+import { prof, profI, pickProf, skCond } from '../game/prof.js';
 const $ = s => document.querySelector(s); const hud = $('#hud');
 export const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const MENU = [['bag', '囊', '가방'], ['char', '身', '인물'], ['skill', '功', '무공'], ['sect', '派', '문파'], ['gacha', '運', '뽑기'], ['forge', '鍛', '강화'], ['card', '化', '화신'], ['map', '圖', '지도'], ['realm', '城', '세력'], ['quest', '令', '임무'], ['tower', '武', '비무'], ['reborn', '蛻', '환생'], ['book', '獸', '도감'], ['set', '設', '설정']];
@@ -21,9 +21,9 @@ export function buildHud() {
   hud.innerHTML = `<button id="me" class="frame" data-open="char" aria-label="인물 정보"><span class="lv"></span><div class="nm"><b></b><span class="pw"></span></div><div class="bar hp"><i></i><em></em></div><div class="bar mp"><i></i><em></em></div></button><div id="buffs"></div><div id="quest"></div>
   <div id="cur" class="frame"><span class="g"></span><span class="j"></span></div><button id="mapbox" class="frame" data-open="map" aria-label="지도"><canvas id="mini" width="276" height="224"></canvas><div class="mn"></div></button><button id="mtog" class="mb" aria-label="메뉴"><span class="hj">☰</span><span>메뉴</span></button><div id="menu">${MENU.map(m => `<button class="mb" data-open="${m[0]}"><span class="hj">${m[1]}</span><span>${m[2]}</span></button>`).join('')}</div>
   <div id="tgt" class="frame" hidden></div><div id="sg" class="frame" hidden></div><div id="cap" class="frame" hidden><div></div><div class="bar"><i></i></div></div><div id="chat" aria-label="대화"></div>
-  <div id="act"><button id="atk"><span class="hj">擊</span>공격</button><button id="auto"><span class="hj">自</span>자동</button><button id="prof" data-open="prof" aria-label="자동 사냥 설정"></button><div class="grp" id="sks">${Array.from({ length: 8 }, (_, i) => `<button class="sk emp" data-i="${i}"></button>`).join('')}</div><div class="grp" id="its">${['hp', 'mp1', 'tele', 'ret'].map(k => `<button class="sk el" data-k="${k}"></button>`).join('')}</div></div><div id="joy"><i></i></div><div id="xp"><i></i><em></em></div>`;
+  <div id="act"><button id="atk"><span class="hj">擊</span>공격</button><button id="auto"><span class="hj">自</span>자동</button><div id="prof" role="group" aria-label="자동 사냥 설정">${[0, 1, 2].map(i => `<button data-p="${i}">${i + 1}</button>`).join('')}</div><div class="grp" id="sks">${Array.from({ length: 8 }, (_, i) => `<button class="sk emp" data-i="${i}"></button>`).join('')}</div><div class="grp" id="its">${['hp', 'mp1', 'tele', 'ret'].map(k => `<button class="sk el" data-k="${k}"></button>`).join('')}</div></div><div id="joy"><i></i></div><div id="xp"><i></i><em></em></div>`;
   hud.addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { sfx('ui'); $('#menu').classList.remove('on'); open(o.dataset.open); return; } const q = e.target.closest('[data-q]'); if (q) { questTap(q.dataset.q); } });
-  $('#mtog').onclick = () => $('#menu').classList.toggle('on'); $('#auto').onclick = toggleAuto;
+  $('#mtog').onclick = () => $('#menu').classList.toggle('on'); $('#auto').onclick = toggleAuto; $('#prof').onclick = e => { const b = e.target.closest('[data-p]'), i = +b?.dataset.p; if (!b) return; sfx('ui'); if (i === G.s.ps) { open('prof', { tab: String(i) }); return; } G.s.ps = i; pickProf(G.p, 1); toast(`자동 사냥 설정 ${i + 1}번`, 'good'); };
   $('#atk').onclick = () => { const p = G.p; const t = alive(p.target) && foe(p, p.target) ? p.target : autoTarget(p, 14); if (t) { p.target = t; p.cmd = { t: 'atk', e: t }; } else toast('주변에 적이 없습니다'); };
   $('#sks').querySelectorAll('.sk').forEach(b => { let tm, long; const i = +b.dataset.i; b.onclick = () => { if (long) { long = 0; return; } press(i); }; const st = () => { tm = setTimeout(() => { long = 1; tgAuto(i); }, 480); }, en = () => clearTimeout(tm); b.onpointerdown = st; b.onpointerup = en; b.onpointerleave = en; b.oncontextmenu = e => { e.preventDefault(); if (!touch) tgAuto(i); }; });
   $('#its').onclick = e => { const b = e.target.closest('[data-k]'); if (b) pressItem(b.dataset.k); }; joystick(); drawSkills(); drawItems(); drawProf(); quests(); hud.hidden = false;
@@ -33,7 +33,7 @@ const tgAuto = i => { const id = G.s.bar[i]; if (!id) return; const f = prof(), 
 const flash = (b, ok = 1) => { if (!b) return; b.classList.remove('hit', 'no'); void b.offsetWidth; b.classList.add(ok ? 'hit' : 'no'); setTimeout(() => b.classList.remove('hit', 'no'), 450); }, tick_ = () => { try { navigator.vibrate?.(12); } catch { } };
 const skB = i => hud.querySelectorAll('#sks .sk')[i], itB = k => hud.querySelector(`#its [data-k=${HEALS.includes(k) ? 'hp' : k}]`);
 on('cast', id => flash(skB(G.s.bar.indexOf(id)))); on('used', k => flash(itB(k)));
-function drawProf() { const b = $('#prof'); if (!b) return; const i = profI(); b.innerHTML = `<b>${i + 1}</b><span>${i ? WHEN[prof().when][0] : '기본'}</span>`; b.classList.toggle('sw', i !== G.s.ps); }
+function drawProf() { const b = $('#prof'); if (!b) return; const i = profI(); b.querySelectorAll('button').forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('base', k === G.s.ps && k !== i); x.setAttribute('aria-pressed', k === i); x.setAttribute('aria-label', `자동 사냥 설정 ${k + 1}번${k === i ? ', 다시 누르면 고치기' : ''}`); }); }
 on('prof', () => { if (hud.hidden) return; drawProf(); drawSkills(); });
 export const press = i => { const id = G.s.bar[i]; if (!id) { open('skill'); return; } tick_(); const p = G.p, c = p.cds[id]; if (cast(id)) return; const go = p.cmd?.t === 'skill' && p.cmd.id === id; flash(skB(i), go); if (!go && c > 0) toast(`${SK[id].n}: ${Math.ceil(c)}초 뒤에 쓸 수 있습니다`, 'bad'); };
 export function pressItem(k) { tick_(); if (!use_(k)) flash(itB(k), 0); }
