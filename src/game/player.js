@@ -12,7 +12,7 @@ import { killRep, isFriend, isFriendFac, att } from './faction.js';
 import { slash, decal, levelUpFx, pillar, burst, part, ring } from '../gfx/fx.js';
 import { num, say } from '../gfx/overlay.js';
 import { sfx } from '../core/audio.js';
-import { save } from './save.js';
+import { save } from './save.js'; import { sell } from './ops.js'; import { needMend, mendWorn } from './wear.js';
 import { perish } from './corpse.js';
 import { SLOW, POTCD, REWARD } from './tempo.js';
 import { prof, pickProf, condOk, onMe } from './prof.js';
@@ -34,21 +34,31 @@ export function useItem(k, quiet) {
   s.bag[k]--; emit('bag'); emit('used', k); return true;
 }
 function autoPot(p) {
-  const s = G.s, A = prof(), run = A.flee !== 'none'; if (G.auto && s.set.buyPot && !G.trial && HEALS.reduce((a, k) => a + (s.bag[k] || 0), 0) < 10) { const k = [...HEALS].reverse().find(k => p.lv >= ST[k].lv && s.gold >= ST[k].p * 60) , c = k && Math.round(ST[k].p * 60 * G.d.price); if (k) { s.gold -= c; s.bag[k] = (s.bag[k] || 0) + 50; log(`${ST[k].n} 50개를 배달받았다 (${fmt(c)}냥)`, 'item'); emit('bag'); } }
+  const s = G.s, A = prof(), run = A.flee !== 'none';
   // 위급하면 귀환: 회복약으로도 버티지 못할 때 부적으로 빠져나온다
-  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !want(e, p) || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && !G.siege && !G.trial && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret', c = ST[w].p * 6; if (!s.bag[w] && s.set.buyPot && s.gold >= c) { s.gold -= c; s.bag[w] = 5; } const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = spotAt(); toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; fled(at, k === 'tele'); return; } }
-  if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; if (!HEALS.some(k => s.bag[k] > 0) && G.auto && s.set.autoRet && p.hp < p.maxhp * .4 && !G.siege && !G.trial && G.map.type !== 'x' && !inTown() && s.bag.ret > 0) { const at = spotAt(); toast('회복약이 떨어져 보급하러 마을로 갑니다', 'bad'); useItem('ret'); G.back = { ...at, buy: 1 }; return; } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of ['haste', 'brave']) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
+  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !want(e, p) || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && !G.siege && !G.trial && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret'; const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = spotAt(); toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; else G.sup = 1; fled(at, k === 'tele'); return; } }
+  if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; } if (G.auto && s.set.autoRet && !G.siege && !G.trial && !p.warp && !inTown() && s.bag.ret > 0) { const why = errand(p); if (why) { const at = spotAt(); toast(`${why} 마을에 다녀옵니다`, 'bad'); useItem('ret'); G.back = at; G.sup = 1; return; } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of ['haste', 'brave']) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
 // 위급해서 귀환했으면 회복한 뒤 있던 자리로 돌아간다. 5분 안에 세 번 쫓겨 오면 버거운 곳으로 보고 그만둔다
 // 사냥 자리: 자동을 켠 곳이다. 이 둘레만 걸어 다니며 보이는 적을 잡는다. 순간이동은 피신과 보급에서 돌아올 때만 한다
 const ROAM = 16, LEASH = 26, SIGHT = 15;
 const setSpot = (x, z) => { G.spot = { m: G.map.id, x, z }; G.p.quiet = G.time; }, spotHere = () => G.spot?.m === G.map.id ? G.spot : null;
 const spotAt = () => { const s = spotHere() || G.p; return { m: G.map.id, x: s.x, z: s.z }; };
 const strayed = e => { const s = G.auto && G.map.type !== 'x' && !G.siege && !G.trial && G.postGoal == null && spotHere(); return !!s && dist2(e.x, e.z, s.x, s.z) > LEASH; };
-// 보급: 마을에서 제값에 회복약을 채운다
-function resupply() { const s = G.s, p = G.p, k = [...HEALS].reverse().find(k => p.lv >= ST[k].lv && s.gold >= Math.round(ST[k].p * 50 * G.d.price)); if (!k) { G.back = null; G.auto = false; emit('auto'); toast('금화가 모자라 회복약을 사지 못했습니다', 'bad'); return false; } const c = Math.round(ST[k].p * 50 * G.d.price); s.gold -= c; s.bag[k] = (s.bag[k] || 0) + 50; log(`${ST[k].n} 50개를 샀다 (${fmt(c)}냥)`, 'item'); emit('bag'); G.back.buy = 0; return true; }
+// 마을 심부름: 약이 떨어지거나, 가방이 차거나, 장비가 닳으면 귀환 부적으로 마을에 가서 한꺼번에 처리하고 돌아온다
+export const junk = r => G.s.inv.filter(i => i.r < r && !i.lock && !i.e && !betterThan(i));
+let supT = -1e4; const heals = () => HEALS.reduce((a, k) => a + (G.s.bag[k] || 0), 0);
+function errand(p) { const s = G.s; if (prof().pot && !heals() && p.hp < p.maxhp * .4) return '회복약이 떨어져'; if (G.time >= supT && G.time - supT < 600) return null; if (s.set.sellR && s.inv.length >= INVMAX && junk(s.set.sellR).length) return '가방이 가득 차'; return s.set.autoMend && needMend() ? '장비가 닳아' : null; }
+function supply() {
+  const s = G.s, p = G.p, d = G.d.price, did = []; G.sup = 0; supT = G.time; const get = (k, n) => { const c = Math.round(ST[k].p * n * d); if (n < 1 || s.gold < c) return false; s.gold -= c; s.bag[k] = (s.bag[k] || 0) + n; did.push(`${ST[k].n} ${n}개 구입`); return true; };
+  if (s.set.sellR) { const l = junk(s.set.sellR); if (l.length) did.push(`장비 ${l.length}개를 ${fmt(sell(l))}냥에 판매`); }
+  get('ret', 3 - (s.bag.ret || 0)); if (heals() < 30) { const k = [...HEALS].reverse().find(k => p.lv >= ST[k].lv && s.gold >= Math.round(ST[k].p * 50 * d)); if (k) get(k, 50); else get('hp1', Math.min(50, Math.floor(s.gold / (ST.hp1.p * d + .1)))); }
+  if (prof().flee === 'tele') get('tele', 5 - (s.bag.tele || 0)); if (s.set.autoMend) { const r = mendWorn(); if (r.n) did.push(`장비 ${r.n}개 수리`); }
+  if (did.length) { log(`마을 볼일: ${did.join(', ')}`, 'item'); emit('bag'); } if (heals() >= 5) return true;
+  G.back = null; G.auto = false; emit('auto'); toast('금화가 모자라 회복약을 사지 못했습니다', 'bad'); return false;
+}
 let flT = []; function fled(at, near) { flT = flT.filter(t => t <= G.time && G.time - t < 300); flT.push(G.time); if (flT.length < 3) { G.back = at; return; } flT = []; G.postGoal = G.spot = null; toast(near ? '너무 위험한 곳이라 돌아가지 않고 다른 자리에서 사냥합니다' : '너무 위험한 곳이라 돌아가지 않고 마을 근처에서 사냥합니다', 'bad'); }
 function goBack() { const b = G.back; G.back = null; toast('사냥하던 자리로 돌아갑니다', 'good'); if (b.m === G.map.id) warp(b.x, b.z); else { sfx('port'); emit('fade'); emit('go', b.m, [b.x, b.z]); } setSpot(b.x, b.z); return true; }
-on('auto', () => { G.back = G.spot = null; if (G.p) G.p.seek = 0; });
+on('auto', () => { G.back = G.spot = null; G.sup = 0; if (G.p) G.p.seek = 0; });
 export const inTown = () => { const t = G.map.town; return t && dist2(G.p.x, G.p.z, t.x, t.z) < t.r; };
 export function goTo(x, z, then) { const p = G.p; p.path = G.map.path(p.x, p.z, x, z, 9000); p.cmd = { t: 'move', then }; }
 // ── 순간이동(축지) ── 기를 모은 뒤 떠난다. 떠난 자리와 도착한 자리에 빛기둥이 선다
@@ -116,7 +126,7 @@ const hunted = p => G.ents.some(e => e.tgt === p && alive(e) && dist(e, p) < 14)
 function autoHunt(p, dt) {
   if (p.rest) { if (prof().flee === 'none' || p.hp >= p.maxhp * .9 || hunted(p)) p.rest = 0; else { if (p.st === 'run') setSt(p, 'idle'); return; } } // 순간이동으로 피한 뒤에는 숨을 고른다
   if ((prof().flee !== 'none' || G.back) && !G.siege && !G.trial && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
-  if (G.back && !G.siege && !G.trial) { if (p.hp < p.maxhp * .9) { if (!hunted(p)) { if (p.st === 'run') setSt(p, 'idle'); return; } } else if ((!G.back.buy || resupply()) && goBack()) return; if (!G.auto) return; }
+  if (G.back && !G.siege && !G.trial) { if (p.hp < p.maxhp * .9) { if (!hunted(p)) { if (p.st === 'run') setSt(p, 'idle'); return; } } else if ((!G.sup || !inTown() || supply()) && goBack()) return; if (!G.auto) return; } if (G.sup && !G.siege && !G.trial && inTown() && !supply()) return;
   if ((p.autoT = (p.autoT || 0) - dt) > 0) { if (p.st === 'run') setSt(p, 'idle'); return; } p.autoT = .12; if (G.siege && G.siegeGoal) { const h = throne(); if (h && dist2(p.x, p.z, h.x, h.z) > 1.4) { goTo(h.x, h.z); return; } const t = autoTarget(p, 13); if (t) { p.cmd = { t: 'atk', e: t }; return; } const g = G.siegeGoal(); if (g && dist2(p.x, p.z, g.x, g.z) > 1.6) goTo(g.x, g.z); return; }
   if (G.map.type === 'field' && takePost(p)) return;
   const far = G.trial ? 32 : SIGHT, t = autoTarget(p, far); if (t) { p.quiet = G.time; if (!spotHere() && !inTown() && !G.trial) setSpot(...(p.seek ? [t.x, t.z] : [p.x, p.z])); p.seek = 0; p.cmd = { t: 'atk', e: t }; p.target = t; return; } if (G.trial) return;
@@ -126,7 +136,7 @@ function autoHunt(p, dt) {
   if (s && G.time - p.quiet < 40) { let x = s.x, z = s.z; for (let i = 0; i < 12; i++) { const a = R() * TAU, r = rnd(5, ROAM), X = s.x + Math.sin(a) * r, Z = s.z + Math.cos(a) * r; if (G.map.reachable(X, Z) && dist2(X, Z, p.x, p.z) > 6 && (G.map.type !== 'dungeon' || G.map.los(s.x, s.z, X, Z))) { x = X; z = Z; break; } } roam(p, x, z); return; }
   G.spot = null; p.seek = 1; let b = null, bd = 1e9; for (const q of G.map.packs) { const d = dist2(q.x, q.z, p.x, p.z); if (d < bd && q.ms?.some(ok)) { bd = d; b = q; } }
   if (b) { const m = b.ms.find(ok); roam(p, m.x, m.z); return; }
-  if (!(p.noFoe > G.time)) { p.noFoe = G.time + 45; if (G.map.type === 'field') toast('이 지역에는 벨 만한 적이 없습니다. 지도에서 다른 지역을 골라 보세요'); } roam(p, ...G.map.near(p.x + rnd(-12, 12), p.z + rnd(-12, 12), 3));
+  if (!(p.noFoe > G.time)) { p.noFoe = G.time + 45; if (G.map.type === 'field') toast('이 지역에는 벨 만한 적이 없습니다. 마을의 전송 술사에게 다른 지역으로 보내 달라고 하세요'); } roam(p, ...G.map.near(p.x + rnd(-12, 12), p.z + rnd(-12, 12), 3));
 }
 const roam = (p, x, z) => { goTo(x, z); p.cmd.roam = 1; };
 // ── 성장 ──
@@ -142,10 +152,10 @@ export const INVMAX = 150;
 // 가방이 가득 차면 가장 쓸모없는 것을 팔아 자리를 만든다(잠금·강화·영웅 이상·더 좋은 장비는 제외)
 let fullT = -99; function overflow(it) {
   const s = G.s, junk = s.inv.filter(i => i.r < 3 && !i.lock && !i.e && !betterThan(i)).sort((a, b) => a.r - b.r || itemPrice(a) - itemPrice(b))[0], better = it.r >= 3 || betterThan(it) || junk && (it.r > junk.r || it.r === junk.r && itemPrice(it) > itemPrice(junk));
-  const out = better && junk ? junk : it; s.gold += Math.round(itemPrice(out) * .3); if (G.time - fullT > 60) { fullT = G.time; toast('가방이 가득 차 낮은 장비부터 팝니다', 'bad'); }
-  if (out !== it) { s.inv = s.inv.filter(i => i !== out); s.inv.push(it); it.nw = 1; if (it.r >= 3) emit('rareitem', it); } else if (it.r >= 3) log(`가방에 자리가 없어 ${josa(String(it.n), '을/를')} 팔았습니다`, 'bad'); emit('bag'); return true;
+  const out = better && junk ? junk : it; if (G.time - fullT > 60) { fullT = G.time; toast('가방이 가득 차 낮은 장비부터 버립니다. 마을에서 정리하세요', 'bad'); }
+  if (out !== it) { s.inv = s.inv.filter(i => i !== out); s.inv.push(it); it.nw = 1; if (it.r >= 3) emit('rareitem', it); } else if (it.r >= 3) log(`가방에 자리가 없어 ${josa(String(it.n), '을/를')} 버렸습니다`, 'bad'); emit('bag'); return true;
 }
-export function addItem(it, quiet) { const s = G.s; if (s.inv.length >= INVMAX && !quiet) return overflow(it); if (s.inv.length >= INVMAX) { toast('가방이 가득 찼습니다', 'bad'); return false; } if (s.set.sellR && it.r < s.set.sellR && !quiet && !betterThan(it)) { const g = Math.round(itemPrice(it) * .3); s.gold += g; return true; } s.inv.push(it); it.nw = 1; if (it.r >= 3) { emit('rareitem', it); } emit('bag'); return true; }
+export function addItem(it, quiet) { const s = G.s; if (s.inv.length >= INVMAX && !quiet) return overflow(it); if (s.inv.length >= INVMAX) { toast('가방이 가득 찼습니다', 'bad'); return false; } s.inv.push(it); it.nw = 1; if (it.r >= 3) { emit('rareitem', it); } emit('bag'); return true; }
 export const canEquip = it => it.k !== 'weapon' || it.wt === CLASSES[G.s.cls].wt;
 export function betterThan(it) { if (!canEquip(it)) return false; const s = G.s, sl = it.k === 'ring' ? ['ring', 'ring2'] : [it.k]; return sl.some(k => !s.eq[k] || itemScore(it) > itemScore(s.eq[k])); }
 export function equip(it) { const s = G.s; if (!canEquip(it)) { toast('다른 세가의 무기입니다', 'bad'); return; } let k = it.k; if (k === 'ring') k = !s.eq.ring ? 'ring' : !s.eq.ring2 ? 'ring2' : itemScore(s.eq.ring) <= itemScore(s.eq.ring2) ? 'ring' : 'ring2'; const o = s.eq[k]; s.inv = s.inv.filter(x => x !== it); if (o) s.inv.push(o); s.eq[k] = it; it.nw = 0; calc(); playerLook(); emit('bag'); emit('quest'); sfx('ui'); }
