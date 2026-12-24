@@ -1,0 +1,20 @@
+import { G, emit } from '../core/g.js';
+import { CLASSES, skillsOf } from '../data/skills.js';
+import { FACTIONS, isDemon, RIVAL } from '../data/factions.js';
+import { REGIONS } from '../data/world.js';
+import { makeItem } from '../data/items.js';
+const KEY = 'wuxia.v1.', ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(KEY + k); v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, v); return true; } catch { return null; } };
+export const SLOTN = 3;
+export const peek = i => { try { return JSON.parse(ls('slot' + i)); } catch { return null; } };
+export const erase = i => ls('slot' + i, null);
+export const storage = { get() { try { return JSON.parse(ls('storage')) || []; } catch { return []; } }, set(a) { ls('storage', JSON.stringify(a)); } };
+export const DEFSET = { pot: .5, mpot: .25, buffPot: true, boss: false, elite: true, sellR: 0, vol: .5, bgm: .35, q: null, autoRet: true, chat: true, joy: null, zoom: null };
+export function newSave(name, cls, gender) {
+  const rep = {}; for (const f of FACTIONS) rep[f.id] = isDemon(f.id) ? -900 : 0; rep[cls] = 700; rep[RIVAL[cls]] = -150;
+  const s = { v: 1, name, cls, gender, guild: name + '방', lv: 1, xp: 0, gold: 500, gem: 300, pts: 0, sp: 0, st: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, hp: 1e9, mp: 1e9, inv: [], eq: {}, bag: { hp1: 30, mp1: 10, ret: 3, tele: 5, haste: 2 }, sk: {}, sects: [], bar: [null, null, null, null, null, null, null, null], auto: {}, rep, castle: REGIONS.map(r => ({ o: r.own, g: 0, tr: 0 })), posts: REGIONS.map(r => [0, 1, 2].map(i => ({ o: i === 0 ? r.loc[0] : i === 1 ? r.dem[0] : r.loc[1] || r.dem[1], g: 0 }))), cards: {}, form: null, pet: null, q: { i: 0, c: 0 }, bounty: null, set: { ...DEFSET }, map: 'r0', pos: null, pity: { gear: 0, form: 0, pet: 0 }, cnt: { kill: 0, boss: 0, elite: 0, die: 0, enh: 0, gacha: 0, siege: 0 }, kills: {}, lost: 0, t: 0, last: Date.now(), clears: {} };
+  const w = makeItem(1, 0, { kind: 'weapon', wt: CLASSES[cls].wt }), a = makeItem(1, 0, { kind: 'armor' }); w.ax = []; s.eq.weapon = w; s.eq.armor = a; const k = skillsOf(cls)[0]; s.sk[k.id] = { lv: 1, xp: 0 }; s.bar[0] = k.id; s.auto[k.id] = true; return s;
+}
+export function save() { const s = G.s; if (!s || G.noSave) return; if (G.p && !G.siege) { s.hp = Math.max(1, G.p.hp); s.mp = G.p.mp; s.map = G.map.id; s.pos = [G.p.x, G.p.z]; } s.last = Date.now(); if (!ls('slot' + G.slot, JSON.stringify(s))) emit('toast', '저장 공간을 사용할 수 없어 저장하지 못했습니다', 'bad'); }
+export function load(i) { const s = peek(i); if (!s) return null; s.set = { ...DEFSET, ...s.set }; return s; }
+export const exportCode = () => { save(); return btoa(unescape(encodeURIComponent(JSON.stringify(G.s)))); };
+export function importCode(c, slot) { try { const s = JSON.parse(decodeURIComponent(escape(atob(c.trim())))); if (!s || s.v !== 1 || !CLASSES[s.cls] || !s.sk || !s.rep) return false; return !!ls('slot' + slot, JSON.stringify(s)); } catch { return false; } }

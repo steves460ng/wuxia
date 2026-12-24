@@ -1,0 +1,83 @@
+// 개체 생성과 AI
+import { G, emit, log, toast } from '../core/g.js';
+import { clamp, dist, dist2, rnd, rint, R, chance, TAU, angDiff, pick } from '../core/util.js';
+import { SPECIES, FAC, isDemon } from '../data/factions.js';
+import { creatureSpec, npcSpec, playerSpec } from '../gfx/models.js';
+import { alive, foe, damage, heal, setSt, stunned, shoot, updStatus, addDot, cc, after, zone, targets, buff } from './combat.js';
+import { isFriend, isFriendFac, att } from './faction.js';
+import { slash, decal, ring, areaFx, burst, pillar } from '../gfx/fx.js';
+import { say } from '../gfx/overlay.js';
+import { sfx } from '../core/audio.js';
+let nid = 1;
+const ELF = { sorim: 'gold', mudang: 'holy', hwasan: 'petal', ami: 'holy', gonryun: 'ice', jeomchang: 'fire', gongdong: 'earth', jongnam: 'sword', cheongseong: 'wind', gaebang: 'nature', paeng: 'gold', dang: 'poison', jegal: 'thunder', namgung: 'sword', moyong: 'nature', cheonma: 'dark', hyeol: 'blood', bae: 'poison', myeong: 'fire', player: 'gold' };
+export const elOf = f => ELF[f] || 'phys';
+export const mobStat = (sp, lv, rank = sp.rank) => ({ hp: (30 + 14 * lv + 1.3 * lv * lv) * sp.hp * [1, 5, 22][rank], atk: (5 + 3 * lv + .2 * lv * lv) * sp.atk * [1, 1.35, 1.9][rank], def: 8 * lv * ('tkz'.includes(sp.a) ? 1.4 : 1) });
+export function mkMob(id, lv, x, z, o = {}) {
+  const sp = SPECIES[id], b = mobStat(sp, lv), spec = creatureSpec(sp), sc = spec.scale || 1; if (o.scale) spec.scale = sc * o.scale;
+  const e = { id: nid++, kind: 'mob', sp: id, a: sp.a, name: sp.n, fac: sp.fac, rank: sp.rank, lv, x, z, dir: rnd(0, TAU), hp: b.hp, maxhp: b.hp, atk: b.atk, def: b.def, base: { atk: b.atk, def: b.def, spd: sp.spd }, spd: sp.spd, as: sp.as, range: sp.range, asM: 1, rad: .38 * sc * ('gbo'.includes(sp.a) ? 1.5 : 1), st: 'idle', stT: 0, stD: 1, ai: 1, home: { x, z }, cd: rnd(0, 1), think: rnd(0, .4), skT: rnd(4, 8), spec, lift: 0, ...o };
+  if (o.mul) { e.hp = e.maxhp *= o.mul; e.base.atk = e.atk *= Math.sqrt(o.mul); } if (sp.rank === 2) e.glowC = FAC[sp.fac].c[2]; label(e); G.ents.push(e); return e;
+}
+export function label(e) {
+  if (e.kind === 'npc') { e.nameC = '#a8ffb8'; return; } if (e.side === 'P') { e.friendly = 1; e.nameC = '#8fd8ff'; e.title = e.title || FAC[e.fac]?.n; return; }
+  const v = att(e.fac), f = isFriend(e); if (e.friendly && !f && e.tgt == null) e.friendly = 0; e.friendly = f; e.nameC = e.war ? (f ? '#8dffa0' : '#ffb060') : f ? (v >= 3000 ? '#7fe0ff' : '#8dffa0') : v <= -500 || e.side === 'E' ? '#ff9080' : '#f2e6c8';
+  e.title = f ? `${FAC[e.fac].n} · ${v >= 3000 ? '동맹' : '우호'}` : `Lv.${e.lv} ${FAC[e.fac].n}`; e.titleC = f ? '#9ae8a8' : '#c8b890';
+}
+export function mkNpc(n) { const e = { id: nid++, kind: 'npc', npc: n, name: n.n, title: n.t, titleC: '#ffd880', fac: 'player', x: n.x, z: n.z, dir: n.dir || 0, hp: 1, maxhp: 1, rad: .5, st: 'idle', stT: 0, stD: 1, spec: npcSpec(n.look), atk: 0, def: 0, lv: 1, rank: 0 }; label(e); G.ents.push(e); return e; }
+export function mkPlayer(x, z) { const s = G.s, p = G.p = { id: nid++, kind: 'player', side: 'P', name: s.name, title: `<${s.guild}>`, titleC: '#d8b8ff', nameC: '#ffffff', fac: 'player', x, z, dir: .7, hp: 0, mp: 0, rad: .42, st: 'idle', stT: 0, stD: 1, buffs: {}, cds: {}, lock: 0, atkCd: 0, cmd: null, target: null, rank: 0, lv: s.lv, inCombat: -99, shield: 0 }; G.ents.push(p); return p; }
+export function playerLook() { const s = G.s, p = G.p; const w = s.eq.weapon, a = s.eq.armor; let sp; const f = p.buffs.form; if (f) sp = creatureSpec(SPECIES[f.form]); else if (s.form && G.cardOf) sp = { ...creatureSpec(SPECIES[G.cardOf(s.form).sp]), glow: w && w.e >= 7 ? playerSpec(s.cls, 0, { enh: w.e }).glow : undefined }; else sp = playerSpec(s.cls, s.gender, { tier: a ? (a.r >= 3 ? 2 : 1) : 0, enh: w?.e || 0, rar: w?.r || 0 }); if (sp.scale > 1.25) sp.scale = 1.25; p.spec = sp; G.gfx.attach(p, sp); }
+export function mkAlly(id, o = {}) { // 동료/소환수/영물
+  const p = G.p, sp = SPECIES[id], d = G.d, k = o.pow || .3, [x, z] = G.map.near(p.x, p.z, 2.5), e = mkMob(id, p.lv, x, z, { side: 'P', kind: 'ally', scale: (sp.rank === 2 ? .55 : sp.rank === 1 ? .78 : .9) * (o.big || 1), rank: 0 }); const q = d.ally;
+  e.maxhp = e.hp = d.hp * (o.hpk || .5) * q; e.base = { atk: d.atk * k * q, def: d.def * .7, spd: Math.max(4.8, sp.spd) }; e.atk = e.base.atk; e.def = e.base.def; e.spd = e.base.spd; e.as = Math.min(1.5, sp.as); e.life = o.life || 1e9; e.tag = o.tag; e.pet = o.pet; e.name = o.name || sp.n; e.title = o.title || '동료'; e.immortal = o.pet; e.glowC = null; label(e); return e;
+}
+export function removeEnt(e) { G.gfx.detach(e); const i = G.ents.indexOf(e); if (i >= 0) G.ents.splice(i, 1); e.gone = 1; e.dead = 1; if (G.p?.target === e) G.p.target = null; }
+export function moveBy(e, dx, dz) { const m = G.map, x = e.x + dx, z = e.z + dz; if (m.ok(x, z)) { e.x = x; e.z = z; return true; } if (Math.abs(dx) > .001 && m.ok(x, e.z)) { e.x = x; return true; } if (Math.abs(dz) > .001 && m.ok(e.x, z)) { e.z = z; return true; } if (!m.ok(e.x, e.z)) { const n = m.near(e.x, e.z, 1); e.x = n[0]; e.z = n[1]; } return false; }
+export const spdOf = e => (e.kind === 'player' ? G.d.spd : e.spd) * (e.cc?.slow > 0 ? .55 : 1);
+export function stepTo(e, x, z, dt, slow = 1) {
+  const d = dist2(e.x, e.z, x, z); if (d < .05) return true; if (e.cc?.root > 0) { if (e.st === 'run') setSt(e, 'idle'); return false; }
+  const a = Math.atan2(x - e.x, z - e.z), s = Math.min(d, spdOf(e) * slow * dt); e.dir += clamp(angDiff(e.dir, a), -dt * 13, dt * 13); if (e.st !== 'run') setSt(e, 'run'); const ok = moveBy(e, Math.sin(a) * s, Math.cos(a) * s); if (!ok) e.stuck = (e.stuck || 0) + dt; else e.stuck = Math.max(0, (e.stuck || 0) - dt * .5); return d - s < .06;
+}
+export function follow(e, x, z, dt, slow) { // 직선 이동, 막히면 A*
+  if (e.path) { const n = e.path[0]; if (!n || (e.pathT -= dt) < 0) { e.path = null; return; } if (stepTo(e, n[0], n[1], dt, slow)) e.path.shift(); return; }
+  stepTo(e, x, z, dt, slow); if (e.stuck > .3) { e.stuck = 0; e.path = G.map.path(e.x, e.z, x, z, 1400); e.pathT = 2.5; }
+}
+const atkDelay = .42;
+export function mobAttack(e, t) {
+  e.dir = Math.atan2(t.x - e.x, t.z - e.z); const D = Math.min(.8, e.as * .6) / e.asM; e.cd = e.as / e.asM * rnd(.95, 1.15); if (e.m) e.m.combo = (e.m.combo || 0) + 1; const el = elOf(e.fac), rg = e.range > 3; setSt(e, rg && 'cx'.includes(e.a) ? 'cast' : 'atk', D);
+  after(D * atkDelay, () => { if (!alive(e) || !alive(t) || stunned(e)) return; if (rg) { const c = 'cxd'.includes(e.a); shoot(e, { dir: Math.atan2(t.x - e.x, t.z - e.z), shape: c ? 'orb' : /궁|노/.test(e.name) ? 'arrow' : 'dagger', el: c ? el : 'phys', range: e.range + 4, spd: c ? 10 : 16, homing: 1, tgt: t, only: 1, onHit: q => { damage(e, q, 1, { el }); if (e.fac === 'dang' || e.fac === 'bae') addDot(e, q, .12, 3, 'poison'); } }); } else if (dist(e, t) < e.range + t.rad + e.rad + 1.1) { if (e.m?.type === 'human' || e.rank) slash(e.x, G.map.h(e.x, e.z) + .9 * (e.spec.scale || 1), e.z, e.dir, e.range * .85 + e.rad, 1.9, e.rank ? el : 'phys', { flip: e.m?.combo % 2, dur: .22 }); damage(e, t, 1, { el: e.rank ? el : 'phys' }); if (e.a === 's' || e.a === 'p') addDot(e, t, .1, 3, 'poison'); if (t.kind === 'player' || e.kind === 'ally') sfx('hit'); } });
+}
+function special(e, t) { // 정예/우두머리 예고 범위기
+  const boss = e.rank === 2, el = elOf(e.fac), r = boss ? rnd(3, 4.4) : 2.5, self = R() < .4, n = boss && e.hp < e.maxhp * .5 ? 3 : 1; setSt(e, 'cast', 1.1); e.cd = 1.4; e.skT = boss ? rnd(5, 8) : rnd(8, 13); if (boss && R() < .4) say(e, pick(['죽음을 두려워하지 마라!', '감히 내 앞에 서다니!', '천하무공의 정수를 보여주마.', '하룻강아지로군.', '이 초식을 받아보아라!']), 2.5);
+  for (let k = 0; k < n; k++) { const x = self && !k ? e.x : t.x + (k ? rnd(-4, 4) : 0), z = self && !k ? e.z : t.z + (k ? rnd(-4, 4) : 0), q = self && !k ? r * 1.25 : r; decal('target', x, z, q, '#ff3a20', 1.25 + k * .25, { a: .75, out: .05 }); decal('soft', x, z, q, '#c01808', 1.25 + k * .25, { a: .4, grow: .2, out: .05 }); after(1.25 + k * .25, () => { if (!alive(e)) return; areaFx(el === 'thunder' ? 'storm' : null, x, z, q, el); ring(x, z, q, '#ffb070', .4); for (const v of G.ents) if (alive(v) && foe(e, v) && dist2(v.x, v.z, x, z) < q + v.rad * .5) { damage(e, v, boss ? 2.4 : 2, { el }); if (R() < .3 && v.kind !== 'player') cc(v, 'stun', 1); } sfx('boom'); if (dist2(x, z, G.p.x, G.p.z) < 12) G.gfx.shake(.18); }); }
+  if (boss && !e.add && e.hp < e.maxhp * .5) { e.add = 1; say(e, '여봐라! 저 놈을 끌어내라!'); for (let i = 0; i < 3; i++) { const [x, z] = G.map.near(e.x, e.z, 3), m = mkMob(e.fac + rint(0, 7), Math.max(1, e.lv - 2), x, z, { side: e.side, war: e.war, noRespawn: 1 }); m.tgt = t; } }
+}
+const nearest = (e, r, f) => { let b = null, bd = r; for (const t of G.ents) { if (!alive(t) || t.hidden || !foe(e, t) || (f && !f(t))) continue; const d = dist(e, t) - (t.kind === 'gate' ? 2 : 0) + (t.kind === 'player' ? -.5 : 0); if (d < bd) { bd = d; b = t; } } return b; };
+export function updMob(e, dt) {
+  e.stT += dt; updStatus(e, dt); if (e.dead) return; const p = G.p, dp = dist(e, p);
+  if (e.life != null && (e.life -= dt) <= 0) { if (e.life > -1) { pillar(e.x, e.z, .7, '#a0c8ff', .5, 3); removeEnt(e); } return; }
+  if (stunned(e)) { if (e.st === 'run') setSt(e, 'idle'); return; } if (e.cd > 0) e.cd -= dt; if (e.skT > 0) e.skT -= dt;
+  if ((e.st === 'atk' || e.st === 'cast' || e.st === 'hit') && e.stT < e.stD) return; if (e.st !== 'idle' && e.st !== 'run') setSt(e, 'idle');
+  const mine = e.kind === 'ally';
+  if ((e.think -= dt) <= 0) { e.think = rnd(.25, .45); if (e.tgt && (!alive(e.tgt) || !foe(e, e.tgt) || e.tgt.gone)) e.tgt = null;
+    if (mine) { const t = p.target; if (alive(t) && foe(p, t) && (G.time - p.inCombat < 4 || p.cmd?.t === 'atk')) e.tgt = t; else if (!e.tgt) e.tgt = nearest(e, 9, t => t.tgt?.side === 'P'); if (dp > 13) e.tgt = null; }
+    else if (e.troop) { const t = nearest(e, e.tgt ? 5 : 10); if (t) e.tgt = t; }
+    else if (e.side === 'P') { if (!e.tgt) e.tgt = nearest(e, 11); if (dist2(e.x, e.z, e.home.x, e.home.z) > 14) e.tgt = null; }
+    else if (e.war || e.side === 'E') { const t = nearest(e, 11); if (t && (!e.tgt || dist(e, t) < dist(e, e.tgt) - 2)) e.tgt = t; }
+    else if (e.friendly) { if (!e.tgt && dp < (att(e.fac) >= 3000 ? 17 : 11) && G.time - p.inCombat < 3) { const t = alive(p.target) && foe(p, p.target) ? p.target : nearest(e, 10, t => t.tgt?.side === 'P'); if (t) { e.tgt = t; if (R() < .25) say(e, pick([`${G.s.name} 대협, 돕겠소!`, '우리 벗을 건드리다니!', '협공합시다!', '물러서지 마시오!'])); } } }
+    else if (!e.tgt) { const v = att(e.fac), ag = e.rank || v <= -500 || e.i % 3 === 0; if (ag && dp < (e.rank === 2 ? 8 : 6.2) && alive(p) && p.lv < e.lv + 14 && !(p.safe)) e.tgt = p; else if (ag) { const t = nearest(e, 6, t => t.kind === 'ally' || t.side === 'P'); if (t) e.tgt = t; } if (e.tgt) aggroPack(e, e.tgt); }
+    if (!mine && !e.troop && !e.war && e.side !== 'E' && dist2(e.x, e.z, e.home.x, e.home.z) > 24) { e.tgt = null; e.back = 1; }
+    const f = isFriend(e); if (f !== !!e.friendly) { label(e); e.tgt = null; }
+  }
+  const t = e.tgt;
+  if (t && !e.back) {
+    const d = dist(e, t) - t.rad - e.rad * .5; if (e.rank && e.skT <= 0 && d < 8 && t.kind !== 'gate' && e.kind !== 'ally') { special(e, t); return; }
+    if (d <= e.range && (e.range < 3 || d < 2 || G.map.type !== 'dungeon' || G.map.los(e.x, e.z, t.x, t.z))) { e.path = null; if (e.cd <= 0) { if (e.a === 'x' && R() < .35) { const w = G.ents.find(q => alive(q) && !foe(e, q) && q.kind !== 'npc' && q.kind !== 'gate' && dist(e, q) < 9 && q.hp < q.maxhp * .7 && (q.side === 'P') === (e.side === 'P') && (q.fac === e.fac || q.side === 'P')); if (w) { setSt(e, 'cast', .7); e.cd = 2.4; heal(w, w.maxhp * (w.rank === 2 ? .02 : .1)); pillar(w.x, w.z, .6, '#7dff8a', .6, 3); return; } } mobAttack(e, t); } else if (e.st === 'run') setSt(e, 'idle'); sep(e, dt); return; }
+    follow(e, t.x, t.z, dt); sep(e, dt); return;
+  }
+  if (mine) { const a = (e.id % 5) * 1.25 + 2, x = p.x + Math.sin(p.dir + a) * 1.9, z = p.z + Math.cos(p.dir + a) * 1.9; if (dp > 18) { [e.x, e.z] = G.map.near(p.x, p.z, 2); e.path = null; } else if (dp > 3.1 || (e.st === 'run' && dp > 2.1)) follow(e, x, z, dt, dp > 6 ? 1.5 : 1.05); else if (e.st === 'run') setSt(e, 'idle'); if (e.hp < e.maxhp) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .02 * dt); return; }
+  if (e.goal) { if (dist2(e.x, e.z, e.goal.x, e.goal.z) > (e.goal.r || 1.5)) follow(e, e.goal.x + (e.id % 5 - 2) * .9, e.goal.z + (e.id % 3 - 1) * .8, dt); else if (e.st === 'run') setSt(e, 'idle'); sep(e, dt); return; }
+  if (e.back) { if (stepTo(e, e.home.x, e.home.z, dt, 1.6) || e.stuck > 1) { e.back = 0; e.stuck = 0; setSt(e, 'idle'); } e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .25 * dt); return; }
+  if (e.hp < e.maxhp && G.time - (e.lastHit || 0) > 6) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .08 * dt);
+  if (e.wander) { if (stepTo(e, e.wander[0], e.wander[1], dt, .45) || e.stuck > .4) { e.wander = null; e.stuck = 0; setSt(e, 'idle'); } } else if (R() < dt * .14 && !e.still) { const a = R() * TAU, r = rnd(1, 3.5); e.wander = [e.home.x + Math.cos(a) * r, e.home.z + Math.sin(a) * r]; }
+}
+function sep(e, dt) { for (const o of G.ents) { if (o === e || o.dead || o.kind === 'npc' || o.kind === 'gate') continue; const dx = e.x - o.x, dz = e.z - o.z; if (Math.abs(dx) > 1.5 || Math.abs(dz) > 1.5) continue; const d = Math.hypot(dx, dz) || .01, m = (e.rad + o.rad) * .95; if (d < m) moveBy(e, dx / d * (m - d) * dt * 5, dz / d * (m - d) * dt * 5); } }
+export function aggroPack(e, by) { for (const o of G.ents) if (o !== e && o.kind === 'mob' && o.fac === e.fac && !o.tgt && !o.side && !isFriend(o) && dist(o, e) < 6.5) o.tgt = by; }

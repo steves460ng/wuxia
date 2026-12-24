@@ -1,0 +1,9 @@
+// 크리쳐 초상화 생성 (별도 소형 렌더러)
+import * as THREE from 'three';
+import { buildModel, animate, creatureSpec } from './models.js';
+import { SPECIES } from '../data/factions.js';
+let r, sc, cam; const cache = new Map(), wait = []; let busy = false;
+function init() { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(168, 200, false); r.toneMapping = THREE.ACESFilmicToneMapping; sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#b8c8e8', '#5a4030', 1.7)); const l = new THREE.DirectionalLight('#ffeccc', 3.4); l.position.set(3, 5, 4); sc.add(l); const b = new THREE.DirectionalLight('#7090ff', 1.4); b.position.set(-4, 3, -4); sc.add(b); cam = new THREE.PerspectiveCamera(24, 168 / 200, .1, 60); }
+function shot(id) { if (!r) init(); const sp = SPECIES[id], m = buildModel(creatureSpec(sp)); m.root.rotation.y = .5; sc.add(m.root); for (let i = 0; i < 26; i++) animate(m, 'idle', .5, 1, 1, 0, .5); const h = m.height, wide = m.type !== 'human', y = wide ? h * .5 : h * .66, d = (wide ? h * 3.3 : h * 1.75) + .3; cam.position.set(0, y + d * .16, d); cam.lookAt(0, y, 0); r.render(sc, cam); const u = r.domElement.toDataURL('image/webp', .8); m.dispose(); cache.set(id, u); return u; }
+function pump() { const t = performance.now(); while (wait.length && performance.now() - t < 14) { const el = wait.shift(); if (!el.isConnected) continue; const id = el.dataset.th; el.style.backgroundImage = `url(${cache.get(id) || shot(id)})`; } if (wait.length) requestAnimationFrame(pump); else busy = false; }
+export function fillThumbs(root) { for (const el of root.querySelectorAll('[data-th]')) { const c = cache.get(el.dataset.th); if (c) el.style.backgroundImage = `url(${c})`; else wait.push(el); } if (wait.length && !busy) { busy = true; requestAnimationFrame(pump); } }

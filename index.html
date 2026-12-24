@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>천하쟁패 — 무협 리니지라이크</title>
+<meta name="description" content="오대세가·구파일방·사대마교가 격돌하는 싱글플레이 무협 리니지라이크. 설치 없이 웹에서 플레이.">
+<meta name="theme-color" content="#0c0906">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas><div id="vig"></div>
+<div id="hud" hidden></div><div id="win"></div><div id="title"></div><div id="toasts" role="status" aria-live="polite"></div><div id="fade"></div>
+<div id="boot"><div class="bt">天下爭覇</div><div class="bs" id="bootmsg">강호의 문을 여는 중…</div></div>
+<noscript>자바스크립트를 켜 주세요.</noscript>
+<script>addEventListener('error',function(e){var b=document.getElementById('bootmsg');if(b&&!window.__ok)b.textContent='불러오지 못했습니다: '+(e.message||'파일을 읽을 수 없음')+' — 최신 브라우저(WebGL2)인지 확인해 주세요.'},true)</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

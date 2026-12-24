@@ -1,0 +1,108 @@
+import { rint, rnd, pick, weighted, R, chance } from '../core/util.js';
+export const RAR = [
+  { n: '일반', c: '#cfc8b8', m: 1, op: 0 }, { n: '고급', c: '#6fd36f', m: 1.18, op: 1 }, { n: '희귀', c: '#5aa8ff', m: 1.42, op: 2 },
+  { n: '영웅', c: '#ff5f52', m: 1.75, op: 3 }, { n: '전설', c: '#c77dff', m: 2.2, op: 4 }, { n: '신화', c: '#ffc83d', m: 2.85, op: 5 }];
+export const SLOTS = { weapon: '무기', helm: '투구', armor: '갑옷', glove: '장갑', boots: '신발', cape: '망토', neck: '목걸이', ring: '반지', ring2: '반지', belt: '허리띠' };
+export const slotKind = s => s === 'ring2' ? 'ring' : s;
+export const isAcc = k => k === 'neck' || k === 'ring' || k === 'belt';
+export const WT = { dao: '도', dagger: '비수', fan: '부채', sword: '검', staff: '지팡이' };
+export const WT_CLASS = { dao: 'paeng', dagger: 'dang', fan: 'jegal', sword: 'namgung', staff: 'moyong' };
+const TIER = ['낡은', '강철', '백련', '한철', '현철', '자금', '운철', '만년한철', '천잠', '천외신철'];
+const ANAME = { helm: ['두건', '투구'], armor: ['경갑', '전포'], glove: ['수갑', '장갑'], boots: ['가죽신', '전투화'], cape: ['망토', '피풍'], neck: ['목걸이', '염주'], ring: ['반지', '옥환'], belt: ['허리띠', '요대'] };
+const WNAME = { dao: ['유엽도', '대감도', '귀두도'], dagger: ['비수', '유엽비도', '자오침'], fan: ['철선', '학우선', '판관선'], sword: ['장검', '청강검', '연검'], staff: ['법장', '골장', '선장'] };
+const LEG = { dao: ['도룡도', '용아도', '참마도'], dagger: ['폭우이화침', '공작령', '혈접비'], fan: ['와룡우선', '건곤선', '파초선'], sword: ['창궁신검', '의천검', '집행검'], staff: ['수왕의 뼈지팡이', '천랑장', '세계수 가지'],
+  helm: ['용왕투구', '천마의 관'], armor: ['금사연갑', '천잠보의'], glove: ['패왕의 수갑', '묵룡수'], boots: ['답설화', '비룡화'], cape: ['피의 망토', '운룡피풍'], neck: ['봉황의 눈물', '혼원주'], ring: ['장문영부', '만년옥환'], belt: ['거인의 요대', '구룡요대'] };
+const OPT = { atk: [.03, .07], def: [.03, .07], hp: [.03, .07], mp: [.04, .1], crit: [.01, .03], critd: [.05, .14], aspd: [.02, .05], eva: [.01, .025], lifesteal: [.004, .012], spd: [.02, .04], gold: [.05, .15], drop: [.04, .1], xp: [.03, .08], bossd: [.04, .1], cdr: [.02, .04],
+  str: [2, 5], dex: [2, 5], con: [2, 5], int: [2, 5], wis: [2, 5], cha: [2, 5] };
+export const isStat = k => k in { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 };
+let uid = Date.now() % 1e9;
+export function rollRarity(luck = 0) { // luck: 0 일반 몹, 1 정예, 2 우두머리
+  const w = [[620, 300, 70, 9.4, .55, .05], [150, 520, 270, 54, 5.5, .5], [0, 260, 510, 200, 27, 3]][luck];
+  let r = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { r -= w[i]; if (r <= 0) return i; } return 0;
+}
+export function makeItem(lv, r, o = {}) {
+  const kind = o.kind || pick(['weapon', 'weapon', 'helm', 'armor', 'glove', 'boots', 'cape', 'neck', 'ring', 'belt']);
+  const wt = kind === 'weapon' ? (o.wt || pick(Object.keys(WT))) : null;
+  const il = Math.max(1, Math.min(95, Math.round(lv + rnd(-2, 2))));
+  const t = Math.min(9, Math.floor(il / 10));
+  const names = kind === 'weapon' ? WNAME[wt] : ANAME[kind];
+  const n = r >= 4 ? pick(LEG[wt || kind]) : (r === 3 ? '명장의 ' : '') + TIER[t] + ' ' + pick(names);
+  const ax = [], keys = Object.keys(OPT);
+  for (let i = 0; i < RAR[r].op; i++) {
+    let k = pick(keys); if (ax.find(a => a.k === k)) { i--; continue; }
+    const [a, b] = OPT[k], q = rnd(.2, 1);
+    ax.push({ k, v: isStat(k) ? Math.round((a + (b - a) * q) * (1 + il / 30) * (1 + r * .1)) : +((a + (b - a) * q) * (1 + r * .08)).toFixed(4) });
+  }
+  return { u: ++uid, k: kind, wt, il, r, e: 0, n, ax, lock: r >= 4 ? 1 : 0 };
+}
+// 강화 배율: 안전 구간은 완만, 이후 급격히 상승
+export const enhMul = e => 1 + Math.min(e, 6) * .06 + Math.max(0, e - 6) * .13 + Math.max(0, e - 10) * .1;
+export const wAtk = il => 6 + 2 * il + .11 * il * il;
+const DEFW = { helm: .16, armor: .32, glove: .13, boots: .13, cape: .14, neck: 0, ring: 0, belt: .12 };
+export function itemStats(it) {
+  const m = RAR[it.r].m * enhMul(it.e), o = {};
+  if (it.k === 'weapon') o.atk = Math.round(wAtk(it.il) * m);
+  else if (it.k === 'neck' || it.k === 'ring') { o.atk = Math.round(wAtk(it.il) * .1 * m); o.hp = Math.round((14 + it.il * 5 + .2 * it.il * it.il) * m); }
+  else o.def = Math.round((8 + it.il * 9) * DEFW[it.k] * m);
+  if (it.k === 'belt' || it.k === 'armor') o.hp = Math.round((14 + it.il * 5 + .2 * it.il * it.il) * m);
+  return o;
+}
+export const itemScore = it => { const s = itemStats(it); return Math.round(((s.atk || 0) * 3 + (s.def || 0) * 2.5 + (s.hp || 0) * .5) * (1 + it.ax.length * .06) + it.ax.reduce((a, x) => a + (isStat(x.k) ? x.v * 2 : x.v * it.il * 8), 0)); };
+export const itemPrice = it => Math.round((12 + it.il * 7 + it.il * it.il * .55) * [1, 2.2, 6, 20, 80, 300][it.r] * (1 + it.e * .3));
+export const itemName = it => (it.e ? `+${it.e} ` : '') + it.n;
+export const safeEnh = it => it.k === 'weapon' ? 6 : isAcc(it.k) ? 0 : 4;
+export function enhChance(it) { // 다음 단계 성공률
+  const s = safeEnh(it), e = it.e;
+  if (e < s) return 1;
+  const o = e - s; return isAcc(it.k) ? [.7, .55, .42, .32, .24, .18, .13, .09, .06, .04][o] ?? .025 : [.5, .4, .33, .27, .21, .16, .12, .09, .06][o] ?? .035;
+}
+export const MAX_ENH = 15;
+// 소모품
+export const ST = {
+  hp1: { n: '금창약', h: '創', c: '#e0503c', p: 30, lv: 1, d: '생명력을 최대치의 12% + 60 회복', heal: [.12, 60] },
+  hp2: { n: '대환단 조각', h: '還', c: '#ff7a3c', p: 160, lv: 20, d: '생명력을 최대치의 20% + 300 회복', heal: [.2, 300] },
+  hp3: { n: '소환단', h: '丹', c: '#ffb03c', p: 700, lv: 50, d: '생명력을 최대치의 32% + 1500 회복', heal: [.32, 1500] },
+  mp1: { n: '운기단', h: '氣', c: '#3c8ce0', p: 45, lv: 1, d: '내력을 최대치의 25% 회복', mana: .25 },
+  haste: { n: '녹색 경신단', h: '速', c: '#3fc25a', p: 120, lv: 1, d: '10분간 이동·공격속도 증가', buff: { spd: .15, aspd: .15 }, dur: 600 },
+  brave: { n: '용맹단', h: '勇', c: '#d8a020', p: 600, lv: 15, d: '10분간 공격력·공격속도 증가', buff: { atk: .1, aspd: .12 }, dur: 600 },
+  ret: { n: '귀환 부적', h: '歸', c: '#c9a0ff', p: 80, lv: 1, d: '현재 지역의 마을로 돌아간다' },
+  tele: { n: '순간이동 부적', h: '移', c: '#8fd0ff', p: 40, lv: 1, d: '맵의 무작위 위치로 이동한다' },
+  wen: { n: '무기 강화 주문서', h: '武', c: '#ffd166', p: 6000, lv: 1, d: '무기를 +1 강화한다. +6 이후 실패 시 증발' },
+  aen: { n: '갑옷 강화 주문서', h: '甲', c: '#bfe3ff', p: 2500, lv: 1, d: '방어구를 +1 강화한다. +4 이후 실패 시 증발' },
+  cen: { n: '장신구 강화 주문서', h: '珠', c: '#ffb0e0', p: 5000, lv: 1, d: '장신구를 +1 강화한다. 처음부터 실패 시 증발' },
+  bwen: { n: '축복받은 무기 주문서', h: '祝', c: '#fff2a8', p: 0, d: '무기를 +1~+3 강화한다' },
+  baen: { n: '축복받은 갑옷 주문서', h: '福', c: '#e8ffff', p: 0, d: '방어구를 +1~+3 강화한다' },
+  prot: { n: '파멸 방지 부적', h: '護', c: '#ff8ad0', p: 0, d: '강화 실패 시 장비가 증발하지 않는다 (소모)' },
+  manual: { n: '무공 비급', h: '秘', c: '#ffc83d', p: 0, d: '무공 점수 1을 얻는다' },
+  herb: { n: '문파 공헌패', h: '功', c: '#a8ffb0', p: 0, d: '문파 사절에게 바쳐 평판 50을 얻는다' },
+};
+export const HEALS = ['hp1', 'hp2', 'hp3'];
+export function rollStack(rank) {
+  const t = [{ k: 'hp1', w: 22, q: [1, 3] }, { k: 'mp1', w: 12, q: [1, 2] }, { k: 'aen', w: 7 }, { k: 'wen', w: 3.5 }, { k: 'cen', w: 2.5 }, { k: 'tele', w: 6 }, { k: 'haste', w: 5 }, { k: 'brave', w: 3 }, { k: 'herb', w: 5 }, { k: 'hp2', w: 7 }];
+  if (rank) t.push({ k: 'bwen', w: rank * 1.2 }, { k: 'baen', w: rank * 2 }, { k: 'prot', w: rank * 1 }, { k: 'manual', w: rank * 3 }, { k: 'hp3', w: 4 });
+  const x = weighted(t); return [x.k, x.q ? rint(...x.q) : 1];
+}
+// 변신(화신) 카드 — sp 는 외형으로 쓰는 크리쳐
+const f = (id, n, r, sp, mods) => ({ id, n, r, sp, mods });
+export const FORMS = [
+  f('f1','산적 졸개',0,'gaebang0',{aspd:.02}), f('f2','초원 늑대',0,'moyong1',{spd:.04}), f('f3','소림 행자',0,'sorim0',{def:.03}), f('f4','당가 문지기',0,'dang2',{atk:.02}), f('f5','무당 도동',0,'mudang0',{mp:.05}), f('f6','혈교 신도',0,'hyeol0',{atk:.02}),
+  f('f7','백련검수',1,'jongnam6',{atk:.04,aspd:.04}), f('f8','설표',1,'gonryun4',{spd:.07,aspd:.03}), f('f9','철갑 장정',1,'paeng5',{def:.08,hp:.04}), f('f10','흑풍대 척후',1,'cheonma1',{aspd:.07,crit:.01}), f('f11','성화 술사',1,'myeong2',{atk:.05,mp:.05}), f('f12','단문도객',1,'paeng7',{atk:.06}),
+  f('f13','십팔나한',2,'sorim8',{def:.1,atk:.06,hp:.05}), f('f14','매화검수',2,'hwasan8',{aspd:.12,crit:.02}), f('f15','운룡 고수',2,'gonryun8',{spd:.12,aspd:.08}), f('f16','백액대호',2,'paeng11',{atk:.1,spd:.06}), f('f17','사대금강',2,'sorim9',{hp:.12,def:.1}), f('f18','태극도인',2,'mudang9',{atk:.09,mpreg:.004}),
+  f('f19','암기각주 당소소',3,'dang12',{atk:.13,aspd:.12,crit:.02}), f('f20','창궁검대주 남궁혁',3,'namgung12',{atk:.14,def:.08,aspd:.1}), f('f21','낭왕 모용걸',3,'moyong12',{atk:.12,spd:.14,aspd:.14}), f('f22','빙백신녀',3,'gonryun13',{atk:.16,mp:.15,cdr:.05}), f('f23','강시왕',3,'hyeol13',{hp:.22,def:.14,lifesteal:.01}),
+  f('f24','도왕 팽진천',4,'paeng14',{atk:.22,hp:.15,aspd:.15}), f('f25','검왕 남궁천',4,'namgung14',{atk:.2,def:.15,aspd:.18}), f('f26','매화검선 악불해',4,'hwasan14',{aspd:.26,crit:.05,critd:.2}), f('f27','신산 제갈명',4,'jegal14',{atk:.25,cdr:.1,mp:.2}),
+  f('f28','천마 독고무적',5,'cheonma14',{atk:.35,aspd:.28,hp:.2,crit:.05,lifesteal:.015}), f('f29','만고신 아수라',5,'bae14',{atk:.3,hp:.35,def:.25,aspd:.22}), f('f30','광명왕 장무영',5,'myeong14',{atk:.33,aspd:.3,cdr:.12,spd:.15}),
+];
+export const PETS = [
+  f('p1','들개',0,'gaebang2',{gold:.05}), f('p2','아기 멧돼지',0,'moyong5',{hp:.03}), f('p3','독거미',0,'jeomchang5',{poisond:.05}), f('p4','박쥐',0,'hyeol1',{lifesteal:.002}), f('p5','산양',0,'hwasan4',{def:.03}),
+  f('p6','사냥개',1,'paeng4',{gold:.1,atk:.02}), f('p7','흰 매',1,'namgung4',{crit:.01,atk:.03}), f('p8','녹혈독사',1,'dang3',{poisond:.1,atk:.02}), f('p9','화염여우',1,'myeong3',{atk:.04}), f('p10','선학',1,'mudang4',{mpreg:.002,mp:.05}),
+  f('p11','설원 백랑',2,'moyong9',{atk:.06,aspd:.04}), f('p12','은사자',2,'namgung10',{def:.08,hp:.06}), f('p13','사막 전갈왕',2,'gongdong11',{critd:.12,atk:.04}), f('p14','현무 석상',2,'mudang3',{def:.12}),
+  f('p15','흑염마수',3,'cheonma11',{atk:.12,crit:.02}), f('p16','화염사자',3,'myeong11',{atk:.1,aspd:.08}), f('p17','백련 영사',3,'ami11',{hpreg:.004,hp:.12}),
+  f('p18','청익복왕',4,'myeong12',{spd:.12,aspd:.14,atk:.1}), f('p19','초원의 왕',4,'moyong14',{hp:.22,def:.16,atk:.1}), f('p20','아수라의 분신',5,'bae14',{atk:.22,hp:.2,xp:.2,drop:.2}),
+];
+export const CARD = Object.fromEntries([...FORMS, ...PETS].map(c => [c.id, c]));
+export const GACHA = {
+  gear: { n: '천하명장 장비 뽑기', h: '器', one: 60, ten: 600, w: [0, 560, 340, 88, 11, 1], d: '현재 레벨에 맞는 장비를 획득합니다. 무기는 자기 세가 무기가 나올 확률이 높습니다.' },
+  form: { n: '강호영웅 화신 뽑기', h: '化', one: 80, ten: 800, w: [540, 310, 118, 28, 3.6, .4], d: '강호 고수의 모습으로 변신합니다. 등급이 높을수록 공격속도와 능력치가 크게 오릅니다.' },
+  pet: { n: '신수영물 뽑기', h: '獸', one: 80, ten: 800, w: [540, 310, 118, 28, 3.6, .4], d: '함께 다니며 싸우는 영물을 얻습니다. 능력치를 상시 올려줍니다.' },
+};
+export const PITY = 60; // 60회 안에 영웅 이상 확정
