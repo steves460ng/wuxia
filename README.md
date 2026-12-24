@@ -4,6 +4,8 @@
 
 **[게임 하기](https://steves460ng.github.io/wuxia/)** · **[플레이 설명서](https://steves460ng.github.io/wuxia/manual/)** 지역, 던전, 무공, 문파, 시스템을 화면과 함께 소개합니다.
 
+**[테스트 시트](https://steves460ng.github.io/wuxia/manual/test.html)** 직접 플레이하면서 항목마다 통과·문제를 표시하고 메모합니다. 표시는 브라우저에 남고, 결과를 글로 복사할 수 있습니다.
+
 ## 이 게임만의 특징: 하드모드와 유해
 
 인물을 만들 때 고르며, 기본은 하드모드입니다.
@@ -72,7 +74,7 @@ src/data   세력·무공·아이템·지역 데이터
 src/gfx    절차적 모델·지형·이펙트·렌더러 (외부 이미지·모델 파일 없음)
 src/game   지도 생성·전투·AI·공성·쟁탈·저장
 src/ui     HUD·창·타이틀
-manual     플레이 설명서 (tools/build-manual.mjs가 게임 데이터로 생성)
+manual     플레이 설명서 (tools/build-manual.mjs가 게임 데이터로 생성), test.html은 테스트 시트
 tools      폰트·설명서 생성 스크립트
 ```
 
