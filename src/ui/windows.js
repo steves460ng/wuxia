@@ -1,5 +1,5 @@
 // 창 프레임워크: 스택형 모달, data-act 위임, 스크롤 보존
-import { G, on } from '../core/g.js';
+import { G, on, emit } from '../core/g.js';
 import { fmt, esc } from '../core/util.js';
 import { sfx } from '../core/audio.js';
 import { fillThumbs } from '../gfx/thumbs.js';
@@ -10,9 +10,9 @@ export const isOpen = () => stack.length > 0;
 export function open(id, st = {}) { if (!WIN[id]) return; if (!stack.length) lastF = document.activeElement; stack.length = 0; push(id, st); }
 export function push(id, st = {}) { stack.push({ id, st, y: 0 }); render(true); }
 export function back() { const t = top(); if (t?.lock) return; stack.pop(); if (stack.length) render(true); else close(); }
-export function close() { stack.length = 0; el.className = ''; el.innerHTML = ''; lastF?.focus?.({ preventScroll: true }); lastF = null; }
+export function close() { emit('win'); stack.length = 0; el.className = ''; el.innerHTML = ''; lastF?.focus?.({ preventScroll: true }); lastF = null; }
 export function render(fresh) {
-  const t = top(); if (!t) return; const v = WIN[t.id](t.st); if (!v) return close(); t.lock = v.lock; const b = el.querySelector('.wb'); if (b && !fresh) t.y = b.scrollTop; const tabs = el.querySelector('.tabs')?.scrollLeft || 0;
+  const t = top(); if (!t) return; if (fresh) emit('win'); const v = WIN[t.id](t.st); if (!v) return close(); t.lock = v.lock; const b = el.querySelector('.wb'); if (b && !fresh) t.y = b.scrollTop; const tabs = el.querySelector('.tabs')?.scrollLeft || 0;
   el.className = 'on'; el.innerHTML = `<div class="w ${v.sm ? 'sm' : ''}" role="dialog" aria-label="${esc(v.t)}"><div class="wh">${stack.length > 1 ? '<button class="x" data-act="back" aria-label="뒤로">‹</button>' : ''}<span class="hj">${v.h || ''}</span><h2>${esc(v.t)}</h2>${v.cu ? `<span class="cu">금 ${fmt(G.s.gold)}<i>원보 ${fmt(G.s.gem)}</i></span>` : ''}${v.lock ? '' : '<button class="x" data-act="close" aria-label="닫기">✕</button>'}</div>${v.tabs ? `<div class="tabs" role="tablist">${v.tabs.map(([k, n]) => `<button class="tab ${k === v.tab ? 'on' : ''}" role="tab" aria-selected="${k === v.tab}" data-act="tab" data-a="${k}">${n}</button>`).join('')}</div>` : ''}<div class="wb">${v.b}</div>${v.f ? `<div class="wf">${v.f}</div>` : ''}</div>`;
   const n = el.querySelector('.wb'); n.scrollTop = t.y; const T = el.querySelector('.tabs'); if (T) { T.scrollLeft = tabs; if (fresh) T.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); } fillThumbs(el); v.after?.(n); if (fresh) t.st.fresh = 0; dirty = false;
 }
