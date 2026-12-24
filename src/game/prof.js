@@ -14,11 +14,11 @@ export function initProf(s) { // 옛 저장은 예전 사냥 설정을 옮겨 �
   s.prof = s.prof.map(x => ({ ...DEF, ...x, sk: { ...x.sk } })); s.ps = s.prof[s.ps] ? s.ps : 0; return s;
 }
 // 나를 노리거나 방금 때린 적
-export const onMe = (e, p = G.p) => alive(e) && !e.hidden && !e.back && foe(p, e) && (e.tgt === p || G.time - (e.hitP ?? -99) < 4) && dist(e, p) < 18;
+export const onMe = (e, p = G.p) => (e.tgt === p || G.time - (e.hitP ?? -99) < 4) && alive(e) && !e.hidden && !e.back && dist(e, p) < 18 && foe(p, e);
 const hit = { many: p => G.ents.filter(e => onMe(e, p)).length >= 3, boss: p => alive(p.target) && p.target.rank > 0 && foe(p, p.target) || G.ents.some(e => e.rank && onMe(e, p)), low: p => p.hp < p.maxhp * .5, dungeon: () => G.map.type === 'dungeon', war: () => !!(G.siege || G.trial) };
 let cur = 0, keep = 0, own = null;
 export const profI = () => own === G.s ? cur : G.s.ps;
 export const prof = () => G.s.prof[profI()];
 export function pickProf(p, force) { const s = G.s; let n = s.ps; for (const i of [2, 1, 0]) if (i !== s.ps && hit[s.prof[i].when]?.(p)) { n = i; break; } if (own !== s) { own = s; cur = s.ps; force = 1; } if (n === cur) { keep = 0; if (force) emit('prof'); return; } if (!force && n === s.ps && (keep += .3) < 2) return; cur = n; keep = 0; emit('prof'); } // 돌아올 때는 2초를 두어 깜빡이지 않게
 export const skCond = (id, f = prof()) => f.sk[id] || 'on';
-export function condOk(id, p, t) { const c = skCond(id), k = SK[id]; if (c === 'on') return true; if (c === 'off') return false; if (c === 'elite') return t.rank > 0; if (c === 'low') return p.hp < p.maxhp * .5; const self = !k.r || k.t === 'buff', o = self ? p : t, r = Math.max(k.a || 0, 4) + .5; let n = 0; for (const e of G.ents) if (alive(e) && !e.hidden && foe(p, e) && dist(e, o) < r && ++n >= +c) return true; return false; }
+export function condOk(id, p, t) { const c = skCond(id), k = SK[id]; if (c === 'on') return true; if (c === 'off') return false; if (c === 'elite') return t.rank > 0; if (c === 'low') return p.hp < p.maxhp * .5; const self = !k.r || k.t === 'buff', o = self ? p : t, r = Math.max(k.a || 0, 4) + .5; let n = 0; for (const e of G.ents) if (alive(e) && !e.hidden && dist(e, o) < r && foe(p, e) && ++n >= +c) return true; return false; }

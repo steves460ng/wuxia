@@ -5,7 +5,7 @@ import { REGIONS } from '../data/world.js';
 import { makeItem } from '../data/items.js';
 import { initProf } from './prof.js';
 const KEY = 'wuxia.v1.', ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(KEY + k); v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, v); return true; } catch { return null; } };
-export const SLOTN = 3;
+export const SLOTN = 3, MAPV = 5; // MAPV: 맵 크기 판. 다르면 저장된 자리와 우두머리 순번이 맞지 않는다
 export const peek = i => { try { const s = JSON.parse(ls('slot' + i)); return s && CLASSES[s.cls] ? s : null; } catch { return null; } };
 export const erase = i => { ls('slot' + i, null); ls('own' + i, null); };
 // 같은 인물을 두 창에서 열면 마지막에 시작한 창만 저장한다. 먼저 연 창이 최근 기록을 덮거나 지우지 못한다
@@ -20,11 +20,11 @@ export const stash = { get: () => G.s.hard ? G.s.store : storage.get(), set(a) {
 export const DEFSET = { pot: .5, mpot: .25, buffPot: true, boss: false, elite: true, sellR: 0, flee: false, vol: .5, bgm: .35, q: null, autoRet: true, autoMend: true, chat: true, full: true, joy: null, zoom: null };
 export function newSave(name, cls, gender, hard = false) {
   const rep = {}; for (const f of FACTIONS) rep[f.id] = isDemon(f.id) ? -900 : 0; rep[cls] = 700; rep[RIVAL[cls]] = -150;
-  const s = { v: 1, name, cls, gender, guild: name + '방', lv: 1, xp: 0, gold: 500, gem: 300, pts: 0, sp: 0, st: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, hp: 1e9, mp: 1e9, inv: [], eq: {}, bag: { hp1: 30, mp1: 10, ret: 3, tele: 5, haste: 2 }, sk: {}, sects: [], bar: [null, null, null, null, null, null, null, null], auto: {}, rep, castle: REGIONS.map(r => ({ o: r.own, g: 0, tr: 0 })), posts: REGIONS.map(r => [0, 1, 2].map(i => ({ o: i === 0 ? r.loc[0] : i === 1 ? r.dem[0] : r.loc[1] || r.dem[1], g: 0 }))), cards: {}, form: null, pet: null, q: { i: 0, c: 0 }, bounty: null, set: { ...DEFSET, flee: hard }, map: 'r0', pos: null, pity: { gear: 0, form: 0, pet: 0 }, cnt: { kill: 0, boss: 0, elite: 0, die: 0, enh: 0, gacha: 0, siege: 0 }, kills: {}, lost: 0, gran: 0, t: 0, last: Date.now(), clears: {}, bt: {}, hard, store: [], reb: 0, tw: { f: 0, go: true } };
+  const s = { v: 1, mapv: MAPV, name, cls, gender, guild: name + '방', lv: 1, xp: 0, gold: 500, gem: 300, pts: 0, sp: 0, st: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, hp: 1e9, mp: 1e9, inv: [], eq: {}, bag: { hp1: 30, mp1: 10, ret: 3, tele: 5, haste: 2 }, sk: {}, sects: [], bar: [null, null, null, null, null, null, null, null], auto: {}, rep, castle: REGIONS.map(r => ({ o: r.own, g: 0, tr: 0 })), posts: REGIONS.map(r => [0, 1, 2].map(i => ({ o: i === 0 ? r.loc[0] : i === 1 ? r.dem[0] : r.loc[1] || r.dem[1], g: 0 }))), cards: {}, form: null, pet: null, q: { i: 0, c: 0 }, bounty: null, set: { ...DEFSET, flee: hard }, map: 'r0', pos: null, pity: { gear: 0, form: 0, pet: 0 }, cnt: { kill: 0, boss: 0, elite: 0, die: 0, enh: 0, gacha: 0, siege: 0 }, kills: {}, lost: 0, gran: 0, t: 0, last: Date.now(), clears: {}, bt: {}, hard, store: [], reb: 0, tw: { f: 0, go: true } };
   const w = makeItem(1, 0, { kind: 'weapon', wt: CLASSES[cls].wt }), a = makeItem(1, 0, { kind: 'armor' }); w.ax = []; s.eq.weapon = w; s.eq.armor = a; const k = skillsOf(cls)[0]; s.sk[k.id] = { lv: 1, xp: 0 }; s.bar[0] = k.id; initProf(s); return s;
 }
 export function save() { const s = G.s; if (!s || G.noSave || !mine()) return; if (G.p && !G.siege && !G.trial) { s.hp = Math.max(1, G.p.hp); s.mp = G.p.mp; s.map = G.map.id; s.pos = [G.p.x, G.p.z]; } s.last = Date.now(); if (!ls('slot' + G.slot, JSON.stringify(s))) emit('toast', '저장 공간을 사용할 수 없어 저장하지 못했습니다', 'bad'); }
-export function load(i) { const s = peek(i); if (!s) return null; initProf(s); const d = newSave(s.name || '무명', s.cls, s.gender || 0);
+export function load(i) { const s = peek(i); if (!s) return null; if (s.mapv !== MAPV) { s.mapv = MAPV; s.pos = null; s.bt = {}; } /* 넓어지기 전 저장은 마을이나 던전 입구에서 시작한다 */ initProf(s); const d = newSave(s.name || '무명', s.cls, s.gender || 0);
   for (const k in d) { const a = d[k], b = s[k]; if (b == null) { if (a !== null) s[k] = a; } else if (['st', 'rep', 'cnt', 'pity', 'set', 'q', 'tw'].includes(k)) s[k] = { ...a, ...b }; } for (const f in s.rep) s.rep[f] = Math.round(s.rep[f]); return s; // 옛 저장에 없는 항목은 기본값으로 채운다
   }
 export const exportCode = () => { save(); return btoa(unescape(encodeURIComponent(JSON.stringify(G.s)))); };

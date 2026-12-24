@@ -29,7 +29,7 @@ export function useItem(k, quiet) {
   else if (it.mana) { p.mp = Math.min(p.maxmp, p.mp + p.maxmp * it.mana); num(p, '+' + fmt(p.maxmp * it.mana), 'mana'); p.cds['i' + k] = POTCD; }
   else if (it.buff) { buff(p, k, it.buff, it.dur, { n: it.n, h: it.h, c: it.c }); ring(p.x, p.z, 1.6, it.c); num(p, it.n, 'name'); sfx('buff'); }
   else if (k === 'ret') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } s.bag[k]--; emit('used', k); emit('go', 'r' + G.map.reg, 'town'); return true; }
-  else if (k === 'tele') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } warp(...G.map.random(20, p.x, p.z)); }
+  else if (k === 'tele') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } warp(...G.map.random(20, p.x, p.z, 60)); }
   else if (k === 'manual') { s.sp++; toast('무공 점수 +1', 'good'); } else return false;
   s.bag[k]--; emit('bag'); emit('used', k); return true;
 }

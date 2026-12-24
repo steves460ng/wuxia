@@ -6,7 +6,7 @@ import { rng, TAU, lerp, vnoise, smooth } from '../core/util.js';
 export const wind = { value: 0 }, see = { value: new THREE.Vector3(0, 0, -1) };
 // 플레이어를 가리는 나무·지붕·벽은 점묘 투명 처리
 const SEE = `float sz_=-uPv.z-vViewPosition.z; if(sz_>.8){ vec2 sd_=-vViewPosition.xy*(-uPv.z/vViewPosition.z)-uPv.xy; float sf_=1.-smoothstep(1.,2.5,length(sd_*vec2(1.,.8))); if(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<sf_*.82) discard; }`;
-const NOISE = `float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+const NOISE = `float h2(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
 let solidM, leafM;
 export function solidMat() {
@@ -149,10 +149,10 @@ const DEF = {
 export const PINFO = { broad: [.45, 3], willow: [.45, 2], pine: [.4, 3], snowpine: [.45, 2], plum: [.4, 3], bamboo: [.7, 3], palm: [.35, 3], bare: [.35, 3], bush: [0, 2], grass: [0, 2, 0], flower: [0, 4, 0], rock: [.55, 3], boulder: [1.3, 3], crag: [2, 3], hall0: [0], hall1: [0], hall2: [0], hall3: [0], keep: [0], pagoda: [0], deadsword: [.6, 3], terracotta: [.4, 3], mushroom: [.4, 3], crystal: [.6, 3], spike: [.7, 3] };
 const cache = {};
 export const prop = (k, v = 0) => cache[k + v] ||= DEF[k](v);
-// props: [{k,v,x,y,z,r,s,c}] → 청크별 InstancedMesh 묶음
-export function buildProps(list, chunk = 36) {
+// props: [{k,v,x,y,z,r,s,c}] → 종류별 InstancedMesh 묶음(지형 조각 하나만큼)
+export function buildProps(list) {
   const grp = new THREE.Group(), B = {};
-  for (const p of list) { const key = p.k + '|' + (p.v || 0) + '|' + Math.floor(p.x / chunk) + '|' + Math.floor(p.z / chunk); (B[key] ||= []).push(p); }
+  for (const p of list) { const key = p.k + '|' + (p.v || 0); (B[key] ||= []).push(p); }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), c = new THREE.Color();
   for (const key in B) {
     const l = B[key], [k, v] = key.split('|'), d = prop(k, +v), sh = PINFO[k]?.[2] !== 0;

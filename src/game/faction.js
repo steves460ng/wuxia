@@ -5,7 +5,7 @@ import { REGIONS } from '../data/world.js';
 import { josa } from '../core/util.js';
 import { REWARD, HERBREP } from './tempo.js'; import { SK } from '../data/skills.js';
 // 실효 평판 = 개인 평판 + 해당 지역 점령 보정(성 +600, 거점 +150)
-export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; const R_ = REGIONS[reg]; if (!R_.loc.includes(f) && !R_.dem.includes(f)) return 0; const s = G.s, w = R_.loc.includes(f) ? 1 : .5; return Math.round(((s.castle[reg].o === 'player' ? 600 : 0) + s.posts[reg].filter(p => p.o === 'player').length * 150) * w); }
+export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; const R_ = REGIONS[reg]; if (!R_.loc.includes(f) && !R_.dem.includes(f)) return 0; const s = G.s; if (s.castle[reg].o !== 'player' && !s.posts[reg].some(p => p.o === 'player')) return 0; const w = R_.loc.includes(f) ? 1 : .5; return Math.round(((s.castle[reg].o === 'player' ? 600 : 0) + s.posts[reg].filter(p => p.o === 'player').length * 150) * w); }
 export const att = (f, reg = G.map?.reg) => f === 'player' ? 9999 : (G.s.rep[f] || 0) + occBonus(f, reg);
 // 입문한 문파는 식구로 대한다. 자동 사냥이 제 문파 사람을 베어 무공을 잃는 일을 막는다
 export const kin = f => G.s.sects.includes(f);
@@ -15,7 +15,7 @@ export const side = o => o === 'player' ? ['내 거점', '#ffd24a'] : isFriendFa
 // 던전·마굴의 무리는 광기에 물들어 평판과 무관하게 적대한다(주요 임무가 막히지 않도록)
 // 지역의 모든 세력이 우호가 되면 무리의 절반은 이탈자로 남아 계속 적대한다(사냥감이 사라지지 않도록)
 let calmT = -9, calm = false; const allCalm = () => { if (Math.abs(G.time - calmT) > 1) { calmT = G.time; const R_ = REGIONS[G.map.reg]; calm = [...R_.loc, ...R_.dem].every(f => isFriendFac(f)); } return calm; };
-export const isRogue = e => e.kind === 'mob' && (G.map?.type === 'dungeon' || (e.pack && G.map.packs.indexOf(e.pack) % 2 === 1 && allCalm()));
+export const isRogue = e => e.kind === 'mob' && (G.map?.type === 'dungeon' || (e.pack && (e.pack.no ??= G.map.packs.indexOf(e.pack)) % 2 === 1 && allCalm()));
 export const isFriend = e => e.side === 'P' || (e.side !== 'E' && (e.kind === 'npc' || (isFriendFac(e.fac) && !isRogue(e))));
 export function addRep(f, v, quiet) {
   if (f === 'player' || !FAC[f]) return; const s = G.s, o = s.rep[f], a = attOf(o).n; s.rep[f] = Math.round(Math.max(-5000, Math.min(9999, o + v))); const b = attOf(s.rep[f]).n;

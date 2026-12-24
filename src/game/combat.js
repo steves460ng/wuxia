@@ -17,7 +17,7 @@ export function foe(a, b) {
   if (P) return !isFriend(b); if (Q) return !isFriend(a);
   const fa = isFriend(a), fb = isFriend(b); return fa !== fb && (a.tgt === b || b.tgt === a || b.tgt?.side === 'P' || a.tgt?.side === 'P');
 }
-export const targets = (a, x, z, r) => G.ents.filter(e => foe(a, e) && !e.hidden && dist2(e.x, e.z, x, z) <= r + e.rad);
+export const targets = (a, x, z, r) => G.ents.filter(e => Math.abs(e.x - x) <= r + e.rad && Math.abs(e.z - z) <= r + e.rad && !e.hidden && foe(a, e) && dist2(e.x, e.z, x, z) <= r + e.rad); // 적이 수천이라 거리부터 본다
 const proj = []; const later = []; export const after = (t, f) => later.push({ t, f }); export const clearCombat = () => { for (const p of proj) p.m.end(); proj.length = later.length = 0; zones.length = 0; }; const zones = [];
 // 마을은 안전지대: 몹은 들어오지 못하고, 안팎으로 서로 때리지 못한다
 export const haven = e => { const t = G.map.town; return !!t && dist2(e.x, e.z, t.x, t.z) < t.r; }; let havT = -99;
@@ -63,7 +63,7 @@ function updProj(dt) {
     const p = proj[i]; let end = false; if (p.homing && alive(p.tgt)) { const w = Math.atan2(p.tgt.x - p.x, p.tgt.z - p.z); p.dir += clamp(angDiff(p.dir, w), -dt * 14, dt * 14); p.left = Math.max(p.left, .5); }
     const s = p.spd * dt; p.x += Math.sin(p.dir) * s; p.z += Math.cos(p.dir) * s; p.left -= s; p.age = (p.age || 0) + dt; const y = G.map.h(p.x, p.z); p.m.set(p.x, y + p.y, p.z, p.dir);
     if (G.map.type === 'dungeon' && !G.map.floorAt(Math.floor(p.x), Math.floor(p.z))) end = true;
-    if (!end) for (const e of G.ents) { if (p.only ? e !== p.tgt : !foe(p.a, e)) continue; if (p.hit.has(e) || !alive(e) || dist2(e.x, e.z, p.x, p.z) > e.rad + (p.w || .45)) continue; p.hit.add(e); p.onHit(e); if (p.hit.size > (p.pierce || 0)) { end = true; break; } }
+    if (!end) for (const e of G.ents) { if (Math.abs(e.x - p.x) > 4 || Math.abs(e.z - p.z) > 4) continue; if (p.only ? e !== p.tgt : !foe(p.a, e)) continue; if (p.hit.has(e) || !alive(e) || dist2(e.x, e.z, p.x, p.z) > e.rad + (p.w || .45)) continue; p.hit.add(e); p.onHit(e); if (p.hit.size > (p.pierce || 0)) { end = true; break; } }
     if (p.left <= 0 || p.age > 3) end = true; if (end) { p.onEnd?.(p.x, p.z); p.m.end(); proj.splice(i, 1); }
   }
 }
@@ -88,7 +88,7 @@ export function canCast(id) { const p = G.p, i = skillInfo(id); return alive(p) 
 export function cast(id, aim) {
   const p = G.p, i = skillInfo(id), k = i.k; if (!alive(p) || k.t === 'passive') return false; if (p.cds[id] > 0 || p.lock > 0 || stunned(p)) return false; if (p.mp < i.cost) { if (!aim?.auto) toast('내력이 부족합니다', 'bad'); return false; }
   let t = alive(p.target) && foe(p, p.target) ? p.target : null; const self = ['buff', 'heal', 'nova', 'summon'].includes(k.t) || (k.t === 'aoe' && k.r === 0); const rng_ = k.t === 'proj' || k.t === 'chain' || k.t === 'aoe' || k.t === 'cone' || k.t === 'hit' || k.t === 'dash' || k.t === 'blink' ? Math.max(k.r || 2, k.t === 'hit' ? 2.2 : 0) : 0;
-  if (!self && !t) { let b = null, bd = Math.max(rng_, 6) + 2; for (const e of G.ents) if (foe(p, e) && e.kind !== 'gate') { const d = dist(p, e); if (d < bd) { bd = d; b = e; } } t = b; if (b) p.target = b; if (!t && k.t !== 'blink') { if (!aim?.auto) toast('대상이 없습니다', 'bad'); return false; } }
+  if (!self && !t) { let b = null, bd = Math.max(rng_, 6) + 2; for (const e of G.ents) if (e.kind !== 'gate') { const d = dist(p, e); if (d < bd && foe(p, e)) { bd = d; b = e; } } t = b; if (b) p.target = b; if (!t && k.t !== 'blink') { if (!aim?.auto) toast('대상이 없습니다', 'bad'); return false; } }
   if (!self && t && k.t !== 'blink') { const d = dist(p, t) - t.rad; if (d > rng_ + .35) { if (!aim?.auto) p.cmd = { t: 'skill', id, e: t }; return false; } }
   face(p, self && k.t !== 'nova' ? null : t); p.mp -= i.cost; p.cds[id] = i.cd; const melee = ['hit', 'cone', 'nova', 'dash'].includes(k.t), D = melee ? .46 : .55; p.lock = D * .85; p.m.combo = (p.m.combo || 0) + 1; setSt(p, melee ? 'atk' : 'cast', D); p.atkCd = Math.max(p.atkCd, D); gainSkill(id, SLOW); emit('cast', id); num(p, k.n, 'name'); sfx(melee ? 'swing' : k.el === 'thunder' ? 'bolt' : k.t === 'buff' || k.t === 'heal' ? 'buff' : 'cast');
   const tx = t ? t.x : p.x + Math.sin(p.dir) * 5, tz = t ? t.z : p.z + Math.cos(p.dir) * 5; if (!melee && k.cd > 8) decal(k.el === 'nature' || k.el === 'poison' ? 'talisman' : 'bagua', p.x, p.z, 1.7, EL[k.el][1], .8, { spin: 2.5, follow: p });

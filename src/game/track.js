@@ -9,7 +9,7 @@ import { POSTN } from './game.js'; import { isFriendFac } from './faction.js';
 import { goTo, travelTo, inTown, huntable, betterThan, INVMAX } from './player.js';
 import { curQ, qDone } from './quest.js';
 const NEAR = 14;
-const close_ = l => l.sort((a, b) => dist2(a.x, a.z, G.p.x, G.p.z) - dist2(b.x, b.z, G.p.x, G.p.z))[0];
+const close_ = l => { let b, bd = 1e9; for (const e of l) { const d = dist2(e.x, e.z, G.p.x, G.p.z); if (d < bd) { bd = d; b = e; } } return b; };
 const mob = (ok, n) => { const e = close_(G.ents.filter(e => e.kind === 'mob' && !e.side && e.post == null && alive(e) && foe(G.p, e) && G.map.reachable(e.x, e.z) && ok(e))); return e && { x: e.x, z: e.z, n: n || e.name, off: 6 }; };
 const enemyPost = () => { const T = G.s.posts[G.map.reg], P = close_(G.map.posts.map((P, i) => ({ x: P.x, z: P.z, i })).filter(P => T[P.i].o !== 'player' && !isFriendFac(T[P.i].o))); return P && { x: P.x, z: P.z, n: '빼앗을 거점', off: 6, post: P.i }; };
 // 이정표
@@ -55,12 +55,17 @@ export function questGo(q) {
   const [x, z] = G.map.near(g.x, g.z + (g.off || 0) * .7, g.off > 3 ? 3 : .8); g.here = dist2(G.p.x, G.p.z, g.x, g.z) < NEAR; const into = g.por && (() => { goTo(g.por.x, g.por.z); if (G.p.cmd) G.p.cmd.portal = g.por; });
   g.moved = g.here && g.off > 3 ? (stop(), true) : fare(x, z, into, { q }); if (g.por && g.moved && G.auto) { G.auto = false; emit('auto'); } if (g.post != null) { G.postGoal = g.post; toast(G.auto ? '수비병을 쓰러뜨리고 깃발을 빼앗습니다' : '수비병을 모두 쓰러뜨린 뒤 깃발 옆에 서세요'); } return g;
 }
+// 먼 길은 한 번 찾아 두고 따라간다. 목적지가 바뀌거나 길에서 벗어나면 다시 찾는다
+function route(t, g) {
+  const m = G.map, p = G.p, L = t.way; if (L && t.wm === m && dist2(t.wx, t.wz, g.x, g.z) < 5) { for (let i = Math.min(L.length, 3) - 1; i >= 0; i--) if (dist2(p.x, p.z, ...L[i]) < 26 && m.los(p.x, p.z, ...L[i])) { L.splice(0, i); return L; } }
+  t.wm = m; t.wx = g.x; t.wz = g.z; return t.way = m.path(p.x, p.z, g.x, g.z, 9000) || [];
+}
 function upd() {
   const t = G.track, p = G.p, m = G.map; if (!t) return; let g = t.q === 'p' ? (t.m === m.id ? t : null) : goal(t.q);
   const d = g && g.x != null ? dist2(p.x, p.z, g.x, g.z) : 0; if (!g || t.q === 'p' && d < 4 || t.q === 'h' && d < 9) { stop(); return; }
   const n = g.none ? '이 지역에 없음' : g.n; if (n !== t.label) { t.label = n; emit('quest'); }
   if (g.x == null || d < (t.q === 'p' ? 4 : 7)) { t.aim = null; return; }
-  let ax = g.x, az = g.z, left = 7, x = p.x, z = p.z, len = 0; const path = m.path(p.x, p.z, g.x, g.z, 9000) || []; let done = 0;
+  let ax = g.x, az = g.z, left = 7, x = p.x, z = p.z, len = 0; const path = route(t, g); let done = 0;
   for (const [X, Z] of path) { const l = dist2(x, z, X, Z); if (!done && l >= left) { ax = x + (X - x) * left / l; az = z + (Z - z) * left / l; done = 1; } left -= l; len += l; x = X; z = Z; }
   t.aim = { x: ax, z: az, d: Math.round(Math.max(d, len)) };
 }
