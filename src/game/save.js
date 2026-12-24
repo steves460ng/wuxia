@@ -10,7 +10,7 @@ export const peek = i => { try { const s = JSON.parse(ls('slot' + i)); return s 
 export const erase = i => ls('slot' + i, null);
 export const storage = { get() { try { return JSON.parse(ls('storage')) || []; } catch { return []; } }, set(a) { ls('storage', JSON.stringify(a)); } };
 export const corpses = { get() { try { return JSON.parse(ls('corpses')) || []; } catch { return []; } }, set(a) { ls('corpses', JSON.stringify(a)); } };
-// 하드모드 인물의 창고는 그 인물만의 것이라 저장에 함께 들어간다
+// 영생모드가 아닌 인물의 창고는 그 인물만의 것이라 저장에 함께 들어간다
 export const stash = { get: () => G.s.hard ? G.s.store : storage.get(), set(a) { if (G.s.hard) G.s.store = a; else storage.set(a); } };
 export const DEFSET = { pot: .5, mpot: .25, buffPot: true, boss: false, elite: true, sellR: 0, buyPot: true, flee: false, vol: .5, bgm: .35, q: null, autoRet: true, chat: true, joy: null, zoom: null };
 export function newSave(name, cls, gender, hard = false) {

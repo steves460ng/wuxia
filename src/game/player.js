@@ -28,7 +28,7 @@ export function useItem(k, quiet) {
   if (it.heal) { if (p.hp >= p.maxhp) return false; heal(p, p.maxhp * it.heal[0] + it.heal[1]); HEALS.forEach(h => p.cds['i' + h] = POTCD); part(p.x, G.map.h(p.x, p.z) + 1, p.z, 0, 1, 0, .5, .8, '#ff8a70', 1); }
   else if (it.mana) { p.mp = Math.min(p.maxmp, p.mp + p.maxmp * it.mana); num(p, '+' + fmt(p.maxmp * it.mana), 'mana'); p.cds['i' + k] = POTCD; }
   else if (it.buff) { buff(p, k, it.buff, it.dur, { n: it.n, h: it.h, c: it.c }); ring(p.x, p.z, 1.6, it.c); num(p, it.n, 'name'); sfx('buff'); }
-  else if (k === 'ret') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } s.bag[k]--; emit('used', k); emit('go', 'r' + G.map.reg); return true; }
+  else if (k === 'ret') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } s.bag[k]--; emit('used', k); emit('go', 'r' + G.map.reg, 'town'); return true; }
   else if (k === 'tele') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } warp(...G.map.random(20, p.x, p.z)); }
   else if (k === 'manual') { s.sp++; toast('무공 점수 +1', 'good'); } else return false;
   s.bag[k]--; emit('bag'); emit('used', k); return true;
@@ -36,8 +36,12 @@ export function useItem(k, quiet) {
 function autoPot(p) {
   const s = G.s, A = prof(), run = A.flee !== 'none'; if (G.auto && s.set.buyPot && !G.trial && HEALS.reduce((a, k) => a + (s.bag[k] || 0), 0) < 10) { const k = [...HEALS].reverse().find(k => p.lv >= ST[k].lv && s.gold >= ST[k].p * 60) , c = k && Math.round(ST[k].p * 60 * G.d.price); if (k) { s.gold -= c; s.bag[k] = (s.bag[k] || 0) + 50; log(`${ST[k].n} 50개를 배달받았다 (${fmt(c)}냥)`, 'item'); emit('bag'); } }
   // 위급하면 귀환: 회복약으로도 버티지 못할 때 부적으로 빠져나온다
-  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !A.boss || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && !G.siege && !G.trial && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret', c = ST[w].p * 6; if (!s.bag[w] && s.set.buyPot && s.gold >= c) { s.gold -= c; s.bag[w] = 5; } const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; return; } }
+  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !A.boss || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && !G.siege && !G.trial && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret', c = ST[w].p * 6; if (!s.bag[w] && s.set.buyPot && s.gold >= c) { s.gold -= c; s.bag[w] = 5; } const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = { m: G.map.id, x: p.x, z: p.z }; toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; else fled(at); return; } }
   if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; if (!HEALS.some(k => s.bag[k] > 0) && G.auto && s.set.autoRet && p.hp < p.maxhp * .25 && !G.siege && !G.trial && G.map.type !== 'x' && !inTown() && s.bag.ret > 0) { G.auto = false; emit('auto'); toast('회복약이 떨어져 귀환합니다', 'bad'); useItem('ret'); } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of ['haste', 'brave']) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
+// 위급해서 귀환했으면 회복한 뒤 있던 자리로 돌아간다. 5분 안에 세 번 쫓겨 오면 버거운 곳으로 보고 그만둔다
+let flT = []; function fled(at) { flT = flT.filter(t => t <= G.time && G.time - t < 300); flT.push(G.time); if (flT.length < 3) { G.back = at; return; } flT = []; G.postGoal = null; toast('너무 위험한 곳이라 돌아가지 않고 마을 근처에서 사냥합니다', 'bad'); }
+function goBack() { const b = G.back; G.back = null; if (G.postGoal != null && b.m === G.map.id) return false; toast('회복을 마치고 사냥하던 곳으로 돌아갑니다', 'good'); if (b.m === G.map.id) warp(b.x, b.z); else { sfx('port'); emit('fade'); emit('go', b.m, [b.x, b.z]); } return true; }
+on('auto', () => { if (!G.auto) G.back = null; });
 export const inTown = () => { const t = G.map.town; return t && dist2(G.p.x, G.p.z, t.x, t.z) < t.r; };
 export function goTo(x, z, then) { const p = G.p; p.path = G.map.path(p.x, p.z, x, z, 9000); p.cmd = { t: 'move', then }; }
 // ── 순간이동(축지) ── 기를 모은 뒤 떠난다. 떠난 자리와 도착한 자리에 빛기둥이 선다
@@ -45,13 +49,13 @@ export function warpFx(p, in_) { const y = G.map.h(p.x, p.z); pillar(p.x, p.z, i
 export function warp(x, z, then, wait = .35) { const p = G.p; if (p.dead) return; p.warp = { x, z, t: wait, then }; p.cmd = null; p.path = null; p.target = null; setSt(p, 'cast', wait); warpFx(p); if (wait > 1) decal('bagua', p.x, p.z, 1.9, '#8fd0ff', wait, { spin: 4, follow: p }); num(p, '순간이동', 'warp'); }
 function arrive(p) { const w = p.warp; p.warp = null; p.x = w.x; p.z = w.z; p.autoT = .5; p.wd = null; for (const e of G.ents) if (e.kind === 'ally') { [e.x, e.z] = G.map.near(p.x, p.z, 2); e.path = null; e.tgt = null; } else if (e.tgt === p && dist(e, p) > 20) { e.tgt = null; if (!e.side && !e.war) e.back = 1; } warpFx(p, 1); w.then?.(); }
 // 가고 싶은 곳으로: 들판과 던전은 순간이동, 공성전과 비무대는 걸어서
-export function travelTo(x, z, then) { G.postGoal = null; if (G.siege || G.trial) { goTo(x, z, then); return true; } const hot = G.time - (G.p.hurtT ?? -9) < 3; warp(x, z, then, hot ? 1.5 : .35); return true; }
+export function travelTo(x, z, then) { G.postGoal = G.back = null; if (G.siege || G.trial) { goTo(x, z, then); return true; } const hot = G.time - (G.p.hurtT ?? -9) < 3; warp(x, z, then, hot ? 1.5 : .35); return true; }
 function chase(p, e, r, dt) { const d = dist(p, e) - e.rad; if (d <= r && (r < 3 || G.map.type !== 'dungeon' || G.map.los(p.x, p.z, e.x, e.z))) { p.path = null; return true; } if (!p.path || (p.rp -= dt) <= 0) { p.path = G.map.path(p.x, p.z, e.x, e.z, 5000); p.rp = .55; } walk(p, dt); return false; }
 function walk(p, dt) { let left = dt; while (p.path?.length) { const n = p.path[0]; if (stepTo(p, n[0], n[1], left)) { p.path.shift(); if (!p.path.length) return true; } if (p.stuck > .5) { p.stuck = 0; p.path = null; return true; } return false; } return true; }
 export function updPlayer(dt) {
   const p = G.p, s = G.s, d = G.d; p.stT += dt; if (p.dead) return; updStatus(p, dt); if (p.dead) return; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; if (p.lock > 0) p.lock -= dt; if (p.atkCd > 0) p.atkCd -= dt;
   const calm = G.time - p.inCombat > 4, town = inTown(); p.safe = town; p.hp = Math.min(p.maxhp, p.hp + p.maxhp * (d.hpreg + (calm ? .02 : 0) + (town ? .06 : 0)) * dt); p.mp = Math.min(p.maxmp, p.mp + (d.mpreg * (calm ? 2 : 1) + p.maxmp * (d.mpregp + (town ? .06 : 0))) * dt);
-  if ((p.potT = (p.potT || 0) - dt) <= 0) { p.potT = .3; pickProf(p); autoPot(p); } if (p.warp && (p.warp.t -= dt) <= 0) arrive(p); if (p.warp) return; if (stunned(p)) return; const busy = (p.st === 'atk' || p.st === 'cast') && p.stT < p.stD;
+  if ((p.potT = (p.potT || 0) - dt) <= 0) { p.potT = .3; pickProf(p); autoPot(p); if (G.p !== p) return; } if (p.warp && (p.warp.t -= dt) <= 0) arrive(p); if (p.warp) return; if (stunned(p)) return; const busy = (p.st === 'atk' || p.st === 'cast') && p.stT < p.stD;
   const J = G.input; if (J && (J.x || J.y) && !(p.lock > 0)) { const l = Math.min(1, Math.hypot(J.x, J.y)), a = Math.atan2(J.x + J.y, J.y - J.x); if (l > .15) { leavePost(p); p.cmd = null; p.path = null; p.manual = G.time; if (busy) p.st = 'idle'; const q = spdOf(p) * (.4 + .6 * l) * dt; p.dir = a; if (p.st !== 'run') setSt(p, 'run'); if (!(p.cc?.root > 0)) moveBy(p, Math.sin(a) * q, Math.cos(a) * q); return; } }
   if (G.auto && !inTown()) watchdog(p, dt); if (busy) return; if (p.st !== 'idle' && p.st !== 'run') setSt(p, 'idle'); const c = p.cmd;
   if (c) {
@@ -100,7 +104,8 @@ function takePost(p) {
 const hunted = p => G.ents.some(e => e.tgt === p && alive(e) && dist(e, p) < 14);
 function autoHunt(p, dt) {
   if (p.rest) { if (prof().flee === 'none' || p.hp >= p.maxhp * .9 || hunted(p)) p.rest = 0; else { if (p.st === 'run') setSt(p, 'idle'); return; } } // 순간이동으로 피한 뒤에는 숨을 고른다
-  if (prof().flee !== 'none' && !G.siege && !G.trial && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
+  if ((prof().flee !== 'none' || G.back) && !G.siege && !G.trial && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
+  if (G.back && !G.siege && !G.trial && goBack()) return;
   if ((p.autoT = (p.autoT || 0) - dt) > 0) { if (p.st === 'run') setSt(p, 'idle'); return; } p.autoT = .12; if (G.siege && G.siegeGoal) { const t = autoTarget(p, 13); if (t) { p.cmd = { t: 'atk', e: t }; return; } const g = G.siegeGoal(); if (g && dist2(p.x, p.z, g.x, g.z) > 1.6) goTo(g.x, g.z); return; }
   if (G.map.type === 'field' && takePost(p)) return;
   const far = G.trial ? 32 : 15, t = autoTarget(p, far); if (t) { p.cmd = { t: 'atk', e: t }; p.target = t; return; } if (G.trial) return;

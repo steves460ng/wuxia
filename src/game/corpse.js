@@ -1,4 +1,4 @@
-// 하드모드의 죽음과 유해: 쓰러진 인물은 저장에서 사라지고, 죽은 자리에 유품 일부가 남는다
+// 죽음과 유해(영생모드 제외): 쓰러진 인물은 저장에서 사라지고, 죽은 자리에 유품 일부가 남는다
 import { G, on, emit, log } from '../core/g.js';
 import { chance } from '../core/util.js';
 import { REGIONS, mapInfo } from '../data/world.js';

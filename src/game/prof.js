@@ -5,7 +5,7 @@ import { dist } from '../core/util.js';
 import { alive, foe } from './combat.js';
 export const WHEN = { hand: '하지 않음', many: '적 셋 이상이 덤빌 때', boss: '정예·우두머리와 싸울 때', low: '생명력이 50% 아래일 때', dungeon: '던전과 마굴에서', war: '공성전과 비무대에서' };
 export const PRI = { aggro: '나를 때린 적부터', near: '가까운 적부터', weak: '생명력이 적은 적부터', strong: '정예·우두머리부터' };
-export const FLEE = { none: '계속 싸운다', tele: '순간이동으로 피한다', ret: '마을로 귀환한다' };
+export const FLEE = { none: '계속 싸운다', tele: '순간이동으로 피한다', ret: '마을에서 회복하고 돌아온다' };
 export const COND = { on: '언제나', 2: '적 둘 이상', 3: '적 셋 이상', elite: '정예·우두머리에게', low: '내 생명력 50% 아래', off: '쓰지 않음' };
 const DEF = { when: 'hand', pri: 'aggro', elite: true, boss: false, hold: false, pot: .5, mpot: .25, buffPot: true, flee: 'none', fleeAt: .3 };
 export function initProf(s) { // 옛 저장은 예전 사냥 설정을 옮겨 온다
