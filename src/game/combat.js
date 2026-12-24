@@ -19,7 +19,8 @@ export function foe(a, b) {
 export const targets = (a, x, z, r) => G.ents.filter(e => foe(a, e) && !e.hidden && dist2(e.x, e.z, x, z) <= r + e.rad);
 const proj = []; const later = []; export const after = (t, f) => later.push({ t, f }); export const clearCombat = () => { for (const p of proj) p.m.end(); proj.length = later.length = 0; zones.length = 0; }; const zones = [];
 export function damage(a, b, mult, o = {}) {
-  if (!alive(b) || (a !== b && !o.force && !foe(a, b))) return 0; const pl = a.kind === 'player', d = G.d;
+  if (!alive(b) || (a !== b && !o.force && !foe(a, b))) return 0; if (b.kind === 'player' && G.siege?.done) return 0; // 승패가 난 뒤 결과창을 보는 동안에는 다치지 않는다
+  const pl = a.kind === 'player', d = G.d;
   if (b.kind === 'player' && !o.dot && chance(d.eva)) { num(b, '회피', 'miss'); return 0; }
   const K = 60 + 12 * (a.lv || 1); let v = a.atk * mult * rnd(.9, 1.1) * K / (K + b.def * (o.pen ? .5 : 1)); let crit = false;
   if (!o.dot) { const c = pl ? d.crit + (o.crit || 0) : a.rank ? .1 : .05; if (chance(c)) { crit = true; v *= pl ? d.critd : 1.5; } } else if (pl) v *= d.poisond;
