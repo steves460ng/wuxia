@@ -28,7 +28,7 @@ const bossKey = q => G.map.id + ':' + G.map.packs.indexOf(q), bossLater = (q, t)
 export function go(id, pos) {
   const s = G.s, old = G.map; clearCombat(); for (const e of [...G.ents]) removeEnt(e); G.ents.length = 0; G.loot.length = 0; respawn.length = 0; G.war = null; postCap = 0; flags = []; G.siegeGoal = null; const buffs = G.p?.buffs, pp = G.p;
   const m = G.map = genMap(id); G.gfx.loadMap(m); let x, z; if (pos) [x, z] = m.near(pos[0], pos[1], .5); else { let st = m.start; if (old && m.type === 'field' && old.type === 'dungeon') { const q = m.portals.find(q => q.to.split('_')[0] === old.D.id); if (q) st = { x: q.x, z: q.z + 3 }; } else if (old && old.type === 'dungeon' && m.type === 'dungeon' && old.floor > m.floor) { const q = m.portals.find(q => !q.up); if (q) st = { x: q.x, z: q.z + 2.5 }; } [x, z] = m.near(st.x, st.z, 1); }
-  const p = mkPlayer(x, z); if (buffs) p.buffs = buffs; if (pp) p.cds = pp.cds; calc(); p.hp = clamp(pp && !pp.dead ? pp.hp : s.hp, 1, p.maxhp); p.mp = clamp(pp ? pp.mp : s.mp, 0, p.maxmp); p.portalLock = 1; playerLook();
+  const p = mkPlayer(x, z); if (buffs) p.buffs = buffs; if (pp) p.cds = pp.cds; p.shield = pp?.shield || 0; calc(); p.hp = clamp(pp && !pp.dead ? pp.hp : s.hp, 1, p.maxhp); p.mp = clamp(pp ? pp.mp : s.mp, 0, p.maxmp); p.portalLock = 1; playerLook();
   if (s.pet) petIn(); for (const n of m.npcs) mkNpc(n); for (const q of m.packs) { q.ms = []; const w = q.boss ? (s.bt[bossKey(q)] || 0) - s.t : 0; if (w > 0) bossLater(q, w); for (let i = w > 0 ? 1 : 0; i < q.n; i++) spawnPack(q, i); } if (m.type === 'field') { m.posts.forEach((_, i) => setupPost(i)); castleFlag(); }
   attachNear(99); setMood(m.type === 'dungeon' ? 'dungeon' : m.type === 'siege' || m.type === 'arena' ? 'war' : inTown() ? 'town' : 'field'); emit('map', m); if (m.type !== 'siege' && m.type !== 'arena') { s.map = id; save(); }
 }
@@ -86,7 +86,7 @@ export function endSiege(win, quit) {
   const S = G.siege; if (!S || S.done) return; S.done = 1; const s = G.s, c = s.castle[S.reg], R_ = REGIONS[S.reg]; emit('cap', null); let msg = [];
   if (win) { if (S.mode === 'atk') { c.o = 'player'; c.g = 0; c.tr = 0; s.cnt.siege++; } const L = R_.lv[1]; msg.push(give({ gold: L * L * 30 + 5000, gem: S.mode === 'atk' ? 300 : 200, bwen: 1, prot: 1 })); R_.loc.forEach(f => f !== S.f && addRep(f, 250)); sfx('gong'); G.gfx.shake(.4); for (let i = 0; i < 9; i++) after(i * .3, () => { const x = G.p.x + rnd(-7, 7), z = G.p.z + rnd(-7, 7); burst(x, 5, z, 40, pick(['gold', 'fire', 'petal', 'holy']), { sp: 7, size: 1.6, life: 1.6 }); sfx('boom'); }); } else if (S.mode === 'def') { c.o = S.f; c.g = 0; c.tr = 0; } calc(); save(); emit('siegeEnd', win, S, msg, quit); emit('terr'); emit('quest');
 }
-export function leaveSiege() { const S = G.siege; if (!S) return; G.siege = null; go(S.back[0][0] === 'd' || S.back[0][0] === 'm' ? S.back[0] : 'r' + S.reg, S.back[0] === 'r' + S.reg ? S.back[1] : null); G.p.hp = G.p.maxhp; }
+export function leaveSiege() { const S = G.siege; if (!S) return; G.siege = null; go(...S.back); G.p.hp = G.p.maxhp; }
 // ── 사건 ──
 on('go', (id, pos) => go(id, pos)); on('aggro', (b, a) => { if (b.kind === 'player' || b.back || !foe(b, a) && b.side) return; if (!b.tgt || (a.kind === 'player' && R() < .3)) b.tgt = a; b.back = 0; if (!b.side) aggroPack(b, a); });
 on('die', (b, a) => {

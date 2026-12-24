@@ -34,7 +34,7 @@ export function moveBy(e, dx, dz) { const m = G.map, x = e.x + dx, z = e.z + dz;
 export const spdOf = e => (e.kind === 'player' ? G.d.spd : e.spd) * (e.cc?.slow > 0 ? .55 : 1);
 export function stepTo(e, x, z, dt, slow = 1) {
   const d = dist2(e.x, e.z, x, z); if (d < .05) return true; if (e.cc?.root > 0) { if (e.st === 'run') setSt(e, 'idle'); return false; }
-  const a = Math.atan2(x - e.x, z - e.z), s = Math.min(d, spdOf(e) * slow * dt); e.dir += clamp(angDiff(e.dir, a), -dt * 13, dt * 13); if (e.st !== 'run') setSt(e, 'run'); const ok = moveBy(e, Math.sin(a) * s, Math.cos(a) * s); if (!ok) e.stuck = (e.stuck || 0) + dt; else e.stuck = Math.max(0, (e.stuck || 0) - dt * .5); return d - s < .06;
+  const a = Math.atan2(x - e.x, z - e.z), s = Math.min(d, spdOf(e) * slow * dt); e.dir += clamp(angDiff(e.dir, a), -dt * 13, dt * 13); if (e.st !== 'run') setSt(e, 'run'); const X = e.x, Z = e.z, ok = moveBy(e, Math.sin(a) * s, Math.cos(a) * s) && (e.x - X) * Math.sin(a) + (e.z - Z) * Math.cos(a) > s * .1; /* 장애물에 걸려 옆으로만 미끄러지면 막힌 것으로 친다 */ if (!ok) e.stuck = (e.stuck || 0) + dt; else e.stuck = Math.max(0, (e.stuck || 0) - dt * .5); return d - s < .06;
 }
 export function follow(e, x, z, dt, slow) { // 직선 이동, 막히면 A*
   if (e.path) { const n = e.path[0]; if (!n || (e.pathT -= dt) < 0) { e.path = null; return; } if (stepTo(e, n[0], n[1], dt, slow)) e.path.shift(); return; }
@@ -75,7 +75,7 @@ export function updMob(e, dt) {
   }
   if (mine) { const a = (e.id % 5) * 1.25 + 2, x = p.x + Math.sin(p.dir + a) * 1.9, z = p.z + Math.cos(p.dir + a) * 1.9; if (dp > 18) { [e.x, e.z] = G.map.near(p.x, p.z, 2); e.path = null; } else if (dp > 3.1 || (e.st === 'run' && dp > 2.1)) follow(e, x, z, dt, dp > 6 ? 1.5 : 1.05); else if (e.st === 'run') setSt(e, 'idle'); if (e.hp < e.maxhp) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .02 * dt); return; }
   if (e.goal) { if (dist2(e.x, e.z, e.goal.x, e.goal.z) > (e.goal.r || 1.5)) follow(e, e.goal.x + (e.id % 5 - 2) * .9, e.goal.z + (e.id % 3 - 1) * .8, dt); else if (e.st === 'run') setSt(e, 'idle'); sep(e, dt); return; }
-  if (e.back) { if (stepTo(e, e.home.x, e.home.z, dt, 1.6) || e.stuck > 1) { e.back = 0; e.stuck = 0; setSt(e, 'idle'); } e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .25 * dt); return; }
+  if (e.back) { e.bkT = (e.bkT || 0) + dt; if (e.bkT > 12) { e.x = e.home.x; e.z = e.home.z; } if (dist2(e.x, e.z, e.home.x, e.home.z) < .6) { e.back = e.bkT = e.stuck = 0; e.path = null; setSt(e, 'idle'); } else follow(e, e.home.x, e.home.z, dt, 1.6); e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .25 * dt); return; }
   if (e.hp < e.maxhp && G.time - (e.lastHit || 0) > 6) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .08 * dt);
   if (e.wander) { if (stepTo(e, e.wander[0], e.wander[1], dt, .45) || e.stuck > .4) { e.wander = null; e.stuck = 0; setSt(e, 'idle'); } } else if (R() < dt * .14 && !e.still) { const a = R() * TAU, r = rnd(1, 3.5); e.wander = [e.home.x + Math.cos(a) * r, e.home.z + Math.sin(a) * r]; }
 }
