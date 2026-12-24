@@ -25,7 +25,7 @@ export function newSave(name, cls, gender, hard = false) {
 }
 export function save() { const s = G.s; if (!s || G.noSave || !mine()) return; if (G.p && !G.siege && !G.trial) { s.hp = Math.max(1, G.p.hp); s.mp = G.p.mp; s.map = G.map.id; s.pos = [G.p.x, G.p.z]; } s.last = Date.now(); if (!ls('slot' + G.slot, JSON.stringify(s))) emit('toast', '저장 공간을 사용할 수 없어 저장하지 못했습니다', 'bad'); }
 export function load(i) { const s = peek(i); if (!s) return null; initProf(s); const d = newSave(s.name || '무명', s.cls, s.gender || 0);
-  for (const k in d) { const a = d[k], b = s[k]; if (b == null) { if (a !== null) s[k] = a; } else if (['st', 'rep', 'cnt', 'pity', 'set', 'q', 'tw'].includes(k)) s[k] = { ...a, ...b }; } return s; // 옛 저장에 없는 항목은 기본값으로 채운다
+  for (const k in d) { const a = d[k], b = s[k]; if (b == null) { if (a !== null) s[k] = a; } else if (['st', 'rep', 'cnt', 'pity', 'set', 'q', 'tw'].includes(k)) s[k] = { ...a, ...b }; } for (const f in s.rep) s.rep[f] = Math.round(s.rep[f]); return s; // 옛 저장에 없는 항목은 기본값으로 채운다
   }
 export const exportCode = () => { save(); return btoa(unescape(encodeURIComponent(JSON.stringify(G.s)))); };
 export function importCode(c, slot) { try { const s = JSON.parse(decodeURIComponent(escape(atob(c.trim())))); if (!s || s.v !== 1 || !CLASSES[s.cls] || !s.sk || !s.rep) return false; return !!ls('slot' + slot, JSON.stringify(s)); } catch { return false; } }

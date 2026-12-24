@@ -79,7 +79,7 @@ export const ST = {
   baen: { n: '축복받은 갑옷 주문서', h: '福', c: '#e8ffff', p: 0, d: '방어구를 +1~+3 강화한다' },
   prot: { n: '파멸 방지 부적', h: '護', c: '#ff8ad0', p: 0, d: '강화 실패 시 장비가 증발하지 않는다 (소모)' },
   manual: { n: '무공 비급', h: '秘', c: '#ffc83d', p: 0, d: '무공 점수 1을 얻는다' },
-  herb: { n: '문파 공헌패', h: '功', c: '#a8ffb0', p: 0, d: '문파 사절에게 바쳐 평판 50을 얻는다' },
+  herb: { n: '문파 공헌패', h: '功', c: '#a8ffb0', p: 0, d: '문파 연락관에게 바쳐 평판 50을 얻는다. 적대 문파의 평판은 그만큼 떨어진다' },
 };
 export const HEALS = ['hp1', 'hp2', 'hp3'];
 export function rollStack(rank) {

@@ -2,19 +2,19 @@
 import { G, on, emit, log, toast } from '../core/g.js';
 import { clamp, dist, dist2, rnd, rint, R, chance, TAU, pick, fmt, josa } from '../core/util.js';
 import { CLASSES, SK, skillsOf, SECT_REQ } from '../data/skills.js';
-import { FAC, SPECIES } from '../data/factions.js';
+import { FAC, SPECIES, isDemon } from '../data/factions.js';
 import { ST, HEALS, RAR, makeItem, rollRarity, rollStack, itemName, itemPrice, itemScore, WT_CLASS } from '../data/items.js';
 import { MAXLV, xpNeed, mobXp, mapInfo } from '../data/world.js';
 import { calc } from './stats.js';
 import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, buff, cast, canCast, after, skillInfo } from './combat.js';
 import { stepTo, glide, spdOf, removeEnt, mkAlly, playerLook } from './ents.js';
-import { killRep, isFriend, isFriendFac, att } from './faction.js';
+import { killRep, isFriend, isFriendFac, att, maxSects, liveSects } from './faction.js';
 import { slash, decal, levelUpFx, pillar, burst, part, ring } from '../gfx/fx.js';
 import { num, say } from '../gfx/overlay.js';
 import { sfx } from '../core/audio.js';
 import { save, mine } from './save.js'; import { sell } from './ops.js'; import { needMend, mendWorn } from './wear.js';
 import { perish } from './corpse.js';
-import { SLOW, POTCD, REWARD } from './tempo.js';
+import { SLOW, POTCD, REWARD, HERB } from './tempo.js';
 import { prof, pickProf, condOk, onMe } from './prof.js';
 const CEL = { paeng: 'gold', dang: 'poison', jegal: 'fire', namgung: 'sword', moyong: 'nature' }, CSH = { dang: 'dagger', jegal: 'orb', moyong: 'orb' };
 export const ranged = () => ['dang', 'jegal', 'moyong'].includes(G.s.cls) && !G.p.buffs.form;
@@ -149,8 +149,8 @@ export function gainXp(v) { const s = G.s; if (s.lv >= MAXLV) return; v *= G.d.x
 export function recommend() { const s = G.s, C = CLASSES[s.cls], sub = { paeng: 'con', dang: 'int', jegal: 'wis', namgung: 'wis', moyong: 'cha' }[s.cls]; let i = s.lv; while (s.pts > 0) { s.pts--; const o = i++ % 5; s.st[o < 3 ? C.main : o === 3 ? 'con' : sub]++; } }
 export function learnClass() { const s = G.s; for (const k of skillsOf(s.cls)) if (s.lv >= k.req && !s.sk[k.id]) { s.sk[k.id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = k.id; } log(`새로운 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 깨우쳤다!`, 'good'); toast(`무공 습득 — ${k.n}`, 'good'); } }
 export const sectCost = i => [800, 4000, 20000, 80000, 300000, 1200000][i];
-export const maxSects = () => G.s.reb ? 4 : 3;
-export function learnSect(id) { const s = G.s, k = SK[id], f = k.own; if (s.sk[id]) return '이미 익힌 무공입니다'; if (!s.sects.includes(f) && s.sects.length >= maxSects()) return `문파는 최대 ${maxSects()}개까지만 익힐 수 있습니다`; if (s.rep[f] < SECT_REQ[k.i]) return `평판 ${SECT_REQ[k.i]} 이상이 필요합니다`; if (s.gold < sectCost(k.i)) return '금화가 부족합니다'; if (k.i && !s.sk[`${f}_${k.i - 1}`]) return '앞 단계 무공을 먼저 익혀야 합니다'; s.gold -= sectCost(k.i); if (!s.sects.includes(f)) s.sects.push(f); s.sk[id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = id; } calc(); sfx('rare'); log(`${FAC[f].n}의 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 전수받았다!`, 'good'); emit('sect'); return null; }
+export { maxSects };
+export function learnSect(id) { const s = G.s, k = SK[id], f = k.own; if (s.sk[id]) return '이미 익힌 무공입니다'; if (!s.sects.includes(f) && liveSects() >= maxSects()) return `문파는 최대 ${maxSects()}개까지만 익힐 수 있습니다`; if (s.rep[f] < SECT_REQ[k.i]) return `평판 ${SECT_REQ[k.i]} 이상이 필요합니다`; if (s.gold < sectCost(k.i)) return '금화가 부족합니다'; if (k.i && !s.sk[`${f}_${k.i - 1}`]) return '앞 단계 무공을 먼저 익혀야 합니다'; s.gold -= sectCost(k.i); if (!s.sects.includes(f)) s.sects.push(f); s.sk[id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = id; } calc(); sfx('rare'); log(`${FAC[f].n}의 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 전수받았다!`, 'good'); emit('sect'); return null; }
 export function quitSect(f) { const s = G.s; s.sects = s.sects.filter(x => x !== f); for (const id in s.sk) if (SK[id].own === f) { delete s.sk[id]; s.bar = s.bar.map(b => b === id ? null : b); } s.rep[f] = Math.min(s.rep[f], 0) - 600; calc(); emit('sect'); }
 // ── 전리품 ──
 export const INVMAX = 150;
@@ -171,6 +171,7 @@ export function dropLoot(e) {
   const s = G.s, L = e.lv, d = G.d, k = e.rank; const Q = d.drop * REWARD[k], cnt = v => Math.floor(v) + (chance(v % 1) ? 1 : 0), g = Math.round((4 + L * 2.2 + L * L * .09) * [1, 6, 40][k] * REWARD[k] * rnd(.7, 1.3) * d.gold); drop(e.x, e.z, { gold: g, c: '#ffd860', name: '' });
   const n = k === 2 ? rint(3, 4) : k === 1 ? cnt(.42 * Q) : cnt(.055 * Q); for (let i = 0; i < n; i++) { const it = makeItem(L, rollRarity(k), chance(.5) ? { wt: CLASSES[s.cls].wt } : {}); drop(e.x, e.z, { item: it, c: RAR[it.r].c, name: it.n, r: it.r }); }
   const m = k === 2 ? 6 : k === 1 ? 5 : cnt(.13 * Q); for (let i = 0; i < m; i++) { const [q, c] = rollStack(k); drop(e.x, e.z, { st: q, n: c, c: ST[q].c, name: ST[q].n }); }
+  if (isDemon(e.fac) && chance(HERB[k])) drop(e.x, e.z, { st: 'herb', n: 1, c: ST.herb.c, name: ST.herb.n });
   const gm = k === 2 ? rint(28, 54) : k === 1 ? rint(4, 9) : 0; if (gm) drop(e.x, e.z, { gem: gm, c: '#7ff0ff', name: `원보 ${gm}` });
 }
 let accT = 0; export function updLoot(dt) { const p = G.p; if ((accT += dt) > .7) { accT = 0; if (G.xpA) num(p, `+${fmt(G.xpA)} 경험`, 'xp'); if (G.gdA) num(p, `+${fmt(G.gdA)}냥`, 'gold'); G.xpA = G.gdA = 0; } for (let i = G.loot.length - 1; i >= 0; i--) { const l = G.loot[i]; l.t += dt; const d = dist2(l.x, l.z, p.x, p.z); if (R() < dt * (l.item ? 5 + l.r * 3 : 2)) part(l.x + rnd(-.15, .15), G.map.h(l.x, l.z) + .15, l.z + rnd(-.15, .15), 0, l.item ? 1.6 + l.r * .4 : .8, 0, .8, l.item ? .2 + l.r * .05 : .14, l.c, 1, { g: 0, drag: .2 }); part(l.x, G.map.h(l.x, l.z) + .22 + Math.abs(Math.sin(l.t * 6)) * Math.max(0, .6 - l.t), l.z, 0, 0, 0, .06, l.item ? .8 : .5, l.c, 0, { drag: 0 }); if (l.t > .55 && d < (G.auto ? 11 : 6) && !p.dead) { l.x += (p.x - l.x) / d * Math.min(d, dt * (9 + l.t * 5)); l.z += (p.z - l.z) / d * Math.min(d, dt * (9 + l.t * 5)); } if (d < .7 && l.t > .4 && !p.dead) { take(l); G.loot.splice(i, 1); } else if (l.t > 60) G.loot.splice(i, 1); } if (G.loot.length > 70) G.loot.splice(0, G.loot.length - 70); }

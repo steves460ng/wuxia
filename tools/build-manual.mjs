@@ -2,7 +2,7 @@
 import { writeFileSync, readdirSync, readFileSync } from 'node:fs';
 const [LIFE, LOSS, LOW] = ['LIFE', 'LOSS', 'LOW'].map(k => +readFileSync(new URL('../src/game/wear.js', import.meta.url), 'utf8').match(new RegExp(`const ${k} = ([\\d.]+)`))[1]);
 import { REGIONS, DUNGEONS, DENS, NPCS, QUESTS } from '../src/data/world.js';
-import { FACTIONS, FAC, SPECIES, ATT, isDemon } from '../src/data/factions.js';
+import { FACTIONS, FAC, SPECIES, ATT, isDemon, RIVAL } from '../src/data/factions.js';
 import { CLASSES, STATS, SK, SECT_REQ, SECTS, EL, skillPow, modText, MAX_SK } from '../src/data/skills.js';
 import { skGlyph, stGlyph } from '../src/ui/glyph.js';
 import { ACTS, keyName } from '../src/core/keys.js';
@@ -76,19 +76,21 @@ sec('class', '다섯 세가', `<p>위력은 1성일 때 공격력에 대한 비�
 ${Object.entries(CLASSES).map(([id, c]) => `<article id="c-${id}"><h3>${c.n} <small>${c.job}</small></h3>${img('k_' + id, c.n + '의 무공')}<p>${c.d}</p><p class="st">${Object.entries(c.base).map(([k, v]) => `<span${k === c.main ? ' class="on"' : ''}>${STATS[k][0]} ${v}</span>`).join('')}</p>${fold(`${c.n} 무공 ${Object.values(SK).filter(k => k.own === id).length}종`, skills(id))}</article>`).join('')}`);
 sec('sect', '구파일방 무공', `<p>세가 무공 말고도 <b>세 문파</b>까지 무공을 더 배울 수 있습니다. 환골탈태하면 네 문파로 늘어납니다.</p>
 ${shots(['u_sect', '문파 창. 평판을 한눈에 봅니다'], ['u_sect1', '문파를 누르면 전수 무공이 나옵니다'])}
-${ol('배우고 싶은 문파가 <b>토착 세력인 지역</b>에서 사대마교 적을 쓰러뜨리면 평판이 오릅니다. 문파 공헌패를 바치면 50이 오릅니다.', `평판 ${SECT_REQ[0]}부터 첫 무공을 배웁니다. 앞 단계를 익혀야 다음 단계를 배웁니다.`, '배운 무공은 자동으로 빈 단축 칸에 들어갑니다. 무공 창에서 칸을 바꿀 수 있습니다.')}
+${ol('<b>문파 공헌패</b>를 모읍니다. 사대마교 적이 떨어뜨리고, 현상금·거점·공성전 보상으로도 받습니다.', '마을의 문파 연락관에게 공헌패를 바치면 한 개에 평판이 50 오릅니다. 위엄이 높으면 더 오릅니다. <b>적대 문파의 평판은 오른 만큼 떨어집니다.</b>', `평판 ${SECT_REQ[0]}부터 첫 무공을 배웁니다. 앞 단계를 익혀야 다음 단계를 배웁니다.`, '배운 무공은 자동으로 빈 단축 칸에 들어갑니다. 무공 창에서 칸을 바꿀 수 있습니다.')}
 ${tbl(['단계', '필요 평판', '금화'], SECT_REQ.map((r, i) => [`${i + 1}단계`, F(r), F(cost[i])]))}
+${tbl(['적대 문파', ''], [...new Set(SECTS.map(f => [f, RIVAL[f]].sort().join()))].map(x => x.split(',').map(f => FAC[f].n)))}
+<p>평판이 <b>음수</b>로 떨어진 문파의 무공은 쓸 수 없습니다. 상시 무공의 효과도 멈춥니다. 공헌패를 바쳐 0 이상으로 올리면 다시 쓸 수 있습니다. 쓸 수 없는 문파는 제한 수에 들지 않아 다른 문파를 새로 배울 수 있습니다. 다만 자리가 다 찼으면 한 곳을 파문해야 되살릴 수 있습니다. 내 세가의 무공은 언제나 쓸 수 있습니다.</p>
 ${tip('파문하면 그 문파의 무공을 잃는 대신 자리가 빕니다.')}
 ${SECTS.map(f => fold(`<span class="fh">${FAC[f].h}</span>${FAC[f].n}<small>${where(f).join(', ')}</small>`, `<p>${FACTIONS.find(x => x.id === f).desc}</p>${skills(f)}`)).join('')}`);
-sec('rep', '평판과 우호', `<p>열아홉 세력마다 평판이 따로 있습니다. 누군가를 치면 그 세력의 평판은 내려가고, 맞서는 세력의 평판은 오릅니다.</p>
+sec('rep', '평판과 우호', `<p>열아홉 세력마다 평판이 따로 있습니다. 평판은 <b>문파 공헌패</b>로만 오릅니다. 누군가를 치거나 적대 문파에 공헌패를 바치면 내려갑니다. 입문한 문파는 평판이 음수만 아니면 우호 세력처럼 대해 줍니다.</p>
 ${tbl(['관계', '평판', '뜻'], [[`<b style="color:${ATT[0].c}">${ATT[0].n}</b>`, `${F(ATT[0].min)} 이상`, '공격하지 않습니다. 싸울 때 거들고, 동행이 무료입니다'], [`<b style="color:${ATT[1].c}">${ATT[1].n}</b>`, `${F(ATT[1].min)} 이상`, '공격하지 않습니다. 싸울 때 거들고, 거래와 동행을 청할 수 있습니다'], [`<b style="color:${ATT[2].c}">${ATT[2].n}</b>`, `-500 ~ ${F(ATT[1].min - 1)}`, '사냥할 수 있습니다. 일부는 먼저 덤빕니다'], [`<b style="color:${ATT[3].c}">${ATT[3].n}</b>`, '-500 미만', '보이면 덤벼듭니다']])}
 ${shots(['u_friend', '우호적인 강호인에게 말을 건 모습'])}
-${ul('<b>거래</b> 그 세력의 물자를 싸게 삽니다.', '<b>동행 부탁</b> 5분 동안 함께 싸웁니다.', '<b>선물</b> 금화를 주고 평판을 올립니다.', '거점이나 성을 차지한 세력에 따라서도 그 땅에 사는 이들의 태도가 달라집니다.')}`);
+${ul('<b>거래</b> 그 세력의 물자를 싸게 삽니다.', '<b>동행 부탁</b> 5분 동안 함께 싸웁니다.', '<b>공헌패 바치기</b> 그 자리에서 평판을 올립니다.', '거점이나 성을 차지한 세력에 따라서도 그 땅에 사는 이들의 태도가 달라집니다.')}`);
 sec('region', '여덟 지역', `<p>지역마다 마을 하나, 성 하나, 거점 셋이 있습니다. 다른 지역으로는 마을의 전송 술사가 보내 줍니다. 메뉴의 천하 지도에서는 정보만 봅니다.</p>${shots(['u_world', '천하 지도'])}
 ${REGIONS.map((r, i) => `<article id="r${i}"><h3>${r.n} <small>레벨 ${lv(r)}</small></h3>${img('r' + i, r.n)}<p>${r.d}</p>${kv([['마을', r.town], ['성', `${r.castle} (처음 주인: ${FAC[r.own].n})`], ['토착 세력', facs(r.loc)], ['침입 세력', facs(r.dem)], ['던전·마굴', [...DUNGEONS, ...DENS].filter(d => d.reg === i).map(d => `<a href="#${d.id}">${d.n}</a>`).join(', ') || '없음']])}</article>`).join('')}`);
 sec('dungeon', '던전과 마굴', `<p>던전은 3층, 마굴은 2층입니다. 지도에서 보라색 출입구를 찾아 들어갑니다. 맨 아래층에 주인이 있고, 쓰러뜨리면 20분 뒤 다시 나타납니다. 지역의 우두머리는 8분입니다.</p>
 <h3>다섯 던전</h3>${DUNGEONS.map(d => `<article id="${d.id}"><h4>${d.n} <small>레벨 ${lv(d)}</small></h4>${img(d.id, d.n + ' 최하층')}<p>${d.d}</p>${kv([['위치', REGIONS[d.reg].n], ['주인', `<b>${SPECIES[d.lord].n}</b>`], ['나오는 세력', facs(d.fac)]])}</article>`).join('')}
-<h3>네 마굴</h3><p>사대마교의 본거지입니다. 적이 모두 마교라 평판을 쌓기에 가장 좋습니다.</p>${DENS.map(d => `<article id="${d.id}"><h4>${d.n} <small>레벨 ${lv(d)}</small></h4>${img(d.id, d.n + ' 최하층')}<p>${d.d}</p>${kv([['위치', REGIONS[d.reg].n], ['주인', '<b>' + (d.lord ? SPECIES[d.lord].n : boss(d.fac[0]).at(-1)) + '</b>'], ['나오는 세력', facs(d.fac)]])}</article>`).join('')}`);
+<h3>네 마굴</h3><p>사대마교의 본거지입니다. 적이 모두 마교라 문파 공헌패를 모으기에 가장 좋습니다.</p>${DENS.map(d => `<article id="${d.id}"><h4>${d.n} <small>레벨 ${lv(d)}</small></h4>${img(d.id, d.n + ' 최하층')}<p>${d.d}</p>${kv([['위치', REGIONS[d.reg].n], ['주인', '<b>' + (d.lord ? SPECIES[d.lord].n : boss(d.fac[0]).at(-1)) + '</b>'], ['나오는 세력', facs(d.fac)]])}</article>`).join('')}`);
 sec('foe', '세력과 우두머리', `<p>세력마다 잡졸 8종, 정예 4종, 우두머리 3종이 있어 모두 ${Object.keys(SPECIES).length}종입니다. 처치한 적은 도감에 오르고, 같은 적을 1·10·40회 처치할 때마다 원보를 받습니다.</p>${shots(['u_book', '도감'])}
 ${['세가', ...new Set(FACTIONS.map(f => f.grp).filter(g => g !== '세가'))].map(g => `<h3>${g}</h3>${tbl(['세력', '우두머리', '나오는 지역'], FACTIONS.filter(f => f.grp === g).map(f => [`<b>${f.n}</b>`, boss(f.id).join('<br>'), where(f.id).join('<br>') || '던전']))}`).join('')}`);
 sec('town', '마을 사람들', `${wide('town', '낙양성. 마을 안에서는 적이 덤비지 않습니다')}${tbl(['이름', '하는 일'], NPCS.filter(n => NPCD[n.k]).map(n => [`<b class="nm">${n.n}</b><span class="d">${n.t}</span>`, NPCD[n.k]]))}

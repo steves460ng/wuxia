@@ -1,9 +1,9 @@
 import { G, emit, log, toast } from '../core/g.js';
 import { clamp, dist, dist2, rnd, R, chance, TAU, angDiff, fmt, pick } from '../core/util.js';
 import { SK, EL, skillPow, skillCap, MAX_SK, CLASSES } from '../data/skills.js';
-import { SPECIES } from '../data/factions.js';
+import { SPECIES, FAC } from '../data/factions.js';
 import { calc } from './stats.js';
-import { isFriend, isFriendFac } from './faction.js';
+import { isFriend, isFriendFac, skOff } from './faction.js';
 import { num } from '../gfx/overlay.js';
 import * as FXm from '../gfx/fx.js';
 import { sfx } from '../core/audio.js';
@@ -84,9 +84,9 @@ export function skillInfo(id) { const k = SK[id], s = G.s.sk[id], st = G.d.st[k.
 export const skNeed = lv => Math.round(10 * Math.pow(lv, 2.1));
 export function gainSkill(id, n = 1) { const s = G.s.sk[id], { cap, k } = skillInfo(id); if (!s || s.lv >= cap) return; s.xp += n; if (s.xp >= skNeed(s.lv)) { s.xp = 0; s.lv++; log(`『${k.n}』의 성취가 ${s.lv}성에 이르렀다!`, 'good'); emit('skillup', id); calc(); } }
 const face = (p, t) => { if (t) p.dir = Math.atan2(t.x - p.x, t.z - p.z); };
-export function canCast(id) { const p = G.p, i = skillInfo(id); return alive(p) && !stunned(p) && !(p.cds[id] > 0) && p.mp >= i.cost && !(p.lock > 0) && i.k.t !== 'passive'; }
+export function canCast(id) { const p = G.p, i = skillInfo(id); return !skOff(id) && alive(p) && !stunned(p) && !(p.cds[id] > 0) && p.mp >= i.cost && !(p.lock > 0) && i.k.t !== 'passive'; }
 export function cast(id, aim) {
-  const p = G.p, i = skillInfo(id), k = i.k; if (!alive(p) || k.t === 'passive') return false; if (p.cds[id] > 0 || p.lock > 0 || stunned(p)) return false; if (p.mp < i.cost) { if (!aim?.auto) toast('내력이 부족합니다', 'bad'); return false; }
+  const p = G.p, i = skillInfo(id), k = i.k; if (!alive(p) || k.t === 'passive') return false; if (skOff(id)) { if (!aim?.auto) toast(`${FAC[k.own].n} 평판이 0보다 낮아 쓸 수 없습니다`, 'bad'); return false; } if (p.cds[id] > 0 || p.lock > 0 || stunned(p)) return false; if (p.mp < i.cost) { if (!aim?.auto) toast('내력이 부족합니다', 'bad'); return false; }
   let t = alive(p.target) && foe(p, p.target) ? p.target : null; const self = ['buff', 'heal', 'nova', 'summon'].includes(k.t) || (k.t === 'aoe' && k.r === 0); const rng_ = k.t === 'proj' || k.t === 'chain' || k.t === 'aoe' || k.t === 'cone' || k.t === 'hit' || k.t === 'dash' || k.t === 'blink' ? Math.max(k.r || 2, k.t === 'hit' ? 2.2 : 0) : 0;
   if (!self && !t) { let b = null, bd = Math.max(rng_, 6) + 2; for (const e of G.ents) if (foe(p, e) && e.kind !== 'gate') { const d = dist(p, e); if (d < bd) { bd = d; b = e; } } t = b; if (b) p.target = b; if (!t && k.t !== 'blink') { if (!aim?.auto) toast('대상이 없습니다', 'bad'); return false; } }
   if (!self && t && k.t !== 'blink') { const d = dist(p, t) - t.rad; if (d > rng_ + .35) { if (!aim?.auto) p.cmd = { t: 'skill', id, e: t }; return false; } }
