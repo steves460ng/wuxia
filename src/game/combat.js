@@ -29,6 +29,7 @@ export function damage(a, b, mult, o = {}) {
   const K = 60 + 12 * (a.lv || 1); let v = a.atk * mult * rnd(.9, 1.1) * K / (K + b.def * (o.pen ? .5 : 1)); let crit = false;
   if (!o.dot) { const c = pl ? d.crit + (o.crit || 0) : a.rank ? .1 : .05; if (chance(c)) { crit = true; v *= pl ? d.critd : 1.5; } } else if (pl) v *= d.poisond;
   if (pl && b.rank === 2) v *= 1 + d.bossd; if (b.kind === 'gate') v *= pl ? 1 : .8; const dl = (a.lv || 1) - (b.lv || 1); if (dl < -8) v *= Math.max(.25, 1 + (dl + 8) * .05); v = Math.max(1, Math.round(v * dmgK(a, b)));
+  if (o.flat) v = Math.max(1, Math.round(o.flat));
   if (b.guard) v = Math.round(v * b.guard);
   if (b.shield > 0) { const q = Math.min(b.shield, v); b.shield -= q; v -= q; if (b.kind === 'player') num(b, Math.round(q), 'shield'); if (b.shield <= 0) { delete b.buffs?.shield; } if (!v) return 0; }
   b.hp -= v; b.flash = 1; b.lastHit = G.time; b.lastBy = a; if (b.st === 'idle' && b.kind !== 'gate') setSt(b, 'hit', .25);
@@ -38,6 +39,12 @@ export function damage(a, b, mult, o = {}) {
   if (b.kind === 'player') { b.inCombat = G.time; if (a !== b) { a.hitP = b.hurtT = G.time; } if (d.reflect && a !== b && !o.dot && !o.refl) damage(b, a, (v / dmgK(a, b) / Math.max(1, b.atk)) * d.reflect * 3, { refl: 1, force: 1 }); if (v > b.maxhp * .06) { G.gfx.shake(.16); emit('hurt'); } }
   const h = G.map.h(b.x, b.z) + (b.m?.height || 1.6) * .55; if (!o.dot) burst(b.x, h, b.z, crit ? 11 : 5, o.el || 'phys', { sp: crit ? 4.5 : 3 });
   if (b.ai && !o.dot) emit('aggro', b, a); if (b.hp <= 0) emit('die', b, a); return v;
+}
+// 적의 독: 한 번 걸리면 8초에 걸쳐 최대 생명력의 6~7%를 잃는다. 걸려 있는 동안에는 겹치거나 늘어나지 않는다
+const VENOM = { p: .35, t: 8, k: .013 };
+export function envenom(a, b) {
+  if (b.kind !== 'player') { addDot(a, b, .12, 3, 'poison'); return; } if (!alive(b) || b.dots?.poison || !chance(VENOM.p)) return;
+  (b.dots ||= {}).poison = { a, m: .12, pc: VENOM.k * clamp(1 + (a.lv - b.lv) * .05, .4, 1.5) * [1, 1.25, 1.5][a.rank || 0], t: VENOM.t, n: 1.5, el: 'poison' }; num(b, '중독', 'dot');
 }
 export function heal(e, v, quiet) { if (!alive(e)) return; const q = Math.min(v, e.maxhp - e.hp); e.hp += q; if (!quiet && v >= 1) num(e, '+' + fmt(v), 'heal'); }
 export function addDot(a, b, m, dur, el) { if (!alive(b) || b.kind === 'gate') return; (b.dots ||= {})[el] = { a, m, t: dur, n: .5, el }; }
@@ -69,7 +76,7 @@ export function updCombat(dt) {
 export function updStatus(e, dt) {
   if (e.cc) for (const k in e.cc) if ((e.cc[k] -= dt) <= 0) delete e.cc[k];
   e.fxTint = e.cc?.freeze > 0 ? [.55, .85, 1.5] : e.dots?.poison ? [.75, 1.25, .6] : e.cc?.slow > 0 ? [.8, .92, 1.2] : null;
-  if (e.dots) for (const k in e.dots) { const d = e.dots[k]; d.t -= dt; if ((d.n -= dt) <= 0) { d.n += 1.5; damage(d.a, e, d.m, { dot: 1, el: d.el }); if (!e.dots) return; } if (d.t <= 0) delete e.dots[k]; }
+  if (e.dots) for (const k in e.dots) { const d = e.dots[k]; d.t -= dt; if ((d.n -= dt) <= 0) { d.n += 1.5; damage(d.a, e, d.m, { dot: 1, el: d.el, flat: d.pc && e.maxhp * d.pc }); if (!e.dots) return; } if (d.t <= 0) delete e.dots[k]; }
   if (e.buffs) for (const k in e.buffs) { const b = e.buffs[k]; if ((b.t -= dt) <= 0) { if (k === 'shield' || b.sh) e.shield = 0; dropBuff(e, k); } }
 }
 // ── 무공 시전 ──

@@ -3,7 +3,7 @@ import { G, emit, log, toast } from '../core/g.js';
 import { clamp, dist, dist2, rnd, rint, R, chance, TAU, angDiff, pick } from '../core/util.js';
 import { SPECIES, FAC, isDemon } from '../data/factions.js';
 import { creatureSpec, npcSpec, playerSpec } from '../gfx/models.js';
-import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, addDot, cc, after, zone, targets, buff } from './combat.js';
+import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, envenom, cc, after, zone, targets, buff } from './combat.js';
 import { isFriend, isFriendFac, att } from './faction.js';
 import { slash, decal, ring, areaFx, burst, pillar } from '../gfx/fx.js';
 import { say } from '../gfx/overlay.js';
@@ -47,7 +47,7 @@ export function follow(e, x, z, dt, slow) { // 직선 이동, 막히면 A*
 const atkDelay = .42;
 export function mobAttack(e, t) {
   e.dir = Math.atan2(t.x - e.x, t.z - e.z); const D = Math.min(.8, e.as * .5) / e.asM; e.cd = e.as / e.asM * rnd(.95, 1.15); if (e.m) e.m.combo = (e.m.combo || 0) + 1; const el = elOf(e.fac), rg = e.range > 3; setSt(e, rg && 'cx'.includes(e.a) ? 'cast' : 'atk', D);
-  after(D * atkDelay, () => { if (!alive(e) || !alive(t) || stunned(e)) return; if (rg) { const c = 'cxd'.includes(e.a); shoot(e, { dir: Math.atan2(t.x - e.x, t.z - e.z), shape: c ? 'orb' : /궁|노/.test(e.name) ? 'arrow' : 'dagger', el: c ? el : 'phys', range: e.range + 4, spd: c ? 10 : 16, homing: 1, tgt: t, only: 1, onHit: q => { if (damage(e, q, 1, { el }) && (e.fac === 'dang' || e.fac === 'bae')) addDot(e, q, .12, 3, 'poison'); } }); } else if (dist(e, t) < e.range + t.rad + e.rad + 1.1) { if (e.m?.type === 'human' || e.rank) slash(e.x, G.map.h(e.x, e.z) + .9 * (e.spec.scale || 1), e.z, e.dir, e.range * .85 + e.rad, 1.9, e.rank ? el : 'phys', { flip: e.m?.combo % 2, dur: .22 }); if (damage(e, t, 1, { el: e.rank ? el : 'phys' }) && (e.a === 's' || e.a === 'p')) addDot(e, t, .1, 3, 'poison'); if (t.kind === 'player' || e.kind === 'ally') sfx('hit'); } });
+  after(D * atkDelay, () => { if (!alive(e) || !alive(t) || stunned(e)) return; if (rg) { const c = 'cxd'.includes(e.a); shoot(e, { dir: Math.atan2(t.x - e.x, t.z - e.z), shape: c ? 'orb' : /궁|노/.test(e.name) ? 'arrow' : 'dagger', el: c ? el : 'phys', range: e.range + 4, spd: c ? 10 : 16, homing: 1, tgt: t, only: 1, onHit: q => { if (damage(e, q, 1, { el }) && (e.fac === 'dang' || e.fac === 'bae')) envenom(e, q); } }); } else if (dist(e, t) < e.range + t.rad + e.rad + 1.1) { if (e.m?.type === 'human' || e.rank) slash(e.x, G.map.h(e.x, e.z) + .9 * (e.spec.scale || 1), e.z, e.dir, e.range * .85 + e.rad, 1.9, e.rank ? el : 'phys', { flip: e.m?.combo % 2, dur: .22 }); if (damage(e, t, 1, { el: e.rank ? el : 'phys' }) && (e.a === 's' || e.a === 'p')) envenom(e, t); if (t.kind === 'player' || e.kind === 'ally') sfx('hit'); } });
 }
 function special(e, t) { // 정예/우두머리 예고 범위기
   const boss = e.rank === 2, el = elOf(e.fac), r = boss ? rnd(3, 4.4) : 2.5, self = R() < .4, n = boss && e.hp < e.maxhp * .5 ? 3 : 1; setSt(e, 'cast', 1.1); e.cd = 1.4; e.skT = (boss ? rnd(5, 8) : rnd(8, 13)) * SLOW; if (boss && R() < .4) say(e, pick(['죽음을 두려워하지 마라!', '감히 내 앞에 서다니!', '천하무공의 정수를 보여주마.', '하룻강아지로군.', '이 초식을 받아보아라!']), 2.5);
