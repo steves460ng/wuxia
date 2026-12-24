@@ -36,7 +36,7 @@ export function useItem(k, quiet) {
 function autoPot(p) {
   const s = G.s, A = prof(), run = A.flee !== 'none'; if (G.auto && s.set.buyPot && !G.trial && HEALS.reduce((a, k) => a + (s.bag[k] || 0), 0) < 10) { const k = [...HEALS].reverse().find(k => p.lv >= ST[k].lv && s.gold >= ST[k].p * 60) , c = k && Math.round(ST[k].p * 60 * G.d.price); if (k) { s.gold -= c; s.bag[k] = (s.bag[k] || 0) + 50; log(`${ST[k].n} 50개를 배달받았다 (${fmt(c)}냥)`, 'item'); emit('bag'); } }
   // 위급하면 귀환: 회복약으로도 버티지 못할 때 부적으로 빠져나온다
-  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !A.boss || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && !G.siege && !G.trial && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret', c = ST[w].p * 6; if (!s.bag[w] && s.set.buyPot && s.gold >= c) { s.gold -= c; s.bag[w] = 5; } const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = { m: G.map.id, x: p.x, z: p.z }; toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; else fled(at); return; } }
+  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !want(e, p) || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && !G.siege && !G.trial && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret', c = ST[w].p * 6; if (!s.bag[w] && s.set.buyPot && s.gold >= c) { s.gold -= c; s.bag[w] = 5; } const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = { m: G.map.id, x: p.x, z: p.z }; toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; else fled(at); return; } }
   if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; if (!HEALS.some(k => s.bag[k] > 0) && G.auto && s.set.autoRet && p.hp < p.maxhp * .25 && !G.siege && !G.trial && G.map.type !== 'x' && !inTown() && s.bag.ret > 0) { G.auto = false; emit('auto'); toast('회복약이 떨어져 귀환합니다', 'bad'); useItem('ret'); } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of ['haste', 'brave']) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
 // 위급해서 귀환했으면 회복한 뒤 있던 자리로 돌아간다. 5분 안에 세 번 쫓겨 오면 버거운 곳으로 보고 그만둔다
 let flT = []; function fled(at) { flT = flT.filter(t => t <= G.time && G.time - t < 300); flT.push(G.time); if (flT.length < 3) { G.back = at; return; } flT = []; G.postGoal = null; toast('너무 위험한 곳이라 돌아가지 않고 마을 근처에서 사냥합니다', 'bad'); }
@@ -62,7 +62,7 @@ export function updPlayer(dt) {
     if (c.t === 'move') { if (G.auto && !G.siege && G.postGoal == null && G.ents.some(e => onMe(e, p))) { p.cmd = null; p.path = null; return; } if (walk(p, dt)) { p.cmd = null; setSt(p, 'idle'); c.then?.(); } return; }
     if (c.t === 'talk') { if (dist(p, c.e) < 2.6) { p.cmd = null; p.path = null; p.dir = Math.atan2(c.e.x - p.x, c.e.z - p.z); c.e.dir = p.dir + Math.PI; setSt(p, 'idle'); emit('talk', c.e); } else chase(p, c.e, 1.9, dt); return; }
     if (c.t === 'skill') { if (!alive(c.e)) { p.cmd = null; return; } const k = SK[c.id]; if (chase(p, c.e, Math.max(1.6, (k.r || 2)), dt)) { p.cmd = { t: 'atk', e: c.e }; p.target = c.e; cast(c.id, { auto: 1 }); } return; }
-    if (c.t === 'atk') { const t = c.e; if (!alive(t) || !foe(p, t) || (G.auto && (t.back || (!c.man && postFar(t))))) { p.cmd = null; if (p.target === t) p.target = null; setSt(p, 'idle'); return; } p.target = t; if (G.auto && !c.man && (p.reT = (p.reT || 0) - dt) <= 0) { p.reT = .4; if (!onMe(t, p)) { const n = autoTarget(p, 16); if (n && n !== t && onMe(n, p)) { p.cmd = { t: 'atk', e: n }; p.path = null; return; } } } if ((G.auto || c.sk) && autoSkill(p, t)) return; if (chase(p, t, atkRange(), dt)) { if (p.atkCd <= 0) basic(p, t); else if (p.st === 'run') setSt(p, 'idle'); } return; }
+    if (c.t === 'atk') { const t = c.e; if (!alive(t) || !foe(p, t) || (G.auto && (t.back || (!c.man && postFar(t))))) { p.cmd = null; if (p.target === t) p.target = null; setSt(p, 'idle'); return; } p.target = t; if (G.auto && !c.man && (p.reT = (p.reT || 0) - dt) <= 0) { p.reT = .4; if (!onMe(t, p) || prof().pri === 'strong') { const n = autoTarget(p, 16); if (n && n !== t && (want(n, p) > want(t, p) || !onMe(t, p) && !want(t, p) && onMe(n, p))) { p.cmd = { t: 'atk', e: n }; p.path = null; return; } } } if ((G.auto || c.sk) && autoSkill(p, t)) return; if (chase(p, t, atkRange(), dt)) { if (p.atkCd <= 0) basic(p, t); else if (p.st === 'run') setSt(p, 'idle'); } return; }
   }
   if (G.auto && G.time - (p.manual || 0) > .6) autoHunt(p, dt); else if (p.st === 'run') setSt(p, 'idle');
 }
@@ -73,18 +73,20 @@ function watchdog(p, dt) {
 }
 function autoSkill(p, t) { const s = G.s, dd = dist(p, t) - t.rad; for (const id of s.bar) { if (!id || !s.sk[id]) continue; const k = SK[id]; if (!canCast(id) || !condOk(id, p, t)) continue; if (k.t === 'buff') { if (p.buffs[k.form ? 'form' : id] || dd > 9) continue; } else if (k.t === 'heal') { if (p.hp > p.maxhp * .6) continue; } else if (k.t === 'summon') { if (G.ents.some(e => e.tag === id)) continue; } else if (k.t === 'nova' || (k.t === 'aoe' && !k.r)) { if (dd > k.a * .75) continue; } else if (k.t === 'blink') { if (dd > 2.5 || t.rank === 2 || G.postGoal != null) continue; /* 우두머리를 제 구역 밖으로 끌어내면 되살아난다 */ } else if (dd > (k.r || 2)) continue; if (t.kind === 'gate' && k.t !== 'hit' && k.t !== 'cone') continue; if (cast(id, { auto: 1 })) return true; } return false; }
 // 자동 사냥이 덤빌 만한 상한: 초반일수록 조심스럽게, 정예는 세 단계 높게 친다
-const cap_ = p => p.lv + Math.min(9, 1 + (p.lv >> 2)), danger = e => e.lv + (e.rank === 1 ? (prof().flee !== 'none' ? 6 : 3) : 0);
-const lair = (e, p) => prof().flee !== 'none' && !prof().boss && G.ents.some(b => b.rank === 2 && alive(b) && !isFriend(b) && b.lv > p.lv - 5 && dist(b, e) < 11); // 조심하는 동안은 우두머리 곁의 적을 노리지 않는다
+// '정예·우두머리부터'일 때 먼저 칠 적: 2 우두머리, 1 정예, 0 해당 없음. 너무 높은 적은 고르지 않는다
+const want = (e, p) => prof().pri === 'strong' && e.lv <= p.lv + 3 ? e.rank || 0 : 0;
+const cap_ = p => p.lv + Math.min(9, 1 + (p.lv >> 2)), danger = e => e.lv + [0, 3, 5][e.rank || 0] * (prof().flee !== 'none' ? 2 : 1);
+const lair = (e, p) => prof().flee !== 'none' && !want(e, p) && G.ents.some(b => b.rank === 2 && alive(b) && !isFriend(b) && !want(b, p) && danger(b) > cap_(p) && dist(b, e) < 11); // 조심하는 동안은 우두머리 곁의 적을 노리지 않는다
 // 자동 사냥이 노려도 되는 적인가(이미 덤벼든 적은 언제나 된다)
-function fair(e, p) { if (!foe(p, e) || e.hidden || e.back || e.skip > G.time || postFar(e)) return false; if (onMe(e, p)) return true; const A = prof(); if (!G.siege && !G.trial) { if (e.rank === 2 && !A.boss || e.rank === 1 && !A.elite || danger(e) > cap_(p)) return false; } return G.map.reachable(e.x, e.z) || e.kind === 'gate'; }
+function fair(e, p) { if (!foe(p, e) || e.hidden || e.back || e.skip > G.time || postFar(e)) return false; if (onMe(e, p)) return true; if (!G.siege && !G.trial && !want(e, p) && danger(e) > cap_(p)) return false; return G.map.reachable(e.x, e.z) || e.kind === 'gate'; }
 export function autoTarget(p, r = 30, ok) {
   let b = null, bd = 1e9; const pri = prof().pri, free = G.siege || G.trial;
   for (const e of G.ents) {
     const d = dist(p, e); if (d > r || !fair(e, p) || (ok && !ok(e))) continue; const me = onMe(e, p), hurt = G.time - (e.hitP ?? -99) < 4;
     if (G.siege && e.kind !== 'gate' && G.siege.gates.some(g => alive(g) && (e.z - g.z) * (p.z - g.z) < 0) && (!ranged() || d > atkRange())) continue;
     // 덤벼든 적이 있으면 그 안에서 고른다. 기본은 실제로 때린 적이 먼저다
-    let v = d + Math.max(0, danger(e) - p.lv) * 1.5 + (e.kind === 'gate' ? 4 : 0) - (me ? 100 : 0);
-    if (pri === 'aggro') v -= hurt ? 50 : 0; else if (pri === 'weak') v += e.hp / e.maxhp * 40; else if (pri === 'strong') v -= e.rank * 40;
+    let v = d + Math.max(0, danger(e) - p.lv) * 1.5 + (e.kind === 'gate' ? 4 : 0) - (me ? 100 : 0) - want(e, p) * 200;
+    if (pri === 'aggro') v -= hurt ? 50 : 0; else if (pri === 'weak') v += e.hp / e.maxhp * 40;
     if (v < bd && (me || free || !lair(e, p))) { bd = v; b = e; }
   } return b;
 }
@@ -110,8 +112,8 @@ function autoHunt(p, dt) {
   if (G.map.type === 'field' && takePost(p)) return;
   const far = G.trial ? 32 : 15, t = autoTarget(p, far); if (t) { p.cmd = { t: 'atk', e: t }; p.target = t; return; } if (G.trial) return;
   // 가까이에 없으면 다음 무리 곁으로 순간이동한다
-  let b = null, bd = 1e9; for (const k of [0, 9]) { for (const q of G.map.packs) { const d = dist2(q.x, q.z, p.x, p.z); if (d < bd && q.ms?.some(m => alive(m) && (k ? m.lv <= p.lv + k && m.rank < 1 && foe(p, m) && !(m.skip > G.time) : fair(m, p)) && !lair(m, p))) { bd = d; b = q; } } if (b) break; }
-  if (b) { const m = b.ms.find(m => fair(m, p)) || b.ms.find(m => alive(m) && m.rank < 1 && foe(p, m)); let at = null; for (let i = 0; i < 24 && !at; i++) { const a = R() * TAU, r = i < 16 ? 5.5 : 3, x = m.x + Math.sin(a) * r, z = m.z + Math.cos(a) * r; if (G.map.reachable(x, z) && (G.map.type !== 'dungeon' || G.map.los(x, z, m.x, m.z))) at = [x, z]; } warp(...(at || G.map.near(m.x, m.z, 2)), () => { if (G.auto && alive(m)) p.cmd = { t: 'atk', e: m }; }); }
+  let b = null, bd = 1e9; for (const k of [-2, -1, 0, 9]) { for (const q of G.map.packs) { const d = dist2(q.x, q.z, p.x, p.z); if (d < bd && q.ms?.some(m => alive(m) && (k < 0 ? want(m, p) === -k && fair(m, p) : k ? m.lv <= p.lv + k && m.rank < 1 && foe(p, m) && !(m.skip > G.time) : fair(m, p)) && !lair(m, p))) { bd = d; b = q; } } if (b) break; }
+  if (b) { const m = [2, 1].map(r => b.ms.find(m => alive(m) && want(m, p) === r && fair(m, p))).find(Boolean) || b.ms.find(m => fair(m, p)) || b.ms.find(m => alive(m) && m.rank < 1 && foe(p, m)); let at = null; for (let i = 0; i < 24 && !at; i++) { const a = R() * TAU, r = i < 16 ? 5.5 : 3, x = m.x + Math.sin(a) * r, z = m.z + Math.cos(a) * r; if (G.map.reachable(x, z) && (G.map.type !== 'dungeon' || G.map.los(x, z, m.x, m.z))) at = [x, z]; } warp(...(at || G.map.near(m.x, m.z, 2)), () => { if (G.auto && alive(m)) p.cmd = { t: 'atk', e: m }; }); }
   else { if (!(p.noFoe > G.time)) { p.noFoe = G.time + 45; if (G.map.type === 'field') toast('이 근처에는 벨 적이 없습니다. 지도에서 다른 지역을 골라 보세요'); } const [x, z] = G.map.random(10, p.x, p.z); goTo(x, z); }
 }
 // ── 성장 ──
