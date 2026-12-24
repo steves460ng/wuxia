@@ -50,7 +50,7 @@ export const mapInfo = id => {
   const span = (D.lv[1] - D.lv[0]) / nf;
   return { id, type: 'dungeon', den, reg: D.reg, n: `${D.n} ${fl + 1}층`, lv: [Math.round(D.lv[0] + span * fl), Math.round(D.lv[0] + span * (fl + 1))], D, floor: fl, last: fl === nf - 1, nf };
 };
-// 마을 NPC — 리니지식 역할 배치
+// 마을 NPC 역할 배치
 export const NPCS = [
  { k:'potion', n:'만복', t:'잡화상', look:{ body:'light', c:['#6a8a4a','#3a3020','#e0c070'], hat:'cap' }, say:'금창약 떨어지면 저승길이라네. 넉넉히 사 가게.' },
  { k:'gear', n:'장팔', t:'무기·방어구 상인', look:{ body:'light', c:['#8a5a3a','#302018','#d0a060'], hat:'band', beard:1 }, say:'싸구려도 목숨값은 하지. 뭘 찾나?' },
@@ -95,6 +95,6 @@ export const QUESTS = [
 ];
 export const QNAME = { gold:'금화', gem:'원보' };
 export const MAXLV = 99;
-// 20레벨까지는 금방, 그 뒤로는 레벨의 3.7제곱으로 가팔라진다(리니지식)
+// 20레벨까지는 금방, 그 뒤로는 레벨의 3.7제곱으로 가팔라진다
 export const xpNeed = L => Math.round((L <= 20 ? 8 + L * 2.2 : 52 * Math.pow(L / 20, 3.7)) * mobXp(L));
 export const mobXp = m => 10 + 4 * m + .6 * m * m;
