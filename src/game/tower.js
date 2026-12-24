@@ -75,7 +75,7 @@ function end(win, late) {
   } else S.wait = 1.4;
 }
 on('trialDown', b => { if (G.trial && b === G.trial.boss) end(true); });
-export function leaveTrial() { const S = G.trial; if (!S) return; G.trial = null; if (G.p.dead) { G.p.dead = false; G.p.hp = 1; } go(...S.back); revive(G.p.x, G.p.z); G.p.hp = G.p.maxhp; if (S.auto !== G.auto) { G.auto = S.auto; emit('auto'); } emit('trial', null); }
+export function leaveTrial() { const S = G.trial; if (!S) return; G.trial = null; if (G.p.dead) { G.p.dead = false; G.p.hp = 1; } G.p.dots = null; go(...S.back); revive(G.p.x, G.p.z); G.p.hp = G.p.maxhp; if (S.auto !== G.auto) { G.auto = S.auto; emit('auto'); } emit('trial', null); }
 // ── 환골탈태 ──
 export const canRebirth = () => G.s.lv >= MAXLV && !G.siege && !G.trial && !G.p.dead;
 export function rebirth() {
