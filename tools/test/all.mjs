@@ -1,0 +1,11 @@
+// 회귀 시험 모음: node tools/test/all.mjs [quick] [이름 일부…]. 서버를 직접 띄우고 셋씩 나란히 돌린다
+// 오류·겹침처럼 기계가 알 수 있는 것만 '확인'으로 표시한다. 나머지는 출력된 값을 읽고 판단한다
+import { spawn } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url'; import { serve } from './serve.mjs';
+const dir = path.dirname(fileURLToPath(import.meta.url)), A = process.argv.slice(2), quick = A.includes('quick'), pick = A.filter(a => a !== 'quick');
+const Q = [['layout', 390, 760, 1, 'a'], ['layout', 805, 323, 1, 'b'], ['layout', 667, 320, 1, 'c'], ['layout', 350, 640, 1, 'd'], ['fight', 390, 780, 1, 'e'], ['fight', 1280, 720, 0, 'f'], ['track', 390, 800, 1, 'g'], ['monkey-hard', 390, 760, 1, 'jegal', 18, 1], ['monkey', 667, 375, 1, 'dang', 28, 2], ['monkey-hard', 1280, 720, 0, 'paeng', 28, 3]];
+const F = [['fullscreen', 805, 323, 1, 'h'], ['town', 390, 800, 1, 'i'], ['town-auto', 390, 800, 1, 'j'], ['post', 390, 800, 1, 'paeng'], ['post-map', 390, 800, 1, 'k'], ['return', 800, 370, 1, 'dang'], ['windows1', 390, 800, 1, 'l'], ['windows2', 390, 800, 1, 'm'], ['windows3', 390, 800, 1, 'n'], ['reach', 800, 600, 0], ['siege', 800, 600, 0, 'paeng', 40], ['quests', 390, 800, 1, 'namgung', 60, 14, 17], ['poison', 800, 600, 0, 'o'], ['soak', 800, 600, 0, 'paeng', 20, 'r1']];
+const L = [...Q, ...(quick ? [] : F)].filter(t => !pick.length || pick.some(k => t[0].includes(k)));
+const srv = process.env.URL ? null : await serve(8123).catch(() => { console.log('8123번 포트에 이미 떠 있는 서버를 씁니다'); return null; }); let bad = 0;
+const run = ([n, w, h, t, ...a]) => new Promise(ok => { const c = spawn(process.execPath, [path.join(dir, 'play.mjs'), w, h, t, n, ...a].map(String), { stdio: ['ignore', 'pipe', 'inherit'] }); let o = ''; c.stdout.on('data', d => o += d); const k = setTimeout(() => { o += 'FAIL 150초 초과\n'; c.kill(); }, 150000);
+  c.on('close', () => { clearTimeout(k); const e = /^(ERR|FAIL|error)|!!|ERR2|못 누름|(^|\n)실패 |"겹침":\["|"errs": \{\s*"/m.test(o); bad += e; console.log(`\n${e ? '✗ 확인' : '✓'} ${n} ${w}×${h} ${a.join(' ')}\n${o.split('\n').filter(l => l && !l.startsWith('shot')).join('\n').slice(0, 2500)}`); ok(); }); });
+await Promise.all([0, 1, 2].map(async () => { while (L.length) await run(L.shift()); })); srv?.close(); console.log(`\n확인할 시험 ${bad}개`); process.exitCode = bad ? 1 : 0;

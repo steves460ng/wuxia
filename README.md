@@ -78,10 +78,12 @@ src/gfx    절차적 모델·지형·이펙트·렌더러 (외부 이미지·모
 src/game   지도 생성·전투·AI·공성·쟁탈·저장
 src/ui     HUD·창·타이틀
 manual     플레이 설명서 (tools/build-manual.mjs가 게임 데이터로 생성), test.html은 테스트 시트
-tools      폰트·설명서 생성 스크립트
+tools      폰트·설명서 생성 스크립트, tools/test는 자동 회귀 시험
 ```
 
 글자를 추가했는데 한자가 다르게 보이면 `tools/build-fonts.py`로 폰트를 다시 만드세요. 무공·지역 등의 수치를 바꿨다면 `node tools/build-manual.mjs`로 설명서도 갱신하세요.
+
+유지보수나 업그레이드를 이어서 한다면 [HANDOFF.md](HANDOFF.md)(구조, 확정된 기획, 함정, 시험 방법)와 [CLAUDE.md](CLAUDE.md)(작업 규칙)를 먼저 읽으세요.
 
 ## 알아 두기
 

@@ -1,0 +1,6 @@
+export const prep=async(p,cls,lv0,real)=>{ await p.waitForFunction("window.__ok",null,{timeout:60000});
+ await p.evaluate(async ([cls,lv0,real])=>{ document.querySelector('[data-new]').click(); document.querySelector(`[data-c=${cls}]`).click(); document.querySelector('[data-rnd]').click();if(!globalThis.HARD)document.querySelector('[data-h=""]')?.click();document.querySelector('[data-make]').click(); G.paused=true; if(!real)G.gfx.update=()=>{}; const at=G.gfx.attach; window.M={...await import('/src/game/game.js'),...await import('/src/game/player.js'),...await import('/src/game/ops.js'),...await import('/src/game/quest.js'),...await import('/src/data/world.js'),...await import('/src/data/items.js'),...await import('/src/game/stats.js'),...await import('/src/game/combat.js'),...await import('/src/ui/windows.js')};
+  if(!real)G.gfx.attach=(e)=>{e.m={root:{visible:true,position:{}},height:1.8,mat:{u:{}},dispose(){}}}; 0;
+  if(+lv0>1){while(G.s.lv<+lv0){G.s.xp=M.xpNeed(G.s.lv);M.gainXp(0);} for(const k of Object.keys(M.SLOTS)){const it=M.makeItem(+lv0,1,{kind:M.slotKind(k),wt:({paeng:'dao',dang:'dagger',jegal:'fan',namgung:'sword',moyong:'staff'})[cls]});it.e=4;G.s.eq[k]=it;} G.s.bag.hp1=300;G.s.bag.hp2=100;G.s.gold=lv0*lv0*300; M.calc();G.p.hp=G.p.maxhp;}
+ },[cls,lv0||1,real]);
+};

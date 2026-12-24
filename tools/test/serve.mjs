@@ -1,0 +1,5 @@
+// 시험용 정적 서버: node tools/test/serve.mjs [포트]. 캐시하지 않는다
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), T = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+export const serve = (port = 8123) => new Promise((ok, no) => { const s = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, path.normalize(p)); if (!f.startsWith(root)) { r.writeHead(403); return r.end(); } fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(e ? '' : d); }); }); s.on('error', no); s.listen(port, '127.0.0.1', () => ok(s)); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) { const p = +process.argv[2] || 8123; await serve(p); console.log(`http://localhost:${p}/`); }
