@@ -3,8 +3,8 @@ import { G } from '../core/g.js';
 import { clamp, R } from '../core/util.js';
 let cv, g, dpr = 1; const nums = [], bub = [];
 export function initOverlay(c) { cv = c; g = c.getContext('2d'); }
-const STY = { hit: ['#ffffff', 19], crit: ['#ffd23f', 29], skill: ['#ffb060', 23], player: ['#ff5a4a', 20], heal: ['#7dff8a', 19], mana: ['#7ac0ff', 17], miss: ['#b8b8b8', 16], dot: ['#b8f060', 16], xp: ['#e0c8ff', 15], gold: ['#ffe08a', 15], ally: ['#a8d8ff', 16], shield: ['#a0e8ff', 17], big: ['#ff8a3a', 34] };
-export function num(e, txt, k = 'hit') { if (nums.length > 90) nums.shift(); nums.push({ x: e.x, y: G.map.h(e.x, e.z) + (e.m?.height || 1.8) * .85, z: e.z, txt: String(txt), k, t: 0, ox: (R() - .5) * 44, v: 62 + R() * 26 }); }
+const STY = { name: ['#ffe9b0', 16], warp: ['#a8e0ff', 22], hit: ['#ffffff', 19], crit: ['#ffd23f', 29], skill: ['#ffb060', 23], player: ['#ff5a4a', 20], heal: ['#7dff8a', 19], mana: ['#7ac0ff', 17], miss: ['#b8b8b8', 16], dot: ['#b8f060', 16], xp: ['#e0c8ff', 15], gold: ['#ffe08a', 15], ally: ['#a8d8ff', 16], shield: ['#a0e8ff', 17], big: ['#ff8a3a', 34] };
+export function num(e, txt, k = 'hit') { if (nums.length > 90) nums.shift(); nums.push({ x: e.x, y: G.map.h(e.x, e.z) + (e.m?.height || 1.8) * .85 + (k === 'name' || k === 'warp' ? 1.2 : 0), z: e.z, txt: String(txt), k, t: 0, ox: k === 'name' || k === 'warp' ? 0 : (R() - .5) * 44, v: 62 + R() * 26 }); }
 export function say(e, txt, d = 3.5) { const i = bub.findIndex(b => b.e === e); if (i >= 0) bub.splice(i, 1); bub.push({ e, txt, t: d }); }
 const text = (s, x, y, c, w = 3) => { g.lineWidth = w; g.strokeStyle = 'rgba(0,0,0,.85)'; g.lineJoin = 'round'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
 export function drawOverlay(dt) {

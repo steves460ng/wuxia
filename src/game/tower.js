@@ -26,7 +26,7 @@ export const TRAITS = {
   aegis: { h: '罡', n: '호신강기', d: '주기적으로 보호막을 두른다', c: '#ffe08a' },
 };
 const TK = Object.keys(TRAITS), BOSS = Object.keys(SPECIES).filter(k => SPECIES[k].rank === 2);
-export const LIMIT = 180;
+export const LIMIT = 420;
 export function floorInfo(f) {
   const lord = f % 10 === 0, i = (f * 7) % BOSS.length, sp = lord ? BOSS[i - i % 3 + 2] : BOSS[i], n = f < 3 ? 0 : f <= 25 ? 1 : f <= 60 ? 2 : 3, tr = [];
   for (let k = 0; tr.length < n; k++) { const t = TK[(f * 5 + k * 4 + (f / 9 | 0)) % TK.length]; if (!tr.includes(t)) tr.push(t); }
@@ -45,7 +45,7 @@ export function startTrial() {
   e.dir = 0; e.add = 1; e.think = 1.6; const has = k => I.tr.includes(k);
   if (has('iron')) e.guard = .65; if (has('swift')) buff(e, 'swift', { spd: .45, aspd: .4 }, 999);
   if (has('thorn')) e.onHurt = a => { if (a.kind === 'player' && !(e.thT > G.time)) { e.thT = G.time + .5; damage(e, a, .3, { refl: 1 }); } };
-  if (has('vamp')) e.onHit = () => { if (!(e.vpT > G.time)) { e.vpT = G.time + 1; heal(e, e.maxhp * .003); } };
+  if (has('vamp')) e.onHit = () => { if (!(e.vpT > G.time)) { e.vpT = G.time + 1; heal(e, e.maxhp * .0012); } };
   for (const [x, z] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) G.gfx.flag(G.map.cx + x, G.map.cz + z, z < 0 ? SPECIES[I.sp].fac : 'player');
   setMood('war'); sfx('gong'); say(e, I.lord ? '여기까지 온 자는 오랜만이군. 오너라!' : pick(['한 수 가르침을 청하오!', '비무대에 오른 이상 봐주지 않겠다.', '네 무공을 보여라!'])); emit('trial', S);
 }
@@ -59,11 +59,11 @@ export function updTrial(dt) {
   const has = k => I.tr.includes(k);
   if (has('clone') && e.hp < e.maxhp * [.7, .35, -1][S.step]) { S.step++; say(e, '어느 쪽이 진짜일까?'); for (let i = 0; i < 2; i++) { const [x, z] = G.map.near(e.x, e.z, 2.5), c = mkMob(I.sp, I.lv, x, z, { side: 'E', noRespawn: 1, still: 1, trial: 2, scale: .82 }); c.name = '분신'; c.hp = c.maxhp = e.maxhp * .06; c.atk = c.base.atk = e.base.atk * .35; c.add = 1; c.skT = 99; c.tgt = p; burst(x, 1, z, 24, 'dark', { sp: 4 }); } }
   if ((S.next -= dt) <= 0) {
-    S.next = 5; S.n = (S.n || 0) + 1;
+    S.next = 9; S.n = (S.n || 0) + 1;
     if (has('rage')) { const k = Math.min(12, S.n); buff(e, 'rage', { atk: k * .08, aspd: k * .04 }, 999); ring(e.x, e.z, 2, '#ff4a30', .5); }
     if (has('mist')) { const q = { x: p.x, z: p.z, r: 2.7, t: 7, w: .9 }; push(S, q); decal('soft', q.x, q.z, q.r, '#6ac820', 7.5, { a: .55, out: .6 }); decal('target', q.x, q.z, q.r, '#a0ff50', .9, { a: .7, out: .05 }); }
     if (has('storm')) { const x = p.x, z = p.z; decal('target', x, z, 2.3, '#8ab8ff', 1.1, { a: .8, out: .05 }); after(1.1, () => { if (!alive(e) || G.trial !== S) return; areaFx('storm', x, z, 2.3, 'thunder'); sfx('boom'); if (dist2(p.x, p.z, x, z) < 2.6) damage(e, p, 1.6, { el: 'thunder' }); }); }
-    if (has('aegis') && S.n % 2 === 0) { e.shield = e.maxhp * .02; pillar(e.x, e.z, 1.2, '#ffe08a', .8, 4); }
+    if (has('aegis') && S.n % 2 === 0) { e.shield = e.maxhp * .014; pillar(e.x, e.z, 1.2, '#ffe08a', .8, 4); }
   }
   for (let i = S.pools.length - 1; i >= 0; i--) { const q = S.pools[i]; q.t -= dt; if (q.w > 0) { q.w -= dt; continue; } if (q.t <= 0) { S.pools.splice(i, 1); continue; } if ((q.k = (q.k || 0) - dt) <= 0 && dist2(p.x, p.z, q.x, q.z) < q.r) { q.k = .5; damage(e, p, .22, { el: 'poison', refl: 1 }); } }
 }

@@ -103,3 +103,14 @@ body.touch #act{left:auto;right:calc(10px + var(--sr));transform:none;display:gr
 .fal{padding:8px 14px;font-size:14.5px;line-height:1.45}
 a.btn{text-decoration:none}.tm .fal{grid-column:1/-1}@media (max-height:520px){.fal div{display:inline-block;margin-right:16px}}
 #sg{pointer-events:auto;cursor:pointer}#sg .qt_{display:inline-block;margin-left:10px;padding:3px 11px;border:1px solid var(--gold2);border-radius:6px;background:#4a3417;color:#ffeec8;font-weight:700}.arena #sg{pointer-events:none}
+
+/* 누른 반응: 번쩍이면 사용, 붉게 흔들리면 사용 불가 */
+.sk.hit{animation:skhit .42s ease-out;z-index:3}.sk.hit:after{content:'';position:absolute;inset:0;border-radius:7px;background:radial-gradient(circle,#fff,#ffe58a 45%,#ffb02a00 80%);pointer-events:none;animation:skfl .42s ease-out forwards}@keyframes skhit{0%{transform:scale(.84);box-shadow:0 0 0 0 #ffe58a}35%{transform:scale(1.13);box-shadow:0 0 0 4px #ffe58a,0 0 22px #ffc040}100%{transform:none;box-shadow:0 0 0 10px #ffe58a00}}@keyframes skfl{0%{opacity:1}100%{opacity:0}}
+.sk.no{animation:skno .32s;border-color:#ff5a3a}@keyframes skno{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.sk:active,#auto:active,#atk:active,#prof:active{transform:scale(.9)}
+#warp{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(circle at 50% 50%,#eaf8ff,#8fd0ffcc 30%,#3a78d066 65%,#12305088)}#warp.on{animation:wrp .55s ease-out}@keyframes wrp{0%{opacity:.85}100%{opacity:0}}
+#prof{display:flex;align-items:center;gap:7px;min-width:78px;height:46px;padding:0 10px 0 7px;border-radius:9px;border:2px solid #7a5f30;background:linear-gradient(180deg,#2c2013f2,#140d07f2);box-shadow:0 0 0 1px #000;font-weight:700;font-size:14.5px;white-space:nowrap}#prof b{display:grid;place-content:center;width:26px;height:26px;border-radius:50%;background:#5a4018;color:#ffe9b0;font-size:15px}#prof.sw{border-color:#ff9a3a}#prof.sw b{background:#c0501a}
+select{min-height:42px;padding:6px 8px;max-width:58%}.toggle .row{flex-wrap:nowrap;min-width:0}.toggle .sk{--sk:38px}
+body.touch #prof{position:absolute;right:58px;top:-54px}
+@media (max-width:760px) and (orientation:portrait){body.touch #prof{position:static;grid-column:1/3;grid-row:1;justify-self:start;min-width:0}}
+@media (prefers-reduced-motion:reduce){#warp.on{animation-duration:.25s}.sk.hit{animation:none;box-shadow:0 0 0 4px #ffe58a}}
