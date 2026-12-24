@@ -1,3 +1,4 @@
+import { SEA } from '../game/map.js';
 import * as THREE from 'three';
 import { G } from '../core/g.js';
 import { buildTerrain, buildWater } from './terrain.js';
@@ -30,7 +31,7 @@ export const gfx = {
       if (B.liquid && map.hasLiquid) { const w = buildWater(map, -.32, B.liquid, ['fire', 'blood'].includes(map.theme)); w.userData.own = 1; world.add(w); }
       this.walls(map, B); scene.background = new THREE.Color('#040308'); scene.fog = new THREE.Fog('#07060c', 62, 92); hemi.color.set(B.amb); hemi.groundColor.set('#3a322c'); hemi.intensity = 2; sun.color.set('#b8c4e8'); sunBase = .9; pl.intensity = 26; pl.color.set('#ffd8a8');
     } else {
-      const w = buildWater(map, -.38, map.biome === 'snow' ? '#7fa8c0' : '#2f6a78'); w.userData.own = 1; world.add(w); scene.background = new THREE.Color(B.sky); scene.fog = new THREE.Fog(B.sky, 66, 150); hemi.color.set(B.amb); hemi.groundColor.set('#6a5c44'); const sn = map.biome === 'snow'; hemi.intensity = sn ? .95 : 1.25; sun.color.set(B.sun); sunBase = sn ? 1.75 : 2.7; pl.intensity = 0;
+      const w = buildWater(map, SEA, map.biome === 'snow' ? '#7fa8c0' : '#2f6a78'); w.userData.own = 1; world.add(w); scene.background = new THREE.Color(B.sky); scene.fog = new THREE.Fog(B.sky, 66, 150); hemi.color.set(B.amb); hemi.groundColor.set('#6a5c44'); const sn = map.biome === 'snow'; hemi.intensity = sn ? .95 : 1.25; sun.color.set(B.sun); sunBase = sn ? 1.75 : 2.7; pl.intensity = 0;
     }
     lights.forEach(l => l.c ||= '#ff9a40');
   },

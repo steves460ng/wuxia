@@ -2,21 +2,33 @@ import { rng, fbm, vnoise, hashStr, clamp, smooth, lerp, TAU, dist2 } from '../c
 import { mapInfo, BIOME, THEME, DUNGEONS, DENS, NPCS } from '../data/world.js';
 import { PINFO } from '../gfx/props.js';
 import { FAC } from '../data/factions.js';
+export const SEA = -.38, WADE = -.56; // 들판의 수면 높이, 걸어 들어갈 수 있는 바닥 높이
 class GMap {
-  constructor(id, W, H) { Object.assign(this, mapInfo(id), { W, H }); this.walk = new Uint8Array(W * H).fill(1); const n = (W + 1) * (H + 1); this.hh = new Float32Array(n); this.dirt = new Float32Array(n); this.rock = new Float32Array(n); this.pave = new Float32Array(n); this.props = []; this.lights = []; this.packs = []; this.npcs = []; this.portals = []; this.posts = []; this.keep = new Uint8Array(W * H); this.seed = hashStr(id); this.r = rng(this.seed); }
+  constructor(id, W, H) { Object.assign(this, mapInfo(id), { W, H }); this.walk = new Uint8Array(W * H).fill(1); const n = (W + 1) * (H + 1); this.hh = new Float32Array(n); this.dirt = new Float32Array(n); this.rock = new Float32Array(n); this.pave = new Float32Array(n); this.props = []; this.lights = []; this.packs = []; this.npcs = []; this.portals = []; this.posts = []; this.keep = new Uint8Array(W * H); this.solid = new Uint8Array(W * H); /* 물건이 막은 칸(물과 구분) */ this.seed = hashStr(id); this.r = rng(this.seed); }
   vi(x, z) { return clamp(z, 0, this.H) * (this.W + 1) + clamp(x, 0, this.W); }
   h(x, z) { x = clamp(x, 0, this.W - .001); z = clamp(z, 0, this.H - .001); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * (this.W + 1) + i, a = this.hh; return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + this.W + 1] * (1 - u) + a[k + this.W + 2] * u) * v; }
   ground(x, z) { const o = Math.max(-x, -z, x - this.W, z - this.H, 0), k = this.vi(x, z); return { h: this.hh[k] + (o ? o * .55 + vnoise(x * .3, z * .3, 5) * o * .5 : 0), dirt: this.dirt[k], rock: Math.max(this.rock[k], o ? 1 : 0), pave: this.pave[k], ao: this.ao ? this.ao(x, z) : 1 }; }
   ok(x, z) { const i = Math.floor(x), j = Math.floor(z); return i >= 0 && j >= 0 && i < this.W && j < this.H && this.walk[j * this.W + i] === 1; }
-  set(x, z, v) { const i = Math.floor(x), j = Math.floor(z); if (i >= 0 && j >= 0 && i < this.W && j < this.H) this.walk[j * this.W + i] = v; }
+  set(x, z, v) { const i = Math.floor(x), j = Math.floor(z); if (i >= 0 && j >= 0 && i < this.W && j < this.H) { this.walk[j * this.W + i] = v; this.solid[j * this.W + i] = v ? 0 : 1; } }
   block(x, z, r) { for (let j = Math.floor(z - r); j <= z + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (dist2(i + .5, j + .5, x, z) <= r + .25) this.set(i, j, 0); }
   rect(x0, z0, x1, z1, v = 0) { for (let j = Math.floor(z0); j < z1; j++) for (let i = Math.floor(x0); i < x1; i++) this.set(i, j, v); }
-  add(k, x, z, o = {}) { const v = o.v ?? (PINFO[k]?.[1] ? this.r.int(0, PINFO[k][1] - 1) : 0); this.props.push({ k, v, x, z, y: o.y ?? this.h(x, z), r: o.r ?? this.r() * TAU, s: o.s || 1, sy: o.sy, c: o.c, lc: o.lc }); const br = o.br ?? PINFO[k]?.[0]; if (br) this.block(x, z, br * (o.s || 1)); }
-  los(x0, z0, x1, z1) { const d = dist2(x0, z0, x1, z1), n = Math.ceil(d * 3); for (let i = 1; i <= n; i++) { const t = i / n; if (!this.ok(lerp(x0, x1, t), lerp(z0, z1, t))) return false; } return true; }
+  add(k, x, z, o = {}) { const v = o.v ?? (PINFO[k]?.[1] ? this.r.int(0, PINFO[k][1] - 1) : 0); this.props.push({ k, v, x, z, y: o.y ?? this.h(x, z), r: o.r ?? this.r() * TAU, s: o.s || 1, sy: o.sy, c: o.c, lc: o.lc }); const br = o.br ?? PINFO[k]?.[0]; if (br) this.block(x, z, this.props.at(-1).br = br * (o.s || 1)); }
+  los(x0, z0, x1, z1) { const d = dist2(x0, z0, x1, z1), n = Math.ceil(d * 3); let a = x0, b = z0; for (let i = 1; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t); if (!this.pass(a, b, x, z)) return false; a = x; b = z; } return true; }
+  // 막힌 두 칸 사이의 모서리를 대각선으로 빠져나가지 못한다. 그러면 길 찾기로는 나올 수 없는 틈에 갇힌다
+  pass(x0, z0, x, z) { return this.ok(x, z) && (Math.floor(x0) === Math.floor(x) || Math.floor(z0) === Math.floor(z) || this.ok(x0, z) || this.ok(x, z0)); }
   flood(x, z) { const { W, H } = this, a = this.reach = new Uint8Array(W * H), s = [Math.floor(z) * W + Math.floor(x)]; a[s[0]] = 1; while (s.length) { const c = s.pop(), i = c % W; for (const n of [i && c - 1, i < W - 1 && c + 1, c - W, c + W]) if (n > 0 && n < W * H && !a[n] && this.walk[n]) { a[n] = 1; s.push(n); } } }
   reachable(x, z) { return this.ok(x, z) && (!this.reach || this.reach[Math.floor(z) * this.W + Math.floor(x)] === 1); }
   near(x, z, r = 2) { for (let k = 0; k < 40; k++) { const a = Math.random() * TAU, d = Math.random() * r * (1 + k / 20), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (this.reachable(X, Z)) return [X, Z]; } for (let q = 1; q < 14; q++) for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (this.reachable(x + i, z + j)) return [Math.floor(x + i) + .5, Math.floor(z + j) + .5]; return [x, z]; }
   random(minD = 0, x = 0, z = 0) { for (let k = 0; k < 400; k++) { const X = 3 + Math.random() * (this.W - 6), Z = 3 + Math.random() * (this.H - 6); if (this.reachable(X, Z) && dist2(X, Z, x, z) >= minD) return [X, Z]; } return [this.start.x, this.start.z]; }
+  // 드나들 수 없는 고립된 칸은 막아 둔다
+  seal(x, z) { this.flood(x, z); for (let c = 0; c < this.walk.length; c++) if (this.walk[c] && !this.reach[c]) this.walk[c] = 0; }
+  // 들판 마무리: 길을 덮은 바위를 치우고, 마른 땅과 발목 깊이의 물은 걸을 수 있게 한다. 배치를 바꾸지 않도록 모두 놓은 뒤에 한다
+  tidy() {
+    const { W, H } = this, over = p => { if (!['rock', 'boulder', 'crag'].includes(p.k) || !p.br) return false; const r = p.br * 1.1; for (let j = Math.floor(p.z - r); j <= p.z + r; j++) for (let i = Math.floor(p.x - r); i <= p.x + r; i++) if (this.keep[j * W + i] && dist2(i + .5, j + .5, p.x, p.z) <= r) return true; return false; };
+    const out = this.props.filter(over); if (out.length) { const S = new Set(out); this.props = this.props.filter(p => !S.has(p)); for (const p of out) for (let j = Math.floor(p.z - p.br - 1); j <= p.z + p.br + 1; j++) for (let i = Math.floor(p.x - p.br - 1); i <= p.x + p.br + 1; i++) if (this.wet[j * W + i] !== 2 && dist2(i + .5, j + .5, p.x, p.z) <= p.br + .25) { this.solid[j * W + i] = 0; this.walk[j * W + i] = this.wet[j * W + i] ? 0 : 1; } for (const p of this.props) if (p.br && out.some(q => dist2(p.x, p.z, q.x, q.z) < p.br + q.br + 2)) this.block(p.x, p.z, p.br); }
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const c = z * W + x; if (this.wet[c] === 1 && !this.solid[c] && this.h(x + .5, z + .5) > WADE) this.walk[c] = 1; }
+    this.seal(this.start.x, this.start.z);
+  }
   // A* (이진 힙)
   path(x0, z0, x1, z1, lim = 5200) {
     const { W, H, walk } = this; let sx = Math.floor(x0), sz = Math.floor(z0), ex = Math.floor(x1), ez = Math.floor(z1);
@@ -43,6 +55,7 @@ function field(id) {
   const S = 134, m = new GMap(id, S, S), R = m.r, B = BIOME[m.biome = mapInfo(id).r.biome], L = LAY[m.reg % 4], sd = m.seed % 9999;
   const [tx, tz] = L.town, [kx, kz] = L.castle; m.town = { x: tx, z: tz, r: 17 }; m.castle = { x: kx, z: kz }; m.start = { x: tx, z: tz + 5 };
   const caves = [...DUNGEONS, ...DENS].filter(d => d.reg === m.reg), poi = [[tx, tz, 19], [kx, kz - 1, 17], ...L.posts.map(p => [...p, 8]), ...caves.map((c, i) => [...L.caves[i], 5])];
+  m.wet = new Uint8Array(S * S); // 1 물, 2 지도 가장자리
   // 길
   const road = new Float32Array((S + 1) * (S + 1)).fill(99); const carve = (a, b) => { const mx = (a[0] + b[0]) / 2 + R.range(-13, 13), mz = (a[1] + b[1]) / 2 + R.range(-13, 13); for (let t = 0; t <= 1; t += .008) { const u = 1 - t, x = u * u * a[0] + 2 * u * t * mx + t * t * b[0], z = u * u * a[1] + 2 * u * t * mz + t * t * b[1]; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const X = Math.round(x) + i, Z = Math.round(z) + j; if (X < 0 || Z < 0 || X > S || Z > S) continue; const k = Z * (S + 1) + X, d = dist2(X, Z, x, z); if (d < road[k]) road[k] = d; } } };
   const T = [tx, tz]; for (const p of L.posts) carve(T, p); carve(L.posts[2], [kx, kz + 11]); carve(T, [kx, kz + 11]); caves.forEach((c, i) => carve(L.posts[i], [L.caves[i][0], L.caves[i][1] + 2]));
@@ -53,7 +66,7 @@ function field(id) {
     m.hh[k] = h; m.dirt[k] = Math.max(1 - smooth(.6, 2.6, rd + (fbm(x / 3, z / 3, 8, 2) - .5) * 2), smooth(.62, .8, fbm(x / 9, z / 9, sd + 11, 3)) * .7, h < -.1 && h > -.6 ? .75 : 0); m.rock[k] = Math.max(e < eb ? smooth(eb, eb - 3, e) : 0, smooth(.66, .8, fbm(x / 13 + 7, z / 13, sd + 21, 3)) * .85);
     const td = dist2(x, z, tx, tz); m.pave[k] = Math.max(1 - smooth(13.5, 16.5, td + n * 3), Math.abs(x - kx) < 11 && Math.abs(z - kz + 2) < 8 ? 1 : 0); for (const p of L.posts) m.dirt[k] = Math.max(m.dirt[k], 1 - smooth(4, 8, dist2(x, z, p[0], p[1]) + n * 4));
   }
-  for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const e = Math.min(x, z, S - 1 - x, S - 1 - z); if (e < 6 || m.h(x + .5, z + .5) < -.3) m.set(x, z, 0); if (road[z * (S + 1) + x] < 2.3) m.keep[z * S + x] = 1; }
+  for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const e = Math.min(x, z, S - 1 - x, S - 1 - z); if (e < 6 || m.h(x + .5, z + .5) < -.3) { m.walk[z * S + x] = 0; m.wet[z * S + x] = e < 6 ? 2 : 1; } if (road[z * (S + 1) + x] < 2.3) m.keep[z * S + x] = 1; }
   const kept = (x, z) => m.keep[Math.floor(z) * S + Math.floor(x)] === 1;
   // 마을
   building(m, 'hall1', tx, tz - 11.5, 6.6, 4.6); building(m, 'hall0', tx - 9.5, tz - 9, 5, 4); building(m, 'hall3', tx + 9.5, tz - 9.5, 5.6, 4); building(m, 'hall2', tx - 13, tz, 4, 3.6, 1); building(m, 'hall2', tx - 12.5, tz + 8, 4, 3.6, 1); building(m, 'hall0', tx + 13.5, tz - 1.5, 5, 4); m.add('pagoda', tx - 16.5, tz - 14, { r: 0, v: 0 }); m.rect(tx - 19, tz - 16.5, tx - 14, tz - 11.5);
@@ -78,7 +91,7 @@ function field(id) {
   const F = []; mapInfo(id).r.loc.forEach((f, i) => { F.push(f); F.push(mapInfo(id).r.dem[i % 2]); }); if (F.length < 4) F.push(...mapInfo(id).r.loc, mapInfo(id).r.dem[1]); const anc = []; for (let i = 0; i < 10; i++) { const [x, z] = [R.range(14, S - 14), R.range(14, S - 14)]; anc.push([x, z, F[i % F.length]]); }
   const md = 110; for (let i = 0; i < 27; i++) { let x, z, k = 0; do { x = R.range(9, S - 9); z = R.range(9, S - 9); } while (k++ < 300 && (!m.reachable(x, z) || dist2(x, z, tx, tz) < 23 || m.packs.some(p => dist2(p.x, p.z, x, z) < 13) || L.posts.some(p => dist2(p[0], p[1], x, z) < 10) || dist2(x, z, kx, kz) < 17)); if (k > 300) continue; const t = clamp((dist2(x, z, tx, tz) - 20) / (md - 30), 0, 1), a = anc.reduce((b, c) => dist2(c[0], c[1], x, z) < dist2(b[0], b[1], x, z) ? c : b); m.packs.push({ x, z, fac: a[2], t, n: R.int(3, 5), elite: R() < .28 }); }
   const bs = m.packs.filter(p => p.t > .45); for (let i = 0; i < 2 && bs.length; i++) { const p = bs.splice(R.int(0, bs.length - 1), 1)[0]; p.boss = 1; p.elite = false; p.n = 3; if (i) p.fac = mapInfo(id).r.dem[0]; else p.fac = mapInfo(id).r.loc[0]; }
-  return m;
+  m.tidy(); return m;
 }
 function siege(id) {
   const W = 66, H = 112, m = new GMap(id, W, H), R = m.r, B = BIOME[m.biome = mapInfo(id).r.biome], C = W / 2; m.cx = C; m.start = { x: C, z: 101 }; m.throne = { x: C, z: 14 }; m.g1 = 64; m.g2 = 36; const sd = m.seed % 999;
@@ -116,7 +129,7 @@ function dungeon(id) {
   // 통로를 확실히 이어 준다
   m.set(boss.cx, boss.cz + 1, 1); m.set(boss.cx, boss.cz + 2, 1); m.set(boss.cx, boss.cz + 3, 1); m.set(far.cx, far.cz - 1.2, 1); m.set(far.cx, far.cz, 1); m.set(far.cx, far.cz + 1, 1); m.flood(m.start.x, m.start.z); if (!m.reachable(boss.cx, boss.cz)) { m.props = m.props.filter(p => p.k === 'torch' || p.k === 'bones'); for (let i = 0; i < S * S; i++) if (fl[i]) m.walk[i] = 1; for (const r of rooms) if (r.pool) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) if (dist2(x + .5, z + .5, r.pool[0], r.pool[1]) < r.pool[2] + .3) m.walk[z * S + x] = 0; m.flood(m.start.x, m.start.z); }
   const F = I.D.fac; rooms.forEach((r, i) => { if (r.ent) return; const f = F[i % F.length], n = Math.round(r.w * r.h / 26); const b = r.big; for (let k = 0; k < (b ? 1 : 2); k++) { const p = m.near(r.cx + (k ? 2 : -2), r.cz, 3); m.packs.push({ x: p[0], z: p[1], fac: b ? F[F.length - 1] : k ? F[(i + 1) % F.length] : f, t: clamp((r.dep || 0) / 6 + R() * .3, 0, 1), n: b ? 4 : clamp(n >> 1, 2, 4), elite: b || R() < .4, boss: b ? 3 : 0 }); } });
-  m.add('stairs', far.cx, far.cz - 2, { r: 0, br: 0, c: '#ffffff' }); m.portals.push({ x: far.cx, z: far.cz - 1.2, to: I.floor ? `${I.D.id}_${I.floor - 1}` : 'r' + I.reg, n: I.floor ? `${I.floor}층으로` : '바깥으로', up: 1 }); m.lights.push({ x: far.cx, z: far.cz - 1, y: 1.4, c: '#80c8ff', i: 12 });
+  m.seal(m.start.x, m.start.z); m.add('stairs', far.cx, far.cz - 2, { r: 0, br: 0, c: '#ffffff' }); m.portals.push({ x: far.cx, z: far.cz - 1.2, to: I.floor ? `${I.D.id}_${I.floor - 1}` : 'r' + I.reg, n: I.floor ? `${I.floor}층으로` : '바깥으로', up: 1 }); m.lights.push({ x: far.cx, z: far.cz - 1, y: 1.4, c: '#80c8ff', i: 12 });
   if (!I.last) { m.add('stairs', boss.cx, boss.cz, { r: 0, br: 0 }); m.portals.push({ x: boss.cx, z: boss.cz + 1, to: `${I.D.id}_${I.floor + 1}`, n: `${I.floor + 2}층으로` }); m.lights.push({ x: boss.cx, z: boss.cz, y: 1.4, c: '#ff70c0', i: 12 }); } else m.bossAt = { x: boss.cx, z: boss.cz };
   return m;
 }

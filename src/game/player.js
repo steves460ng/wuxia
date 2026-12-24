@@ -7,7 +7,7 @@ import { ST, HEALS, RAR, makeItem, rollRarity, rollStack, itemName, itemPrice, i
 import { MAXLV, xpNeed, mobXp, mapInfo } from '../data/world.js';
 import { calc } from './stats.js';
 import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, buff, cast, canCast, after, skillInfo } from './combat.js';
-import { stepTo, moveBy, spdOf, removeEnt, mkAlly, playerLook } from './ents.js';
+import { stepTo, glide, spdOf, removeEnt, mkAlly, playerLook } from './ents.js';
 import { killRep, isFriend, isFriendFac, att } from './faction.js';
 import { slash, decal, levelUpFx, pillar, burst, part, ring } from '../gfx/fx.js';
 import { num, say } from '../gfx/overlay.js';
@@ -73,7 +73,7 @@ export function updPlayer(dt) {
   const p = G.p, s = G.s, d = G.d; p.stT += dt; if (p.dead) return; updStatus(p, dt); if (p.dead) return; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; if (p.lock > 0) p.lock -= dt; if (p.atkCd > 0) p.atkCd -= dt;
   const calm = G.time - p.inCombat > 4, town = inTown(); p.safe = town; const sick = p.dots && Object.keys(p.dots).length; /* 중독·화상·출혈이 풀릴 때까지는 마을에서도 쉬지 못한다 */ p.hp = Math.min(p.maxhp, p.hp + p.maxhp * (d.hpreg + (sick ? 0 : (calm ? .02 : 0) + (town ? .06 : 0))) * dt); p.mp = Math.min(p.maxmp, p.mp + (d.mpreg * (calm ? 2 : 1) + p.maxmp * (d.mpregp + (town ? .06 : 0))) * dt);
   if ((p.potT = (p.potT || 0) - dt) <= 0) { p.potT = .3; pickProf(p); autoPot(p); if (G.p !== p) return; } if (p.warp && (p.warp.t -= dt) <= 0) arrive(p); if (p.warp) return; if (stunned(p)) return; const busy = (p.st === 'atk' || p.st === 'cast') && p.stT < p.stD;
-  const J = G.input; if (J && (J.x || J.y) && !(p.lock > 0)) { const l = Math.min(1, Math.hypot(J.x, J.y)), a = Math.atan2(J.x + J.y, J.y - J.x); if (l > .15) { leavePost(p); G.spot = null; p.trek = 0; p.cmd = null; p.path = null; p.manual = G.time; if (busy) p.st = 'idle'; const q = spdOf(p) * (.4 + .6 * l) * dt; p.dir = a; if (p.st !== 'run') setSt(p, 'run'); if (!(p.cc?.root > 0)) moveBy(p, Math.sin(a) * q, Math.cos(a) * q); return; } }
+  const J = G.input; if (J && (J.x || J.y) && !(p.lock > 0)) { const l = Math.min(1, Math.hypot(J.x, J.y)), a = Math.atan2(J.x + J.y, J.y - J.x); if (l > .15) { leavePost(p); G.spot = null; p.trek = 0; p.cmd = null; p.path = null; p.manual = G.time; if (busy) p.st = 'idle'; const q = spdOf(p) * (.4 + .6 * l) * dt; p.dir = a; if (p.st !== 'run') setSt(p, 'run'); if (!(p.cc?.root > 0)) glide(p, a, q); return; } }
   if (G.auto && !inTown()) watchdog(p, dt); if (busy) return; if (p.st !== 'idle' && p.st !== 'run') setSt(p, 'idle'); const c = p.cmd;
   if (c) {
     if (c.t === 'move') { if (c.roam && G.auto && (p.reT = (p.reT || 0) - dt) <= 0) { p.reT = .3; if (autoTarget(p, SIGHT)) { p.cmd = null; p.path = null; p.autoT = 0; return; } } if (G.auto && !G.siege && G.postGoal == null && G.ents.some(e => onMe(e, p))) { p.cmd = null; p.path = null; return; } if (walk(p, dt)) { p.cmd = null; setSt(p, 'idle'); c.then?.(); } return; }

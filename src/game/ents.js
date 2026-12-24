@@ -34,7 +34,12 @@ export function removeEnt(e) { G.gfx.detach(e); const i = G.ents.indexOf(e); if 
 export function moveBy(e, dx, dz) {
   const m = G.map, T = e.kind === 'mob' && m.town; let x = e.x + dx, z = e.z + dz;
   if (T) { const d = dist2(x, z, T.x, T.z), r = Math.min(T.r + .4, dist2(e.x, e.z, T.x, T.z)); if (d < r && d > .01) { x = T.x + (x - T.x) / d * r; z = T.z + (z - T.z) / d * r; dx = x - e.x; dz = z - e.z; } } // 몹은 마을 둘레를 따라 비켜 간다
-  if (m.ok(x, z)) { e.x = x; e.z = z; return true; } if (Math.abs(dx) > .001 && m.ok(x, e.z)) { e.x = x; return true; } if (Math.abs(dz) > .001 && m.ok(e.x, z)) { e.z = z; return true; } if (!m.ok(e.x, e.z)) { const n = m.near(e.x, e.z, 1); e.x = n[0]; e.z = n[1]; } return false; }
+  if (m.pass(e.x, e.z, x, z)) { e.x = x; e.z = z; return true; } if (Math.abs(dx) > .001 && m.ok(x, e.z)) { e.x = x; return true; } if (Math.abs(dz) > .001 && m.ok(e.x, z)) { e.z = z; return true; } if (!m.ok(e.x, e.z)) { const n = m.near(e.x, e.z, 1); e.x = n[0]; e.z = n[1]; } return false; }
+// 조이스틱 걷기: 바위나 벽 모퉁이에 살짝 걸리면 트인 쪽으로 비켜 간다. 막힌 벽에서는 그대로 멈춘다
+export function glide(e, a, q) {
+  const X = e.x, Z = e.z, m = G.map, s = Math.sin(a), c = Math.cos(a); moveBy(e, s * q, c * q); if ((e.x - X) * s + (e.z - Z) * c > q * .3) return;
+  for (let w = .3; w <= 1.8; w += .3) for (const k of [1, -1]) { const lx = X + c * w * k, lz = Z - s * w * k; if (m.los(X, Z, lx, lz) && m.los(lx, lz, lx + s * .9, lz + c * .9)) { e.x = X; e.z = Z; moveBy(e, c * k * q, -s * k * q); return; } }
+}
 export const spdOf = e => (e.kind === 'player' ? G.d.spd : e.spd) * (e.cc?.slow > 0 ? .55 : 1);
 export function stepTo(e, x, z, dt, slow = 1) {
   const d = dist2(e.x, e.z, x, z); if (d < .05) return true; if (e.cc?.root > 0) { if (e.st === 'run') setSt(e, 'idle'); return false; }
