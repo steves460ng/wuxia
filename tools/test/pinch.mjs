@@ -1,0 +1,16 @@
+// 두 손가락 확대·축소: 자동 사냥을 끄거나 걷게 하지 않는다. 거점 점령 표시는 자리를 떠나면 사라진다
+import { prep } from './prep.mjs';
+export default async p => { await prep(p, 'namgung', 20, 1); const c = await p.context().newCDPSession(p), T = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1 })) }), w = t => p.waitForTimeout(t), ok = (n, v, x) => console.log(v ? 'ok' : '!!', n, x ?? '');
+  const st = () => p.evaluate(() => ({ auto: G.auto, cmd: G.p.cmd?.t, x: +G.p.x.toFixed(1), z: +G.p.z.toFixed(1), kill: G.s.cnt.kill, btn: document.querySelector('#auto').classList.contains('on') }));
+  await p.evaluate(() => { M.close(); M.go('d0_0'); G.paused = false; G.auto = false; }); await w(500);
+  const pinch = async (gap, a = 150, b = 60, y = 400) => { await T('touchStart', [[195 - a, y]]); await w(gap); await T('touchStart', [[195 - a, y], [195 + a, y]]); for (let i = 1; i <= 8; i++) { const d = a + (b - a) * i / 8; await T('touchMove', [[195 - d, y], [195 + d, y]]); await w(25); } await T('touchEnd', [[195 - b, y]]); await w(30); await T('touchEnd', []); await w(150); };
+  const b = await p.locator('#auto').boundingBox(), auto = async () => { await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await w(200); };
+  await auto(); let s = await st(); ok('전투 켜기', s.auto && s.btn, JSON.stringify(s));
+  for (const g of [0, 60, 150]) { if (!(await st()).auto) await auto(); await pinch(g); s = await st(); ok(`축소(간격 ${g})해도 전투 유지`, s.auto && s.btn, JSON.stringify(s)); }
+  if (!(await st()).auto) await auto(); await w(300); const l = []; for (let i = 0; i < 12; i++) { l.push((await st()).auto ? 1 : 0); await w(250); } ok('축소 뒤에도 계속 켜짐', l.every(Boolean), l.join(''));
+  if ((await st()).auto) await auto(); await p.evaluate(() => { G.p.cmd = null; }); await pinch(80); s = await st(); ok('꺼져 있을 때 축소해도 걷지 않음', s.cmd !== 'move', JSON.stringify(s));
+  await p.evaluate(() => { for (const e of G.ents) if (e.kind === 'mob') e.hidden = e.dead = 1; G.p.cmd = null; }); await p.touchscreen.tap(195, 300); await w(120); ok('땅을 톡 누르면 걷기', (await st()).cmd === 'move'); await p.evaluate(() => { G.p.cmd = null; }); await T('touchStart', [[195, 500]]); await w(500); ok('누르고 있으면 걷기', (await st()).cmd === 'move'); await T('touchEnd', []); await auto(); await p.touchscreen.tap(195, 300); await w(120); ok('전투 중 땅을 톡 누르면 전투를 끄고 걷기', !(await st()).auto);
+  // 손가락을 떼는 신호를 놓쳐도 다음 누름부터 정상
+  await T('touchStart', [[195, 500]]); await w(400); await p.evaluate(() => { const s = e => e.stopImmediatePropagation(); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, s, { capture: true, once: true }); }); await T('touchEnd', []); await w(100); await auto(); await w(700); s = await st(); ok('놓친 손가락 뒤에도 전투가 켜짐', s.auto, JSON.stringify(s));
+  await p.evaluate(() => { M.go('r0'); for (const e of G.ents) if (e.kind === 'mob') e.hidden = e.dead = 1; G.auto = false; G.s.posts[0][1].o = 'bae'; const P = G.map.posts[1]; [G.p.x, G.p.z] = [P.x, P.z + 1]; }); await w(900); const cap = () => p.evaluate(() => !document.querySelector('#cap').hidden); ok('점령 표시', await cap()); await p.evaluate(() => { M.go('r0', 'town'); }); await w(400); ok('귀환하면 점령 표시가 사라짐', !(await cap()));
+  await p.evaluate(() => M.go('d0_0')); await w(400); ok('던전에도 남지 않음', !(await cap())); };
