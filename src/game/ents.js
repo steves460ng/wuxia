@@ -3,7 +3,7 @@ import { G, emit, log, toast } from '../core/g.js';
 import { clamp, dist, dist2, rnd, rint, R, chance, TAU, angDiff, pick } from '../core/util.js';
 import { SPECIES, FAC, isDemon } from '../data/factions.js';
 import { creatureSpec, npcSpec, playerSpec } from '../gfx/models.js';
-import { alive, foe, damage, heal, setSt, stunned, shoot, updStatus, addDot, cc, after, zone, targets, buff } from './combat.js';
+import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, addDot, cc, after, zone, targets, buff } from './combat.js';
 import { isFriend, isFriendFac, att } from './faction.js';
 import { slash, decal, ring, areaFx, burst, pillar } from '../gfx/fx.js';
 import { say } from '../gfx/overlay.js';
@@ -31,7 +31,10 @@ export function mkAlly(id, o = {}) { // 동료/소환수/영물
   e.maxhp = e.hp = d.hp * (o.hpk || .5) * q; e.base = { atk: d.atk * k * q, def: d.def * .7, spd: Math.max(4.8, sp.spd) }; e.atk = e.base.atk; e.def = e.base.def; e.spd = e.base.spd; e.as = Math.min(1.5, sp.as) * SLOW; e.life = o.life || 1e9; e.tag = o.tag; e.pet = o.pet; e.name = o.name || sp.n; e.title = o.title || '동료'; e.immortal = o.pet; e.glowC = null; label(e); return e;
 }
 export function removeEnt(e) { G.gfx.detach(e); const i = G.ents.indexOf(e); if (i >= 0) G.ents.splice(i, 1); e.gone = 1; e.dead = 1; if (G.p?.target === e) G.p.target = null; }
-export function moveBy(e, dx, dz) { const m = G.map, x = e.x + dx, z = e.z + dz; if (m.ok(x, z)) { e.x = x; e.z = z; return true; } if (Math.abs(dx) > .001 && m.ok(x, e.z)) { e.x = x; return true; } if (Math.abs(dz) > .001 && m.ok(e.x, z)) { e.z = z; return true; } if (!m.ok(e.x, e.z)) { const n = m.near(e.x, e.z, 1); e.x = n[0]; e.z = n[1]; } return false; }
+export function moveBy(e, dx, dz) {
+  const m = G.map, T = e.kind === 'mob' && m.town; let x = e.x + dx, z = e.z + dz;
+  if (T) { const d = dist2(x, z, T.x, T.z), r = Math.min(T.r + .4, dist2(e.x, e.z, T.x, T.z)); if (d < r && d > .01) { x = T.x + (x - T.x) / d * r; z = T.z + (z - T.z) / d * r; dx = x - e.x; dz = z - e.z; } } // 몹은 마을 둘레를 따라 비켜 간다
+  if (m.ok(x, z)) { e.x = x; e.z = z; return true; } if (Math.abs(dx) > .001 && m.ok(x, e.z)) { e.x = x; return true; } if (Math.abs(dz) > .001 && m.ok(e.x, z)) { e.z = z; return true; } if (!m.ok(e.x, e.z)) { const n = m.near(e.x, e.z, 1); e.x = n[0]; e.z = n[1]; } return false; }
 export const spdOf = e => (e.kind === 'player' ? G.d.spd : e.spd) * (e.cc?.slow > 0 ? .55 : 1);
 export function stepTo(e, x, z, dt, slow = 1) {
   const d = dist2(e.x, e.z, x, z); if (d < .05) return true; if (e.cc?.root > 0) { if (e.st === 'run') setSt(e, 'idle'); return false; }
@@ -58,7 +61,7 @@ export function updMob(e, dt) {
   if (stunned(e)) { if (e.st === 'run') setSt(e, 'idle'); return; } if (e.cd > 0) e.cd -= dt; if (e.skT > 0) e.skT -= dt;
   if ((e.st === 'atk' || e.st === 'cast' || e.st === 'hit') && e.stT < e.stD) return; if (e.st !== 'idle' && e.st !== 'run') setSt(e, 'idle');
   const mine = e.kind === 'ally';
-  if ((e.think -= dt) <= 0) { e.think = rnd(.25, .45); if (e.tgt && (!alive(e.tgt) || !foe(e, e.tgt) || e.tgt.gone)) e.tgt = null;
+  if ((e.think -= dt) <= 0) { e.think = rnd(.25, .45); if (e.tgt && (!alive(e.tgt) || !foe(e, e.tgt) || e.tgt.gone)) e.tgt = null; if (e.kind === 'mob' && e.tgt && haven(e.tgt)) { e.tgt = null; if (!e.side && !e.war) e.back = 1; }
     if (mine) { const t = p.target; if (alive(t) && foe(p, t) && (G.time - p.inCombat < 4 || p.cmd?.t === 'atk')) e.tgt = t; else if (!e.tgt) e.tgt = nearest(e, 9, t => t.tgt?.side === 'P'); if (dp > 13) e.tgt = null; }
     else if (e.troop) { const t = nearest(e, e.tgt ? 5 : 10); if (t) e.tgt = t; }
     else if (e.side === 'P') { if (!e.tgt) e.tgt = nearest(e, 11); if (dist2(e.x, e.z, e.home.x, e.home.z) > 14) e.tgt = null; }

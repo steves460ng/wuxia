@@ -19,7 +19,10 @@ export function foe(a, b) {
 }
 export const targets = (a, x, z, r) => G.ents.filter(e => foe(a, e) && !e.hidden && dist2(e.x, e.z, x, z) <= r + e.rad);
 const proj = []; const later = []; export const after = (t, f) => later.push({ t, f }); export const clearCombat = () => { for (const p of proj) p.m.end(); proj.length = later.length = 0; zones.length = 0; }; const zones = [];
+// 마을은 안전지대: 몹은 들어오지 못하고, 안팎으로 서로 때리지 못한다
+export const haven = e => { const t = G.map.town; return !!t && dist2(e.x, e.z, t.x, t.z) < t.r; }; let havT = -99;
 export function damage(a, b, mult, o = {}) {
+  if (!o.dot && a !== b && (a.kind === 'player' && b.kind === 'mob' && haven(a) || b.kind === 'player' && a.kind === 'mob' && haven(b))) { if (a.kind === 'player' && !(G.time >= havT && G.time - havT < 6)) { havT = G.time; toast('마을 안에서는 싸울 수 없습니다', 'bad'); } return 0; }
   if (!alive(b) || (a !== b && !o.force && !foe(a, b))) return 0; if (b.kind === 'player' && G.siege?.done) return 0; // 승패가 난 뒤 결과창을 보는 동안에는 다치지 않는다
   const pl = a.kind === 'player', d = G.d;
   if (b.kind === 'player' && !o.dot && chance(d.eva)) { num(b, '회피', 'miss'); return 0; }
