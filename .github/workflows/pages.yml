@@ -13,6 +13,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # 그래픽 카드가 없는 서버라 겹쳐 돌리면 화면이 밀려 헛걸린다. 한 서버에 하나씩, 넷으로 나눠 돌린다
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +30,8 @@ jobs:
       - name: Quick regression tests
         env:
           RETRY: 1
+          JOBS: 1
+          SHARD: ${{ matrix.shard }}/4
         run: node tools/test/all.mjs quick
   deploy:
     needs: test
