@@ -93,7 +93,9 @@ export function autoTarget(p, r = 30, ok) {
 // 지도에서 고른 거점: 수비병을 모두 쓰러뜨리고 깃발 옆을 지킨다. 손으로 멀리 떠나면 잊는다
 export function leavePost(p) { const P = G.map.posts[G.postGoal]; if (P && dist2(p.x, p.z, P.x, P.z) > 16) G.postGoal = null; }
 const holds = () => prof().hold || G.s.prof[G.s.ps].hold;
-const postFar = e => { const P = G.auto && G.map.posts[G.postGoal]; return !!P && dist2(e.x, e.z, P.x, P.z) > 13; }; // 거점을 맡은 동안은 이보다 멀리 쫓지 않는다
+// 성주를 쓰러뜨린 뒤의 옥좌는 깃발과 같다. 떠나지 않고 닿는 적만 친다
+const throne = () => { const g = G.auto && G.siege && G.siegeGoal?.(); return g?.hold ? g : null; };
+const postFar = e => { const t = throne(); if (t) return dist2(e.x, e.z, t.x, t.z) > atkRange() + .8; const P = G.auto && G.map.posts[G.postGoal]; return !!P && dist2(e.x, e.z, P.x, P.z) > 13; }; // 거점을 맡은 동안은 이보다 멀리 쫓지 않는다
 function takePost(p) {
   const T = G.s.posts[G.map.reg], near_ = (P, r) => dist2(p.x, p.z, P.x, P.z) < r; if (G.postGoal == null) { const k = holds() ? G.map.posts.findIndex((P, i) => T[i].o === 'player' && near_(P, 8)) : -1; if (k < 0) return false; G.postGoal = k; }
   const i = G.postGoal, P = G.map.posts[i], o = P && T[i].o, my = o === 'player'; if (!P || (my ? !holds() : isFriendFac(o))) { G.postGoal = null; return false; }
@@ -108,7 +110,7 @@ function autoHunt(p, dt) {
   if (p.rest) { if (prof().flee === 'none' || p.hp >= p.maxhp * .9 || hunted(p)) p.rest = 0; else { if (p.st === 'run') setSt(p, 'idle'); return; } } // 순간이동으로 피한 뒤에는 숨을 고른다
   if ((prof().flee !== 'none' || G.back) && !G.siege && !G.trial && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
   if (G.back && !G.siege && !G.trial && goBack()) return;
-  if ((p.autoT = (p.autoT || 0) - dt) > 0) { if (p.st === 'run') setSt(p, 'idle'); return; } p.autoT = .12; if (G.siege && G.siegeGoal) { const t = autoTarget(p, 13); if (t) { p.cmd = { t: 'atk', e: t }; return; } const g = G.siegeGoal(); if (g && dist2(p.x, p.z, g.x, g.z) > 1.6) goTo(g.x, g.z); return; }
+  if ((p.autoT = (p.autoT || 0) - dt) > 0) { if (p.st === 'run') setSt(p, 'idle'); return; } p.autoT = .12; if (G.siege && G.siegeGoal) { const h = throne(); if (h && dist2(p.x, p.z, h.x, h.z) > 1.4) { goTo(h.x, h.z); return; } const t = autoTarget(p, 13); if (t) { p.cmd = { t: 'atk', e: t }; return; } const g = G.siegeGoal(); if (g && dist2(p.x, p.z, g.x, g.z) > 1.6) goTo(g.x, g.z); return; }
   if (G.map.type === 'field' && takePost(p)) return;
   const far = G.trial ? 32 : 15, t = autoTarget(p, far); if (t) { p.cmd = { t: 'atk', e: t }; p.target = t; return; } if (G.trial) return;
   // 가까이에 없으면 다음 무리 곁으로 순간이동한다
