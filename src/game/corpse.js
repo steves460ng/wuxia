@@ -1,0 +1,37 @@
+// 하드모드의 죽음과 유해: 쓰러진 인물은 저장에서 사라지고, 죽은 자리에 유품 일부가 남는다
+import { G, on, emit, log } from '../core/g.js';
+import { chance } from '../core/util.js';
+import { REGIONS, mapInfo } from '../data/world.js';
+import { FAC } from '../data/factions.js';
+import { itemScore } from '../data/items.js';
+import { playerSpec } from '../gfx/models.js';
+import { corpses, erase } from './save.js';
+import { addItem, INVMAX } from './player.js';
+import { mkNpc, removeEnt } from './ents.js';
+export const MAXC = 10, MAXITEM = 8, KEEP = ['manual', 'prot', 'bwen', 'baen', 'wen', 'aen', 'cen', 'herb'];
+// 유품: 무기는 반드시, 나머지 착용 장비는 절반, 가방과 창고의 영웅 이상은 셋 중 하나. 강화 수치는 그대로
+function relics(s) {
+  const eq = Object.keys(s.eq).filter(k => s.eq[k] && (k === 'weapon' || chance(.5))).map(k => s.eq[k]), etc = [...s.inv, ...(s.store || [])].filter(i => (i.r >= 3 || i.e >= 7) && chance(.34)).sort((a, b) => b.r - a.r || itemScore(b) - itemScore(a));
+  const bag = {}; for (const k of KEEP) { const n = Math.ceil((s.bag[k] || 0) * .5); if (n) bag[k] = n; }
+  const learned = Math.floor((s.lv + s.reb * 99) / 10); if (learned) bag.manual = (bag.manual || 0) + learned; // 평생 익힌 무공도 비급으로 남는다
+  return { items: [...eq, ...etc].slice(0, MAXITEM), bag, gold: Math.round(s.gold * .3) };
+}
+export function perish(by) {
+  const s = G.s, p = G.p, m = G.map; let map = m.id, x = p.x, z = p.z; if (m.type === 'siege') { map = 'r' + m.reg; x = z = null; } // 공성전에서 죽으면 성문 앞에 묻힌다
+  const c = { id: Date.now().toString(36) + (Math.random() * 1e4 | 0), name: s.name, cls: s.cls, g: s.gender, lv: s.lv, reb: s.reb, map, x, z, by: by?.name || '', ar: s.eq.armor?.r ?? 0, t: Math.round(s.t), kill: s.cnt.kill, ...relics(s) };
+  G.noSave = true; G.over = c; corpses.set([c, ...corpses.get()].slice(0, MAXC)); erase(G.slot); log(`${s.name}의 강호행이 끝났다…`, 'bad'); return c;
+}
+export const place = c => { const i = mapInfo(c.map); return i.type === 'field' ? `${REGIONS[i.reg].n}` : `${REGIONS[i.reg].n} · ${i.n}`; };
+export const kindTxt = c => `${FAC[c.cls].n} · 레벨 ${c.lv}${c.reb ? ` · 환생 ${c.reb}` : ''}`;
+on('map', m => { for (const c of corpses.get()) if (c.map === m.id && !G.ents.some(e => e.corpse === c.id)) put(c); });
+function put(c) {
+  const m = G.map, at = m.castle || m.spawn || m.portals[0], [x, z] = m.near(c.x ?? at.x, c.z ?? at.z + 7, .6), e = mkNpc({ k: 'corpse', n: `${c.name}의 유해`, t: `레벨 ${c.lv}`, x, z, dir: 1, look: {}, say: '', c });
+  e.spec = playerSpec(c.cls, c.g, { tier: c.ar >= 3 ? 2 : 1, enh: 0, rar: 0 }); e.st = 'die'; e.stT = 5; e.corpse = c.id; e.titleC = '#ff9a88'; e.nameC = '#ffd8c8';
+}
+// 거두기: 가방에 자리가 없으면 남은 것은 유해에 그대로 둔다
+export function loot(id) {
+  const all = corpses.get(), c = all.find(c => c.id === id), s = G.s; if (!c) return null; let n = 0; const left = [];
+  for (const it of c.items) if (s.inv.length < INVMAX) { it.u = Date.now() % 1e9 + Math.random() * 1e6 | 0; addItem(it, 1); n++; } else left.push(it);
+  for (const k in c.bag) s.bag[k] = (s.bag[k] || 0) + c.bag[k]; s.gold += c.gold; const r = { n, left: left.length }; c.items = left; c.bag = {}; c.gold = 0;
+  corpses.set(left.length ? all : all.filter(x => x !== c)); if (!left.length) for (const e of G.ents.filter(e => e.corpse === id)) removeEnt(e); emit('bag'); emit('quest'); return r;
+}

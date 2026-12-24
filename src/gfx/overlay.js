@@ -13,7 +13,7 @@ export function drawOverlay(dt) {
   for (const l of G.loot) { if (l.gold || l.t < .3) continue; const [x, y, z] = G.gfx.toScreen(l.x, G.map.h(l.x, l.z) + .8, l.z); if (z > 1 || x < 0 || x > W || y < 0 || y > H) continue; g.font = `700 12px ${F}`; text(l.name, x, y, l.c); }
   for (const e of G.ents) {
     if (!e.m || !e.m.root.visible || e.hidden) continue; const h = G.map.h(e.x, e.z) + (e.lift || 0), [x, y, z] = G.gfx.toScreen(e.x, h + e.m.height + .12, e.z); if (z > 1 || x < -80 || x > W + 80 || y < -20 || y > H + 40) continue;
-    const dead = e.st === 'die'; if (dead) continue; const tg = p.target === e, hurt = e.hp < e.maxhp, boss = e.rank === 2; let yy = y;
+    const dead = e.st === 'die'; if (dead && !e.corpse) continue; const tg = p.target === e, hurt = e.hp < e.maxhp, boss = e.rank === 2; let yy = y;
     const showBar = e.kind !== 'npc' && e.kind !== 'prop' && (hurt || tg || boss || e.kind === 'player' || e.kind === 'gate');
     if (showBar) { const w = boss ? 92 : e.kind === 'gate' ? 80 : 46, r = clamp(e.hp / e.maxhp, 0, 1); g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(x - w / 2 - 1, yy - 6, w + 2, boss ? 8 : 6); g.fillStyle = e.side === 'P' ? '#4ade5a' : e.friendly ? '#5ad0ff' : boss ? '#ff3a2a' : '#e84a38'; g.fillRect(x - w / 2, yy - 5, w * r, boss ? 6 : 4); if (e.shield > 0) { g.fillStyle = '#a0e8ff'; g.fillRect(x - w / 2, yy - 7, w * clamp(e.shield / e.maxhp, 0, 1), 2); } yy -= 10; }
     const near = Math.abs(e.x - p.x) + Math.abs(e.z - p.z) < 17; if (!(near || boss || tg || e.kind === 'npc')) continue;

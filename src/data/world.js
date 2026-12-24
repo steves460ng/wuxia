@@ -55,7 +55,7 @@ export const NPCS = [
  { k:'potion', n:'만복', t:'잡화상', look:{ body:'light', c:['#6a8a4a','#3a3020','#e0c070'], hat:'cap' }, say:'금창약 떨어지면 저승길이라네. 넉넉히 사 가게.' },
  { k:'gear', n:'장팔', t:'무기·방어구 상인', look:{ body:'light', c:['#8a5a3a','#302018','#d0a060'], hat:'band', beard:1 }, say:'싸구려도 목숨값은 하지. 뭘 찾나?' },
  { k:'smith', n:'구야자의 후손', t:'대장장이', look:{ body:'rag', c:['#4a3a34','#2a2020','#ff9040'], hat:'bald', beard:1, weapon:'hammer' }, say:'깡! …터져도 내 탓은 하지 말게. 다 하늘의 뜻이야.' },
- { k:'store', n:'도평', t:'창고지기', look:{ body:'robe', c:['#4a5a7a','#28303c','#c0c8d8'], hat:'gat' }, say:'맡긴 물건은 다른 인물로도 찾을 수 있소.' },
+ { k:'store', n:'도평', t:'창고지기', look:{ body:'robe', c:['#4a5a7a','#28303c','#c0c8d8'], hat:'gat' }, say:'귀한 물건은 맡겨 두시오. 내 눈이 닿는 한 잃어버릴 일은 없소.' },
  { k:'tele', n:'운중자', t:'전송 술사', look:{ body:'robe', c:['#6a4a9a','#2a2040','#d0a0ff'], hat:'gat', beard:2, weapon:'staff' }, say:'천 리 길도 한 걸음이지. 어디로 보내줄까?' },
  { k:'envoy', n:'백리현', t:'문파 연락관', look:{ body:'robe', c:['#e8e4d8','#6a2a2a','#ffd060'], hat:'topknot', weapon:'sword' }, say:'구파일방의 문은 덕을 쌓은 자에게 열립니다.' },
  { k:'gacha', n:'금선랑', t:'천기 뽑기상', look:{ body:'robe', c:['#c04060','#401828','#ffd880'], hat:'hair', female:1, weapon:'fan' }, say:'오늘은 왠지… 신화가 나올 상이신데요?' },
