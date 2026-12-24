@@ -4,8 +4,9 @@ import { FACTIONS, isDemon, RIVAL } from '../data/factions.js';
 import { REGIONS } from '../data/world.js';
 import { makeItem } from '../data/items.js';
 import { initProf } from './prof.js';
+import { MAPV } from '../data/rules.js';
 const KEY = 'wuxia.v1.', ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(KEY + k); v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, v); return true; } catch { return null; } };
-export const SLOTN = 3, MAPV = 5; // MAPV: 맵 크기 판. 다르면 저장된 자리와 우두머리 순번이 맞지 않는다
+export const SLOTN = 3;
 export const peek = i => { try { const s = JSON.parse(ls('slot' + i)); return s && CLASSES[s.cls] ? s : null; } catch { return null; } };
 export const erase = i => { ls('slot' + i, null); ls('own' + i, null); };
 // 같은 인물을 두 창에서 열면 마지막에 시작한 창만 저장한다. 먼저 연 창이 최근 기록을 덮거나 지우지 못한다

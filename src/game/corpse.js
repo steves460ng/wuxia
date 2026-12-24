@@ -7,7 +7,7 @@ import { itemScore } from '../data/items.js';
 import { playerSpec } from '../gfx/models.js';
 import { corpses, erase } from './save.js';
 import { addItem, INVMAX } from './player.js';
-import { mkNpc, removeEnt } from './ents.js'; import { WIDE } from './map.js';
+import { mkNpc, removeEnt } from './ents.js'; import { MAPV, WIDE, WIDTHS } from '../data/rules.js';
 export const MAXC = 10, MAXITEM = 8, KEEP = ['manual', 'prot', 'bwen', 'baen', 'wen', 'aen', 'cen', 'herb'];
 // 유품: 무기는 반드시, 나머지 착용 장비는 절반, 가방과 창고의 영웅 이상은 셋 중 하나. 강화 수치는 그대로
 function relics(s) {
@@ -18,14 +18,14 @@ function relics(s) {
 }
 export function perish(by) {
   const s = G.s, p = G.p, m = G.map; let map = m.id, x = p.x, z = p.z; if (m.type === 'siege') { map = 'r' + m.reg; x = z = null; } // 공성전에서 죽으면 성문 앞에 묻힌다
-  const c = { id: Date.now().toString(36) + (Math.random() * 1e4 | 0), name: s.name, cls: s.cls, g: s.gender, lv: s.lv, reb: s.reb, map, mv: WIDE, x, z, by: by?.name || '', ar: s.eq.armor?.r ?? 0, t: Math.round(s.t), kill: s.cnt.kill, ...relics(s) };
+  const c = { id: Date.now().toString(36) + (Math.random() * 1e4 | 0), name: s.name, cls: s.cls, g: s.gender, lv: s.lv, reb: s.reb, map, mv: MAPV, x, z, by: by?.name || '', ar: s.eq.armor?.r ?? 0, t: Math.round(s.t), kill: s.cnt.kill, ...relics(s) };
   G.noSave = true; G.over = c; erase(G.slot); corpses.set([c, ...corpses.get()].slice(0, MAXC)); log(`${s.name}의 강호행이 끝났다…`, 'bad'); return c;
 }
 export const place = c => { const i = mapInfo(c.map); return i.type === 'field' ? `${REGIONS[i.reg].n}` : `${REGIONS[i.reg].n} · ${i.n}`; };
 export const kindTxt = c => `${FAC[c.cls].n} · 레벨 ${c.lv}${c.reb ? ` · 환생 ${c.reb}` : ''}`;
 on('map', m => { for (const c of corpses.get()) if (c.map === m.id && !G.ents.some(e => e.corpse === c.id)) put(c); });
 function put(c) {
-  const m = G.map, at = m.castle || m.spawn || m.portals[0], old = c.x != null && c.mv !== WIDE, k = m.type === 'field' ? WIDE : 0, /* 넓어지기 전의 유해: 들판은 같은 비율의 자리로, 던전은 입구로 옮긴다 */ X = old && k ? c.x * k : old ? at.x : c.x ?? at.x, Z = old && k ? c.z * k : old ? at.z + 4 : c.z ?? at.z + 7, near = (x, z) => G.ents.some(e => e.kind === 'npc' && Math.hypot(e.x - x, e.z - z) < 2.4); let [x, z] = m.near(X, Z, .6);
+  const m = G.map, at = m.castle || m.spawn || m.portals[0], old = c.x != null && c.mv !== MAPV, k = m.type === 'field' ? WIDE / (WIDTHS[c.mv] || 1) : 0, /* 넓어지기 전의 유해: 들판은 같은 비율의 자리로, 던전은 입구로 옮긴다 */ X = old && k ? c.x * k : old ? at.x : c.x ?? at.x, Z = old && k ? c.z * k : old ? at.z + 4 : c.z ?? at.z + 7, near = (x, z) => G.ents.some(e => e.kind === 'npc' && Math.hypot(e.x - x, e.z - z) < 2.4); let [x, z] = m.near(X, Z, .6);
   for (let i = 0; i < 24 && near(x, z); i++) { const r = 2.6 + (i >> 3) * 2.4, a = i * Math.PI / 4, q = m.near(X + Math.cos(a) * r, Z + Math.sin(a) * r, .6); if (m.reachable(...q)) [x, z] = q; } // 다른 유해나 마을 사람과 겹치지 않게 떨어져 눕는다
   const e = mkNpc({ k: 'corpse', n: `${c.name}의 유해`, t: `레벨 ${c.lv}`, x, z, dir: 1, look: {}, say: '', c });
   e.spec = playerSpec(c.cls, c.g, { tier: c.ar >= 3 ? 2 : 1, enh: 0, rar: 0 }); e.st = 'die'; e.stT = 5; e.corpse = c.id; e.titleC = '#ff9a88'; e.nameC = '#ffd8c8';

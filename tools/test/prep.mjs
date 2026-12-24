@@ -1,3 +1,5 @@
+// 결과 한 줄. 기준을 벗어나면 '!!'를 붙이고, all.mjs가 이것을 보고 '확인'으로 표시한다
+export const verdict=(n,ok,x)=>console.log((ok?'ok ':'!! ')+n,typeof x==='string'?x:JSON.stringify(x));
 export const prep=async(p,cls,lv0,real)=>{ await p.waitForFunction("window.__ok",null,{timeout:60000});
  await p.evaluate(async ([cls,lv0,real])=>{ document.querySelector('[data-new]').click(); document.querySelector(`[data-c=${cls}]`).click(); document.querySelector('[data-rnd]').click();if(!globalThis.HARD)document.querySelector('[data-h=""]')?.click();document.querySelector('[data-make]').click(); G.paused=true; if(!real)G.gfx.update=()=>{}; const at=G.gfx.attach; window.M={...await import('/src/game/game.js'),...await import('/src/game/player.js'),...await import('/src/game/ops.js'),...await import('/src/game/quest.js'),...await import('/src/data/world.js'),...await import('/src/data/items.js'),...await import('/src/game/stats.js'),...await import('/src/game/combat.js'),...await import('/src/ui/windows.js')};
   if(!real)G.gfx.attach=(e)=>{e.m={root:{visible:true,position:{}},height:1.8,mat:{u:{}},dispose(){}}}; 0;

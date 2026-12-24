@@ -13,6 +13,7 @@ import { go } from './game.js';
 import { sfx, setMood } from '../core/audio.js';
 import { areaFx, burst, decal, pillar, ring } from '../gfx/fx.js';
 import { say } from '../gfx/overlay.js';
+import { TRIAL } from '../data/rules.js';
 
 export const TRAITS = {
   iron: { h: '鐵', n: '철벽', d: '받는 피해가 35% 줄어든다', c: '#c0c8d8' },
@@ -26,7 +27,6 @@ export const TRAITS = {
   aegis: { h: '罡', n: '호신강기', d: '주기적으로 보호막을 두른다', c: '#ffe08a' },
 };
 const TK = Object.keys(TRAITS), BOSS = Object.keys(SPECIES).filter(k => SPECIES[k].rank === 2);
-export const LIMIT = 420;
 export function floorInfo(f) {
   const lord = f % 10 === 0, i = (f * 7) % BOSS.length, sp = lord ? BOSS[i - i % 3 + 2] : BOSS[i], n = f < 3 ? 0 : f <= 25 ? 1 : f <= 60 ? 2 : 3, tr = [];
   for (let k = 0; tr.length < n; k++) { const t = TK[(f * 5 + k * 4 + (f / 9 | 0)) % TK.length]; if (!tr.includes(t)) tr.push(t); }
@@ -38,7 +38,7 @@ const tw = () => G.s.tw;
 export function startTrial() {
   const s = G.s, old = G.trial, f = tw().f + 1, I = floorInfo(f); if (G.siege) return;
   if (!old) save(); const back = old?.back || [G.map.id, [G.p.x, G.p.z]], orig = old ? old.auto : G.auto, on_ = old ? old.fa : true;
-  G.trial = { f, I, t: LIMIT, back, auto: orig, fa: on_, pools: [], tick: 0, next: 5, step: 0 }; if (G.p.dead) { G.p.dead = false; G.p.hp = 1; }
+  G.trial = { f, I, t: TRIAL.t, back, auto: orig, fa: on_, pools: [], tick: 0, next: 5, step: 0 }; if (G.p.dead) { G.p.dead = false; G.p.hp = 1; }
   go('a' + f); const p = G.p, S = G.trial; p.cds = {}; p.hp = p.maxhp; p.mp = p.maxmp; p.target = null; if (G.auto !== on_) { G.auto = on_; emit('auto'); }
   const e = S.boss = mkMob(I.sp, I.lv, G.map.cx, G.map.cz - 5.5, { side: 'E', noRespawn: 1, still: 1, trial: 1, mul: I.mul, scale: I.lord ? 1.25 : 1 });
   e.hp = e.maxhp *= Math.pow(SPECIES[I.sp].hp, -.65); // 종족별 생명력 차이를 줄여 층 난이도를 고르게
@@ -55,7 +55,7 @@ export function updTrial(dt) {
   if (S.done) { if (S.wait != null && (S.wait -= dt) <= 0) { S.wait = null; if (S.win && tw().go) startTrial(); else emit('trialEnd', S); } return; }
   if (!p.dead) S.fa = G.auto; S.t -= dt; if ((S.hud = (S.hud || 0) - dt) <= 0) { S.hud = .25; emit('trialTick', S); }
   if (p.dead) return end(false); if (S.t <= 0) return end(false, 1); if (!alive(e)) return;
-  if (!e.tgt && S.t < LIMIT - 1.5) e.tgt = p;
+  if (!e.tgt && S.t < TRIAL.t - 1.5) e.tgt = p;
   const has = k => I.tr.includes(k);
   if (has('clone') && e.hp < e.maxhp * [.7, .35, -1][S.step]) { S.step++; say(e, '어느 쪽이 진짜일까?'); for (let i = 0; i < 2; i++) { const [x, z] = G.map.near(e.x, e.z, 2.5), c = mkMob(I.sp, I.lv, x, z, { side: 'E', noRespawn: 1, still: 1, trial: 2, scale: .82 }); c.name = '분신'; c.hp = c.maxhp = e.maxhp * .06; c.atk = c.base.atk = e.base.atk * .35; c.add = 1; c.skT = 99; c.tgt = p; burst(x, 1, z, 24, 'dark', { sp: 4 }); } }
   if ((S.next -= dt) <= 0) {

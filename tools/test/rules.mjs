@@ -1,0 +1,12 @@
+// 규칙 숫자(src/data/rules.js)가 게임과 화면 문구에 그대로 쓰이는지
+import { prep, verdict } from './prep.mjs';
+export default async p => { await prep(p, 'paeng', 30, 1); const L = await p.evaluate(async () => {
+  const U = await import('/src/data/rules.js'), V = await import('/src/game/save.js'), T = await import('/src/game/tower.js'), o = [], ok = (n, c, x) => o.push([n, !!c, x ?? '']), near = (a, b) => Math.abs(a - b) < 1e-6, txt = (id, st) => { M.close(); M.open(id, st); const t = document.querySelector('#win').textContent; M.close(); return t; }, has = (n, t, ...w) => ok(n, w.every(x => t.includes(x)) && !/\$\{|undefined|NaN/.test(t), w);
+  G.auto = false; ok('맵 배수', U.WIDTHS[U.MAPV] === U.WIDE); G.s.gran = 1e12; M.go('r0');
+  has('공성 창', txt('siege', { r: 0 }), U.mins(U.SIEGE.atk), `${U.SIEGE.hold}초를 버티면`, `${U.SIEGE.aid}초마다`, `${U.mins(U.SIEGE.more)}마다 증원`); has('침공 창', txt('cdef', { reg: 0, f: 'hyeol' }), `${U.SIEGE.ask}초 안에`); has('거점 창', txt('realm', { tab: 'post' }), `경험치 +${U.pc(U.LAND.post.xp)}, 금화 +${U.pc(U.LAND.post.gold)}`); has('비무 창', txt('tower', {}), `제한 ${U.mins(U.TRIAL.t)}`, U.pc(U.TRIAL.up)); has('창고', txt('store', {}), `/ ${U.STOREMAX}`); has('자리 비움', txt('off', { m: 90, xp: 1, gold: 1 }), `최대 ${U.AWAY.max / 60}시간`);
+  // 화면에 적힌 값과 실제로 적용되는 값
+  for (const m of ['atk', 'def']) { G.s.castle[0].o = m === 'atk' ? 'sorim' : 'player'; M.startSiege(0, m, m === 'atk' ? 'sorim' : 'hyeol', 0); ok('제한 시간 ' + m, G.siege?.t === U.SIEGE[m], G.siege?.t); M.endSiege(false, 1); M.leaveSiege(); M.close(); }
+  T.startTrial(1); ok('비무 제한 시간', G.trial?.t === U.TRIAL.t, G.trial?.t); T.leaveTrial(); M.close(); M.go('r0');
+  const s = G.s; s.castle.forEach(c => c.o = 'sorim'); s.posts.flat().forEach(q => q.o = 'sorim'); M.calc(); const a = { ...G.d }; s.castle[0].o = 'player'; M.calc(); const b = { ...G.d }; s.castle[0].o = 'sorim'; s.posts[0][0].o = 'player'; M.calc(); const c = { ...G.d }; ok('성 하나', near(b.xp - a.xp, U.LAND.castle.xp) && near(b.gold - a.gold, U.LAND.castle.gold), [b.xp - a.xp, b.gold - a.gold]); ok('거점 하나', near(c.xp - a.xp, U.LAND.post.xp) && near(c.gold - a.gold, U.LAND.post.gold), [c.xp - a.xp, c.gold - a.gold]);
+  s.posts[0][0].o = 'sorim'; s.xp = Math.round(M.xpNeed(s.lv) * .5); const x = s.xp; M.die(G.ents.find(e => e.kind === 'mob')); ok('죽음의 대가(영생모드)', Math.abs(x - s.xp - M.xpNeed(s.lv) * U.DEATHXP) <= 1, x - s.xp);
+  return o; }); for (const l of L) verdict(...l); };

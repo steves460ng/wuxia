@@ -3,6 +3,7 @@ import { CLASSES, SK, skillPow, STATS } from '../data/skills.js';
 import { itemStats, isStat, CARD, RAR, dura } from '../data/items.js';
 import { clamp } from '../core/util.js';
 import { HEALK } from './tempo.js';
+import { LAND, TRIAL } from '../data/rules.js';
 on('sect', () => calc());
 export const statOf = k => G.d?.st[k] ?? 10;
 export function calc() {
@@ -12,8 +13,8 @@ export function calc() {
   for (const id in s.sk) { const k = SK[id]; if (k?.t === 'passive') add(k.mods, s.sk[id].lv * (1 + st[k.st] * .002)); }
   if (s.form) add(CARD[s.form].mods); if (s.pet) add(CARD[s.pet].mods);
   let col = 0; for (const id in s.cards) col += [1, 2, 4, 9, 20, 45][CARD[id].r]; m.atk = (m.atk || 0) + col * .0012; m.hp = (m.hp || 0) + col * .0012;
-  const castles = s.castle.filter(c => c.o === 'player').length, posts = s.posts.flat().filter(p => p.o === 'player').length; add({ xp: posts * .01 + castles * .03, gold: posts * .02 + castles * .05, atk: castles * .01 });
-  const up = (1 + s.reb * .2) * (1 + s.tw.f * .005); add({ xp: s.reb * .5, drop: s.reb * .1 });
+  const castles = s.castle.filter(c => c.o === 'player').length, posts = s.posts.flat().filter(p => p.o === 'player').length; add({ xp: posts * LAND.post.xp + castles * LAND.castle.xp, gold: posts * LAND.post.gold + castles * LAND.castle.gold, atk: castles * LAND.castle.atk });
+  const up = (1 + s.reb * .2) * (1 + s.tw.f * TRIAL.up); add({ xp: s.reb * .5, drop: s.reb * .1 });
   if (G.p) for (const id in G.p.buffs) add(G.p.buffs[id].mods);
   const g = k => m[k] || 0, main = st[C.main];
   const d = G.d = { st, m, main, col,

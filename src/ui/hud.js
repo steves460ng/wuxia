@@ -1,4 +1,4 @@
-import { SEA } from '../game/map.js';
+import { SEA, POOL } from '../data/rules.js';
 import { canFull, isFull, setFull } from './full.js';
 import { G, on, emit, toast } from '../core/g.js';
 import { fmt, esc, clamp, mmss, dist2, R, pick, josa } from '../core/util.js';
@@ -88,7 +88,7 @@ on('siegeTick', S => { const e = $('#sg'); e.hidden = false; const h = `${S.mode
 const rgb = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 export function mapCanvas(m) { // 정적 지도 이미지(한 칸이 한 점)
   const c = document.createElement('canvas'), W = c.width = m.W, H = c.height = m.H, g = c.getContext('2d'), im = g.createImageData(W, H), D = im.data, B = m.type === 'dungeon' ? null : BIOME[m.biome], sea = rgb('#3f7488'), pv = rgb('#b0a48c'), rk = rgb('#4a463e'), dt = B && rgb(B.d), gr = B && rgb(B.g[0]), fl = rgb('#8a7c66'), wl = rgb('#5c5144'), lq = !B && THEME[m.theme].liquid && rgb(THEME[m.theme].liquid);
-  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const v = z * (W + 1) + x, h = m.hh[v], i = z * W + x; let q, k = 1; if (!B) { if (!m.floorAt(x, z)) continue; q = h < -.3 && lq ? lq : m.walk[i] ? fl : wl; } else { const e = Math.min(x, z, W - x, H - z); q = h < SEA ? sea : m.pave[v] > .5 ? pv : m.dirt[v] > .5 ? dt : m.rock[v] > .5 || !m.walk[i] && e < 7 ? rk : gr; if (!m.walk[i] && h > -.3 && m.rock[v] < .5) k = .667; } const o = i * 4; D[o] = q[0] * k; D[o + 1] = q[1] * k; D[o + 2] = q[2] * k; D[o + 3] = 255; }
+  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const v = z * (W + 1) + x, h = m.hh[v], i = z * W + x; let q, k = 1; if (!B) { if (!m.floorAt(x, z)) continue; q = h < POOL && lq ? lq : m.walk[i] ? fl : wl; } else { const e = Math.min(x, z, W - x, H - z); q = h < SEA ? sea : m.pave[v] > .5 ? pv : m.dirt[v] > .5 ? dt : m.rock[v] > .5 || !m.walk[i] && e < 7 ? rk : gr; if (!m.walk[i] && h > SEA && m.rock[v] < .5) k = .667; } const o = i * 4; D[o] = q[0] * k; D[o + 1] = q[1] * k; D[o + 2] = q[2] * k; D[o + 3] = 255; }
   g.putImageData(im, 0, 0); return c;
 }
 function baseMap(m) { mm = m.canvas = mapCanvas(m); }

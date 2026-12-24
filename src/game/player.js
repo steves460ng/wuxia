@@ -16,6 +16,7 @@ import { save, mine } from './save.js'; import { sell } from './ops.js'; import 
 import { perish } from './corpse.js';
 import { SLOW, POTCD, REWARD, HERB } from './tempo.js';
 import { prof, pickProf, condOk, onMe } from './prof.js';
+import { DEATHXP } from '../data/rules.js';
 const CEL = { paeng: 'gold', dang: 'poison', jegal: 'fire', namgung: 'sword', moyong: 'nature' }, CSH = { dang: 'dagger', jegal: 'orb', moyong: 'orb' };
 export const ranged = () => ['dang', 'jegal', 'moyong'].includes(G.s.cls) && !G.p.buffs.form;
 export const atkRange = () => ranged() ? G.d.range : 2;
@@ -179,5 +180,5 @@ function take(l) { const s = G.s, p = G.p; if (l.gold) { s.gold += l.gold; G.gdA
 on('summon', (k, i) => { for (let j = 0; j < k.n_; j++) { const e = mkAlly(k.pet, { life: k.dur, tag: k.id, big: k.big, pow: .3 * i.pow * .7, hpk: .6, title: '소환수' }); pillar(e.x, e.z, .9, '#9ae0ff', .8, 4); } });
 on('look', () => playerLook());
 export function onKill(e) { const s = G.s, p = G.p, dl = p.lv - e.lv; let x = mobXp(e.lv) * [1, 5.5, 45][e.rank] * REWARD[e.rank]; if (dl > 8) x *= Math.max(.08, 1 - (dl - 8) * .1); if (dl < -10) x *= .6; gainXp(x); G.xpA = (G.xpA || 0) + x; s.cnt.kill++; if (e.rank === 1) s.cnt.elite++; if (e.rank === 2) s.cnt.boss++; const c = s.kills[e.sp] = (s.kills[e.sp] || 0) + 1, T = [1, 10, 40].indexOf(c); if (T >= 0) { const g = [1, 3, 10][e.rank] * (T + 1); s.gem += g; log(`도감 갱신: ${e.name} ${c}회 처치 — 원보 ${g}`, 'rare'); } dropLoot(e); killRep(e); emit('kill', e); }
-export function die(by) { const p = G.p, s = G.s; if (p.dead || !mine()) return; p.hp = 0; p.dead = true; p.cmd = null; setSt(p, 'die', 1); p.st = 'die'; p.stT = 0; s.cnt.die++; G.auto = false; emit('auto'); if (s.hard && !G.trial) perish(by); else if (!G.siege && !G.trial) { const l = Math.min(s.xp, Math.round(xpNeed(s.lv) * .04)); s.xp -= l; s.lost += l; log(`${by?.name ? josa(by.name, '에게/에게') + ' ' : ''}쓰러졌다… 경험치 ${fmt(l)} 손실`, 'bad'); } sfx('die'); emit('dead', by); }
+export function die(by) { const p = G.p, s = G.s; if (p.dead || !mine()) return; p.hp = 0; p.dead = true; p.cmd = null; setSt(p, 'die', 1); p.st = 'die'; p.stT = 0; s.cnt.die++; G.auto = false; emit('auto'); if (s.hard && !G.trial) perish(by); else if (!G.siege && !G.trial) { const l = Math.min(s.xp, Math.round(xpNeed(s.lv) * DEATHXP)); s.xp -= l; s.lost += l; log(`${by?.name ? josa(by.name, '에게/에게') + ' ' : ''}쓰러졌다… 경험치 ${fmt(l)} 손실`, 'bad'); } sfx('die'); emit('dead', by); }
 export function revive(x, z) { const p = G.p; p.dead = false; p.st = 'idle'; p.stT = 0; p.dots = null; p.cc = null; p.hp = p.maxhp * .7; p.mp = p.maxmp * .7; p.x = x; p.z = z; p.path = null; p.target = null; for (const e of G.ents) if (e.tgt === p) e.tgt = null; pillar(x, z, 1, '#ffe08a', 1.2, 6); emit('revive'); }

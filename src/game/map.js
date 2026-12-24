@@ -2,8 +2,8 @@ import { rng, fbm, vnoise, hashStr, clamp, smooth, lerp, TAU, dist2 } from '../c
 import { mapInfo, BIOME, THEME, DUNGEONS, DENS, NPCS } from '../data/world.js';
 import { PINFO } from '../gfx/props.js';
 import { FAC } from '../data/factions.js';
-export const WIDE = 5; // 맵의 가로·세로 배수. 적·나무·방의 수는 넓이(WIDE²)에 맞춰 늘어 빽빽함이 그대로다
-export const SEA = -.38, WADE = -.56; // 들판의 수면 높이, 걸어 들어갈 수 있는 바닥 높이
+import { WIDE, WADE, SHORE } from '../data/rules.js';
+// 적·나무·방의 수는 넓이(WIDE²)에 맞춰 늘어 빽빽함이 그대로다
 class GMap {
   constructor(id, W, H) { Object.assign(this, mapInfo(id), { W, H }); this.walk = new Uint8Array(W * H).fill(1); const n = (W + 1) * (H + 1); this.hh = new Float32Array(n); this.dirt = new Float32Array(n); this.rock = new Float32Array(n); this.pave = new Float32Array(n); this.props = []; this.lights = []; this.packs = []; this.npcs = []; this.portals = []; this.posts = []; this.keep = new Uint8Array(W * H); this.solid = new Uint8Array(W * H); /* 물건이 막은 칸(물과 구분) */ this.seed = hashStr(id); this.r = rng(this.seed); }
   vi(x, z) { return clamp(z, 0, this.H) * (this.W + 1) + clamp(x, 0, this.W); }
@@ -67,7 +67,7 @@ function field(id) {
     m.hh[k] = h; m.dirt[k] = Math.max(1 - smooth(.6, 2.6, rd + (fbm(x / 3, z / 3, 8, 2) - .5) * 2), smooth(.62, .8, fbm(x / 9, z / 9, sd + 11, 3)) * .7, h < -.1 && h > -.6 ? .75 : 0); m.rock[k] = Math.max(e < eb ? smooth(eb, eb - 3, e) : 0, smooth(.66, .8, fbm(x / 13 + 7, z / 13, sd + 21, 3)) * .85);
     const td = dist2(x, z, tx, tz); m.pave[k] = Math.max(1 - smooth(13.5, 16.5, td + n * 3), Math.abs(x - kx) < 11 && Math.abs(z - kz + 2) < 8 ? 1 : 0); for (const p of L.posts) m.dirt[k] = Math.max(m.dirt[k], 1 - smooth(4, 8, dist2(x, z, p[0], p[1]) + n * 4));
   }
-  for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const e = Math.min(x, z, S - 1 - x, S - 1 - z); if (e < 6 || m.h(x + .5, z + .5) < -.3) { m.walk[z * S + x] = 0; m.wet[z * S + x] = e < 6 ? 2 : 1; } if (road[z * (S + 1) + x] < 2.3) m.keep[z * S + x] = 1; }
+  for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const e = Math.min(x, z, S - 1 - x, S - 1 - z); if (e < 6 || m.h(x + .5, z + .5) < SHORE) { m.walk[z * S + x] = 0; m.wet[z * S + x] = e < 6 ? 2 : 1; } if (road[z * (S + 1) + x] < 2.3) m.keep[z * S + x] = 1; }
   const kept = (x, z) => m.keep[Math.floor(z) * S + Math.floor(x)] === 1;
   // 마을
   building(m, 'hall1', tx, tz - 11.5, 6.6, 4.6); building(m, 'hall0', tx - 9.5, tz - 9, 5, 4); building(m, 'hall3', tx + 9.5, tz - 9.5, 5.6, 4); building(m, 'hall2', tx - 13, tz, 4, 3.6, 1); building(m, 'hall2', tx - 12.5, tz + 8, 4, 3.6, 1); building(m, 'hall0', tx + 13.5, tz - 1.5, 5, 4); m.add('pagoda', tx - 16.5, tz - 14, { r: 0, v: 0 }); m.rect(tx - 19, tz - 16.5, tx - 14, tz - 11.5);

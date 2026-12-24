@@ -4,12 +4,13 @@ import { fmt, mmss } from '../core/util.js';
 import { SPECIES, FAC } from '../data/factions.js';
 import { MAXLV } from '../data/world.js';
 import { rwText } from '../game/quest.js';
-import { TRAITS, LIMIT, floorInfo, startTrial, leaveTrial, canRebirth, rebirth } from '../game/tower.js';
+import { TRAITS, floorInfo, startTrial, leaveTrial, canRebirth, rebirth } from '../game/tower.js';
 import { WIN, ACT, open, push, close, btn } from './windows.js';
+import { TRIAL, pc, mins } from '../data/rules.js';
 const badge = k => { const t = TRAITS[k]; return `<div class="li"><div class="sk el" style="--e1:${t.c};--e2:${t.c}"><span class="hj">${t.h}</span></div><div class="m"><b>${t.n}</b><div>${t.d}</div></div></div>`; };
 WIN.tower = () => {
   const s = G.s, f = s.tw.f, S = G.trial, I = S && !S.done ? S.I : floorInfo(f + 1), sp = SPECIES[I.sp], gap = I.lv - s.lv;
-  return { h: '武', t: '천하비무대', cu: 1, b: `<div class="card twc"><div data-th="${I.sp}" class="tth"></div><div><div><b class="gd" style="font-size:28px">${I.f}층</b> <small class="dim">최고 기록 ${f}층</small></div><b style="font-size:18px;color:${FAC[sp.fac].c[2]}">${I.lord ? '❖ ' : ''}${sp.n}</b><p style="margin:2px 0"><span class="${gap > 5 ? 'bad' : gap > 0 ? 'gd' : 'good'}">레벨 ${I.lv}</span> · ${FAC[sp.fac].n} · 제한 ${LIMIT / 60}분</p><p class="gm" style="margin:4px 0 0">${rwText(I.rw)}</p></div></div>${I.tr.length ? `<div class="stack">${I.tr.map(badge).join('')}</div>` : ''}<label class="toggle"><span>이기면 바로 다음 층으로</span><input type="checkbox" data-ch="go" ${s.tw.go ? 'checked' : ''}></label><p class="dim">층마다 공격력과 생명력이 영구히 0.5% 오릅니다. 지금 <b class="gd">+${(f * .5).toFixed(1)}%</b>. 져도 경험치를 잃지 않습니다.</p>`, f: S ? btn('비무 포기', 'out', '', 'red') : btn(`${I.f}층 도전`, 'go', '', 'pri') };
+  return { h: '武', t: '천하비무대', cu: 1, b: `<div class="card twc"><div data-th="${I.sp}" class="tth"></div><div><div><b class="gd" style="font-size:28px">${I.f}층</b> <small class="dim">최고 기록 ${f}층</small></div><b style="font-size:18px;color:${FAC[sp.fac].c[2]}">${I.lord ? '❖ ' : ''}${sp.n}</b><p style="margin:2px 0"><span class="${gap > 5 ? 'bad' : gap > 0 ? 'gd' : 'good'}">레벨 ${I.lv}</span> · ${FAC[sp.fac].n} · 제한 ${mins(TRIAL.t)}</p><p class="gm" style="margin:4px 0 0">${rwText(I.rw)}</p></div></div>${I.tr.length ? `<div class="stack">${I.tr.map(badge).join('')}</div>` : ''}<label class="toggle"><span>이기면 바로 다음 층으로</span><input type="checkbox" data-ch="go" ${s.tw.go ? 'checked' : ''}></label><p class="dim">층마다 공격력과 생명력이 영구히 ${pc(TRIAL.up)} 오릅니다. 지금 <b class="gd">+${(f * TRIAL.up * 100).toFixed(1)}%</b>. 져도 경험치를 잃지 않습니다.</p>`, f: S ? btn('비무 포기', 'out', '', 'red') : btn(`${I.f}층 도전`, 'go', '', 'pri') };
 };
 Object.assign(ACT, {
   'tower.go': v => { if (typeof v === 'boolean') { G.s.tw.go = v; return false; } if (G.siege) { toast('공성전 중에는 할 수 없습니다', 'bad'); return; } if (G.p.dead) return; close(); emit('fade'); startTrial(); return false; },

@@ -1,0 +1,24 @@
+// 규칙 숫자: 게임 코드, 화면 문구, 플레이 설명서(tools/build-manual.mjs)가 함께 읽는다.
+// 여기를 고치면 게임과 게임 속 문구는 저절로 맞는다. 설명서는 다시 만든다. 다른 파일을 불러오지 않는다
+// ── 맵 ──
+// 맵 판과 그 판의 가로·세로 배수. 맵의 크기나 배치를 바꾸면 새 판을 더하고 MAPV를 올린다. 예전 판의 저장된 자리와 유해는 배수를 보고 옮긴다
+export const WIDTHS = { 1: 1, 5: 5 }, MAPV = 5, WIDE = WIDTHS[MAPV];
+export const SEA = -.38;   // 들판의 수면. 그림, 지도, 길 막힘이 함께 쓴다
+export const WADE = -.56;  // 걸어 들어갈 수 있는 바닥 높이
+export const SHORE = -.3;  // 이보다 낮으면 물가로 보고 물건을 놓지 않는다. 바꾸면 맵 배치가 달라진다
+export const POOL = -.32;  // 던전 웅덩이의 수면
+// ── 시간(초) ──
+export const SIEGE = { atk: 1500, def: 1200, aid: 75, wave: 90, more: 60, hold: 6, lose: 14, ask: 40 }; // 성을 칠 때·지킬 때 제한, 원군, 적의 공세, 성안 증원, 옥좌를 차지할 때·빼앗길 때, 침공에 답할 시간
+export const POST = { hold: 4, back: 75 };        // 거점 점령, 수비병이 다시 나오기까지
+export const RESPAWN = { lord: 1200, boss: 480 }; // 던전 주인, 지역 우두머리
+export const TRIAL = { t: 420, up: .005 };        // 비무대 제한 시간, 한 층마다 오르는 공격력·생명력
+export const ALLY = { merc: 600, friend: 300 };   // 용병, 동행
+export const AWAY = { min: 5, max: 480 };         // 자리 비움 보상(분)
+export const AUTOSAVE = 20;
+// ── 그 밖 ──
+export const VAULT = 600;       // 성 금고에 쌓이는 최대 세금(분치)
+export const DEATHXP = .04;     // 영생모드에서 죽을 때 잃는 현재 레벨 경험치
+export const STOREMAX = 100;    // 창고 칸
+export const LAND = { post: { xp: .01, gold: .02 }, castle: { xp: .03, gold: .05, atk: .01 } }; // 거점과 성 하나마다
+// ── 문구 ──
+export const pc = v => +(v * 100).toFixed(2) + '%', mins = s => s / 60 + '분';
