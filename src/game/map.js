@@ -37,7 +37,7 @@ const LAY = [ // 마을, 성, 거점3, 동굴2
   { town: [30, 92], castle: [98, 30], posts: [[30, 44], [70, 74], [108, 88]], caves: [[62, 22], [92, 112]] },
   { town: [96, 92], castle: [36, 30], posts: [[88, 40], [40, 74], [60, 110]], caves: [[18, 104], [114, 60]] },
   { town: [66, 72], castle: [66, 22], posts: [[22, 40], [110, 44], [30, 108]], caves: [[106, 108], [66, 116]] }];
-export function genMap(id) { const t = mapInfo(id).type; return t === 'field' ? field(id) : t === 'siege' ? siege(id) : dungeon(id); }
+export function genMap(id) { const t = mapInfo(id).type; return t === 'field' ? field(id) : t === 'siege' ? siege(id) : t === 'arena' ? arena(id) : dungeon(id); }
 function building(m, k, x, z, w, d, rot = 0) { m.add(k, x, z, { r: rot ? Math.PI / 2 : 0, v: 0 }); const [a, b] = rot ? [d, w] : [w, d]; m.rect(x - a / 2 - .6, z - b / 2 - .6, x + a / 2 + .6, z + b / 2 + .6); }
 function field(id) {
   const S = 134, m = new GMap(id, S, S), R = m.r, B = BIOME[m.biome = mapInfo(id).r.biome], L = LAY[m.reg % 4], sd = m.seed % 9999;
@@ -89,6 +89,15 @@ function siege(id) {
   for (const [x, z] of [[-10, 74], [9, 76], [-6, 82], [12, 86], [-14, 88], [0, 78]]) m.add('barricade', C + x, z, { r: R.range(-.3, .3), br: .8 }); for (const x of [-12, -8, 8, 12]) m.add('tent', C + x, 104, { br: 1.2 });
   for (let z = 4; z < H; z += 5) for (const x of [2, W - 2]) m.add('crag', x, z + R() * 2, { c: B.k, br: 0, s: R.range(.7, 1.2), y: m.h(x, z) - .5 }); for (let i = 0; i < 60; i++) { const x = R.range(6, W - 6), z = R.range(70, H - 5); if (Math.abs(x - C) > 9 && m.ok(x, z)) m.add(R() < .25 ? R.pick(B.trees) : 'grass', x, z, { lc: B.leaf[0], br: .3 }); }
   m.flood(C, 101); m.reach = null; return m;
+}
+function arena(id) { // 천하비무대: 둥근 돌바닥 결투장
+  const S = 48, m = new GMap(id, S, S), R = m.r, B = BIOME[m.biome = mapInfo(id).r.biome], C = S / 2, sd = m.seed % 999; m.cx = C; m.cz = C; m.start = { x: C, z: C + 6 };
+  for (let z = 0; z <= S; z++) for (let x = 0; x <= S; x++) { const k = z * (S + 1) + x, d = dist2(x, z, C, C), n = fbm(x / 8, z / 8, sd, 3); m.hh[k] = d < 14 ? 0 : smooth(14, 24, d) * (1 + n * 3.5); m.pave[k] = d < 12.6 ? 1 : 0; m.dirt[k] = d < 17 ? 1 - smooth(13, 17, d) : 0; m.rock[k] = d > 20 ? smooth(20, 23, d) : 0; }
+  for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) if (dist2(x + .5, z + .5, C, C) > 12.2) m.set(x, z, 0);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + TAU / 24, x = C + Math.cos(a) * 13, z = C + Math.sin(a) * 13; m.add(i % 2 ? 'brazier' : 'pole', x, z, { r: 0, br: 0 }); if (i % 2) m.lights.push({ x, z, y: 1.4, c: '#ff8a30', i: 9, fire: 1 }); }
+  for (const s of [1, -1]) m.add('lion', C + s * 2.6, C - 14, { r: 0, br: 0 }); m.add('pagoda', C - 13, C - 14, { r: 0, v: 0, y: 0 }); m.add('hall1', C, C - 19, { r: 0, y: 0 }); m.add('hall0', C + 13, C - 14, { r: 0, y: 0 });
+  for (let i = 0; i < 70; i++) { const a = R() * TAU, d = R.range(15.5, 23), x = C + Math.cos(a) * d, z = C + Math.sin(a) * d; if (z < C - 8 && Math.abs(x - C) < 18 || z > C + 9) continue; m.add(R() < .35 ? R.pick(B.trees) : 'grass', x, z, { lc: B.leaf[0], br: 0 }); }
+  m.flood(C, C); m.reach = null; return m;
 }
 function dungeon(id) {
   const I = mapInfo(id), S = 78, m = new GMap(id, S, S), R = m.r, th = m.theme = I.D.theme, T = THEME[th]; m.walk.fill(0); const fl = new Uint8Array(S * S); m.fl = fl; m.floorAt = (x, z) => x >= 0 && z >= 0 && x < S && z < S && fl[z * S + x] > 0; m.floorNear = (x, z) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (m.floorAt(x + i, z + j)) return true; return false; };

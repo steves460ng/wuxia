@@ -1,7 +1,7 @@
 import { G, on, emit, log } from './core/g.js'; import { dist2 } from './core/util.js';
 import { gfx } from './gfx/scene.js'; import { initOverlay } from './gfx/overlay.js'; import { initAudio, setVol, setMood } from './core/audio.js';
 import { loop, go, interact } from './game/game.js'; import { calc } from './game/stats.js'; import { save } from './game/save.js'; import { goTo } from './game/player.js'; import { foe, alive } from './game/combat.js'; import { isFriend } from './game/faction.js';
-import { buildHud, tick, chatter, touch, press, pressItem, toggleAuto } from './ui/hud.js'; import { open, close, back, isOpen, top, winTick } from './ui/windows.js'; import './ui/w-self.js'; import { offline } from './ui/w-world.js'; import { title, titleTick } from './ui/title.js';
+import { buildHud, tick, chatter, touch, press, pressItem, toggleAuto } from './ui/hud.js'; import { open, close, back, isOpen, top, winTick } from './ui/windows.js'; import './ui/w-self.js'; import './ui/w-tower.js'; import { offline } from './ui/w-world.js'; import { title, titleTick } from './ui/title.js';
 const $ = s => document.querySelector(s), cv = $('#gl'); G.input = { x: 0, y: 0 }; let playing = false;
 const devQ = () => { const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4; return touch ? (m >= 6 && c >= 8 ? 1 : c >= 6 ? 1 : 0) : 2; };
 async function boot() {
@@ -16,7 +16,7 @@ on('frame', dt => { titleTick(dt); if (!playing) return; tick(dt); chatter(dt); 
 // ── 화면 조작 ──
 const pts = new Map(); let pd = 0, moved = 0, holdT = 0, hp = null;
 const tapAt = (x, y) => { const p = G.p; if (!p || p.dead) return; const e = gfx.pickEnt(x, y, e => e !== p && (e.kind === 'npc' || alive(e)) && !(e.side === 'P' && e.kind !== 'npc')); if (e) { if (foe(p, e)) { p.target = e; p.cmd = { t: 'atk', e }; return; } if (e.kind === 'npc' || (isFriend(e) && e.kind === 'mob' && e.side !== 'P')) { stopAuto(); interact(e); p.target = e.kind === 'npc' ? null : e; return; } } const g = gfx.pickGround(x, y); stopAuto(); moveTo(g.x, g.z); gfx.flagTap?.(g.x, g.z); };
-const stopAuto = () => { if (G.auto && !G.siege) toggleAuto(); }; function moveTo(x, z) { const m = G.map, q = m.portals.find(q => dist2(q.x, q.z, x, z) < 1.8); if (q) { x = q.x; z = q.z; } goTo(x, z); if (q && G.p.cmd) { G.p.cmd.portal = q; } }
+const stopAuto = () => { if (G.auto && !G.siege && !G.trial) toggleAuto(); }; function moveTo(x, z) { const m = G.map, q = m.portals.find(q => dist2(q.x, q.z, x, z) < 1.8); if (q) { x = q.x; z = q.z; } goTo(x, z); if (q && G.p.cmd) { G.p.cmd.portal = q; } }
 cv.addEventListener('pointerdown', e => { if (!playing) return; $('#menu')?.classList.remove('on'); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { moved = 0; tapAt(e.clientX, e.clientY); hp = [e.clientX, e.clientY]; holdT = 0; } else { hp = null; const [a, b] = [...pts.values()]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
 addEventListener('click', e => { if (playing && e.target.closest?.('#chat')) tapAt(e.clientX, e.clientY); }); // 대화창은 끌면 스크롤, 누르면 뒤의 세계로 전달
 addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) gfx.zoom((d - pd) / pd); pd = d; } else if (hp) hp = [e.clientX, e.clientY]; }); const up = e => { pts.delete(e.pointerId); if (!pts.size) hp = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);

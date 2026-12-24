@@ -45,6 +45,7 @@ export const THEME = {
 export const mapInfo = id => {
   if (id[0] === 'r') { const r = REGIONS[+id[1]]; return { id, type: 'field', reg: +id[1], n: r.n, lv: r.lv, r }; }
   if (id[0] === 's') { const r = REGIONS[+id[1]]; return { id, type: 'siege', reg: +id[1], n: r.castle + ' 공성전', lv: r.lv, r }; }
+  if (id[0] === 'a') { const f = +id.slice(1), r = REGIONS[Math.floor((f - 1) / 10) % 8]; return { id, type: 'arena', reg: 0, n: `천하비무대 ${f}층`, lv: [f, f], r }; }
   const den = id[0] === 'm', D = (den ? DENS : DUNGEONS)[+id[1]], fl = +id[3], nf = den ? 2 : 3;
   const span = (D.lv[1] - D.lv[0]) / nf;
   return { id, type: 'dungeon', den, reg: D.reg, n: `${D.n} ${fl + 1}층`, lv: [Math.round(D.lv[0] + span * fl), Math.round(D.lv[0] + span * (fl + 1))], D, floor: fl, last: fl === nf - 1, nf };
@@ -88,6 +89,9 @@ export const QUESTS = [
  { n:'얼어붙은 궁전', d:'북해빙궁 최하층의 우두머리를 처치하자.', t:'dungeon', k:'d4', c:1, rw:{ gem:1000, prot:5 } },
  { n:'천마를 베다', d:'천마 심마굴의 주인을 처치하자.', t:'dungeon', k:'m3', c:1, rw:{ gem:2000, manual:15 } },
  { n:'천하제일', d:'여덟 성을 모두 차지해 천하를 통일하자.', t:'castles', c:8, rw:{ gem:5000 } },
+ { n:'비무대의 이름', d:'천하비무대 30층을 돌파하자. 메뉴의 [비무]에서 도전한다.', t:'tower', c:30, rw:{ gem:2000, prot:5 } },
+ { n:'낡은 껍질을 벗다', d:'레벨 99에 이르러 환골탈태하자.', t:'reb', c:1, rw:{ gem:3000, manual:10 } },
+ { n:'고금제일인', d:'천하비무대 100층을 돌파하자.', t:'tower', c:100, rw:{ gem:20000 } },
 ];
 export const QNAME = { gold:'금화', gem:'원보' };
 export const MAXLV = 99;

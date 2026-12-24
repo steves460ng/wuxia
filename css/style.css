@@ -89,3 +89,9 @@ body.touch #act{left:auto;right:calc(10px + var(--sr));transform:none;display:gr
 @media (max-width:400px){.wh h2{font-size:17px}.wh{gap:7px;padding-left:11px}.wh .cu{font-size:12.5px}.wh .cu i{margin-left:6px}}
 @media (max-width:350px){:root{--sk:44px!important}#joy{width:104px!important;height:104px!important}}
 @media (max-height:520px){.wm.lo{aspect-ratio:auto;height:calc(100dvh - 128px)}}
+.twc{display:flex;align-items:center;gap:14px;margin-bottom:8px}.twc>div:last-child{flex:1;min-width:0}
+.tth{flex:none;width:112px;height:112px;background:radial-gradient(circle,#4a3418,#0000 70%);background-size:contain;background-position:center;background-repeat:no-repeat}
+#me .lv small.rb{color:#8ff0c0;font-weight:700}
+#tgt{white-space:nowrap}#tgt small{letter-spacing:-.02em}
+.arena #quest{display:none}
+@media (max-width:600px) and (orientation:portrait){.arena #tgt{top:calc(150px + var(--st))}.arena #sg{top:calc(208px + var(--st))}}

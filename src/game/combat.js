@@ -28,6 +28,7 @@ export function damage(a, b, mult, o = {}) {
   if (b.shield > 0) { const q = Math.min(b.shield, v); b.shield -= q; v -= q; if (b.kind === 'player') num(b, Math.round(q), 'shield'); if (b.shield <= 0) { delete b.buffs?.shield; } if (!v) return 0; }
   b.hp -= v; b.flash = 1; b.lastHit = G.time; b.lastBy = a; if (b.st === 'idle' && b.kind !== 'gate') setSt(b, 'hit', .25);
   num(b, fmt(v), b.kind === 'player' ? 'player' : o.dot ? 'dot' : a.kind !== 'player' ? 'ally' : crit ? (v > a.atk * 4 ? 'big' : 'crit') : o.skill ? 'skill' : 'hit');
+  if (b.onHurt && !o.dot && !o.refl) b.onHurt(a, v); if (a.onHit && !o.refl) a.onHit(b, v);
   if (pl) { a.inCombat = G.time; if (!o.dot && !o.refl) a.dealt = G.time; if (d.lifesteal && !o.dot) heal(a, v * d.lifesteal, true); if (d.onpoison && !o.dot) addDot(a, b, d.onpoison * .4, 4, 'poison'); if (crit) G.gfx.shake(.09); }
   if (b.kind === 'player') { b.inCombat = G.time; if (d.reflect && a !== b && !o.dot && !o.refl) damage(b, a, (v / Math.max(1, b.atk)) * d.reflect * 3, { refl: 1, force: 1 }); if (v > b.maxhp * .12) { G.gfx.shake(.16); emit('hurt'); } }
   const h = G.map.h(b.x, b.z) + (b.m?.height || 1.6) * .55; if (!o.dot) burst(b.x, h, b.z, crit ? 11 : 5, o.el || 'phys', { sp: crit ? 4.5 : 3 });
