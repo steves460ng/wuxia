@@ -59,7 +59,7 @@ function supply() {
 let flT = []; function fled(at, near) { flT = flT.filter(t => t <= G.time && G.time - t < 300); flT.push(G.time); if (flT.length < 3) { G.back = at; return; } flT = []; G.postGoal = G.spot = null; toast(near ? '너무 위험한 곳이라 돌아가지 않고 다른 자리에서 사냥합니다' : '너무 위험한 곳이라 돌아가지 않습니다. 더 쉬운 자리를 찾아보세요', 'bad'); }
 function goBack() { const b = G.back; G.back = null; toast('사냥하던 자리로 돌아갑니다', 'good'); if (b.m === G.map.id) warp(b.x, b.z); else { sfx('port'); emit('fade'); emit('go', b.m, [b.x, b.z]); } setSpot(b.x, b.z); return true; }
 on('auto', () => { G.back = G.spot = null; G.sup = 0; if (G.p) G.p.seek = 0; });
-export const inTown = () => { const t = G.map.town; return t && dist2(G.p.x, G.p.z, t.x, t.z) < t.r; };
+export const inTown = () => { const t = G.map.town; return !!t && dist2(G.p.x, G.p.z, t.x, t.z) < t.r; };
 export function goTo(x, z, then) { const p = G.p; p.path = G.map.path(p.x, p.z, x, z, 9000); p.cmd = { t: 'move', then }; }
 // ── 순간이동(축지) ── 기를 모은 뒤 떠난다. 떠난 자리와 도착한 자리에 빛기둥이 선다
 export function warpFx(p, in_) { const y = G.map.h(p.x, p.z); pillar(p.x, p.z, in_ ? 1.5 : 1, '#8fd0ff', in_ ? 1.1 : .7, 9); ring(p.x, p.z, in_ ? 3.4 : 2, '#c8ecff', .7); burst(p.x, y + 1, p.z, in_ ? 34 : 20, ['#ffffff', '#8fd0ff', '#5a90ff'], { sp: in_ ? 5 : 3, up: 2, g: 0 }); if (in_) { sfx('port'); emit('warp'); } }

@@ -9,7 +9,7 @@ export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; 
 export const att = (f, reg = G.map?.reg) => f === 'player' ? 9999 : (G.s.rep[f] || 0) + occBonus(f, reg);
 // 입문한 문파는 식구로 대한다. 자동 사냥이 제 문파 사람을 베어 무공을 잃는 일을 막는다
 export const kin = f => G.s.sects.includes(f);
-export const isFriendFac = f => f === 'player' || att(f) >= 500 || kin(f);
+export const isFriendFac = (f, reg) => f === 'player' || att(f, reg) >= 500 || kin(f);
 export const maxSects = () => G.s.reb ? 4 : 3;
 export const side = o => o === 'player' ? ['내 거점', '#ffd24a'] : isFriendFac(o) ? ['우호', '#7dff8a'] : ['적대', '#ff6a5a'];
 // 던전·마굴의 무리는 광기에 물들어 평판과 무관하게 적대한다(주요 임무가 막히지 않도록)

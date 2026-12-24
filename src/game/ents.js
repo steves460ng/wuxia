@@ -21,7 +21,7 @@ export function mkMob(id, lv, x, z, o = {}) {
 export function label(e) {
   if (e.kind === 'npc') { e.nameC = '#a8ffb8'; return; } if (e.side === 'P') { e.friendly = 1; e.nameC = '#8fd8ff'; e.title = e.title || FAC[e.fac]?.n; return; }
   const v = att(e.fac), f = isFriend(e); if (e.friendly && !f && e.tgt == null) e.friendly = 0; e.friendly = f; e.nameC = e.war ? (f ? '#8dffa0' : '#ffb060') : f ? (v >= 3000 ? '#7fe0ff' : '#8dffa0') : v <= -500 || e.side === 'E' ? '#ff9080' : '#f2e6c8';
-  e.title = f ? `${FAC[e.fac].n} · ${v >= 3000 ? '동맹' : '우호'}`  : `Lv.${e.lv} ${FAC[e.fac].n}${v >= 500 && e.side !== 'E' && !e.war ? ' 이탈자' : ''}`; e.titleC = f ? '#9ae8a8' : '#c8b890';
+  e.title = f ? `${FAC[e.fac].n} · ${v >= 3000 ? '동맹' : '우호'}`  : `Lv.${e.lv} ${FAC[e.fac].n}${isFriendFac(e.fac) && e.side !== 'E' && !e.war ? ' 이탈자' : ''}`; e.titleC = f ? '#9ae8a8' : '#c8b890';
 }
 export function mkNpc(n) { const e = { id: nid++, kind: 'npc', npc: n, name: n.n, title: n.t, titleC: '#ffd880', fac: 'player', x: n.x, z: n.z, dir: n.dir || 0, hp: 1, maxhp: 1, rad: .5, st: 'idle', stT: 0, stD: 1, spec: npcSpec(n.look), atk: 0, def: 0, lv: 1, rank: 0 }; label(e); G.ents.push(e); return e; }
 export function mkPlayer(x, z) { const s = G.s, p = G.p = { id: nid++, kind: 'player', side: 'P', name: s.name, title: `<${s.guild}>`, titleC: '#d8b8ff', nameC: '#ffffff', fac: 'player', x, z, dir: .7, hp: 0, mp: 0, rad: .42, st: 'idle', stT: 0, stD: 1, buffs: {}, cds: {}, lock: 0, atkCd: 0, cmd: null, target: null, rank: 0, lv: s.lv, inCombat: -99, shield: 0 }; G.ents.push(p); return p; }
