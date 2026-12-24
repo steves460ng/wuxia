@@ -83,9 +83,9 @@ export function endSiege(win, quit) {
   const S = G.siege; if (!S || S.done) return; S.done = 1; const s = G.s, c = s.castle[S.reg], R_ = REGIONS[S.reg]; emit('cap', null); let msg = [];
   if (win) { if (S.mode === 'atk') { c.o = 'player'; c.g = 0; c.tr = 0; s.cnt.siege++; } const L = R_.lv[1]; msg.push(give({ gold: L * L * 30 + 5000, gem: S.mode === 'atk' ? 300 : 200, bwen: 1, prot: 1 })); R_.loc.forEach(f => f !== S.f && addRep(f, 250)); sfx('gong'); G.gfx.shake(.4); for (let i = 0; i < 9; i++) after(i * .3, () => { const x = G.p.x + rnd(-7, 7), z = G.p.z + rnd(-7, 7); burst(x, 5, z, 40, pick(['gold', 'fire', 'petal', 'holy']), { sp: 7, size: 1.6, life: 1.6 }); sfx('boom'); }); } else if (S.mode === 'def') { c.o = S.f; c.g = 0; c.tr = 0; } calc(); save(); emit('siegeEnd', win, S, msg, quit); emit('terr'); emit('quest');
 }
-export function leaveSiege() { const S = G.siege; G.siege = null; go(S.back[0][0] === 'd' || S.back[0][0] === 'm' ? S.back[0] : 'r' + S.reg, S.back[0] === 'r' + S.reg ? S.back[1] : null); G.p.hp = G.p.maxhp; }
+export function leaveSiege() { const S = G.siege; if (!S) return; G.siege = null; go(S.back[0][0] === 'd' || S.back[0][0] === 'm' ? S.back[0] : 'r' + S.reg, S.back[0] === 'r' + S.reg ? S.back[1] : null); G.p.hp = G.p.maxhp; }
 // ── 사건 ──
-on('go', (id, pos) => go(id, pos)); on('aggro', (b, a) => { if (b.kind === 'player' || !foe(b, a) && b.side) return; if (!b.tgt || (a.kind === 'player' && R() < .3)) b.tgt = a; b.back = 0; if (!b.side) aggroPack(b, a); });
+on('go', (id, pos) => go(id, pos)); on('aggro', (b, a) => { if (b.kind === 'player' || b.back || !foe(b, a) && b.side) return; if (!b.tgt || (a.kind === 'player' && R() < .3)) b.tgt = a; b.back = 0; if (!b.side) aggroPack(b, a); });
 on('die', (b, a) => {
   if (b.dead) return; if (b.kind === 'player') return die(a); b.dead = true; b.hp = 0; b.tgt = null;
   if (b.kind === 'gate') { G.map.rect(b.x - 2, b.z - 2, b.x + 2, b.z + 2, 1); burst(b.x, 1.8, b.z, 90, 'earth', { sp: 9, size: 2.2, tex: 2, solid: 1, life: 1.8 }); burst(b.x, 1.8, b.z, 50, 'fire', { sp: 8, size: 1.6 }); G.gfx.shake(.45); sfx('boom'); sfx('gong'); toast(`${b.name}이 무너졌다!`, 'war'); for (const e of G.ents) if (e.tgt === b) e.tgt = null; setTimeout(() => removeEnt(b), 0); emit('siege', G.siege); return; }

@@ -20,7 +20,7 @@ export function mkMob(id, lv, x, z, o = {}) {
 export function label(e) {
   if (e.kind === 'npc') { e.nameC = '#a8ffb8'; return; } if (e.side === 'P') { e.friendly = 1; e.nameC = '#8fd8ff'; e.title = e.title || FAC[e.fac]?.n; return; }
   const v = att(e.fac), f = isFriend(e); if (e.friendly && !f && e.tgt == null) e.friendly = 0; e.friendly = f; e.nameC = e.war ? (f ? '#8dffa0' : '#ffb060') : f ? (v >= 3000 ? '#7fe0ff' : '#8dffa0') : v <= -500 || e.side === 'E' ? '#ff9080' : '#f2e6c8';
-  e.title = f ? `${FAC[e.fac].n} · ${v >= 3000 ? '동맹' : '우호'}` : `Lv.${e.lv} ${FAC[e.fac].n}`; e.titleC = f ? '#9ae8a8' : '#c8b890';
+  e.title = f ? `${FAC[e.fac].n} · ${v >= 3000 ? '동맹' : '우호'}`  : `Lv.${e.lv} ${FAC[e.fac].n}${v >= 500 && e.side !== 'E' && !e.war ? ' 이탈자' : ''}`; e.titleC = f ? '#9ae8a8' : '#c8b890';
 }
 export function mkNpc(n) { const e = { id: nid++, kind: 'npc', npc: n, name: n.n, title: n.t, titleC: '#ffd880', fac: 'player', x: n.x, z: n.z, dir: n.dir || 0, hp: 1, maxhp: 1, rad: .5, st: 'idle', stT: 0, stD: 1, spec: npcSpec(n.look), atk: 0, def: 0, lv: 1, rank: 0 }; label(e); G.ents.push(e); return e; }
 export function mkPlayer(x, z) { const s = G.s, p = G.p = { id: nid++, kind: 'player', side: 'P', name: s.name, title: `<${s.guild}>`, titleC: '#d8b8ff', nameC: '#ffffff', fac: 'player', x, z, dir: .7, hp: 0, mp: 0, rad: .42, st: 'idle', stT: 0, stD: 1, buffs: {}, cds: {}, lock: 0, atkCd: 0, cmd: null, target: null, rank: 0, lv: s.lv, inCombat: -99, shield: 0 }; G.ents.push(p); return p; }
@@ -70,7 +70,7 @@ export function updMob(e, dt) {
   const t = e.tgt;
   if (t && !e.back) {
     const d = dist(e, t) - t.rad - e.rad * .5; if (e.rank && e.skT <= 0 && d < 8 && t.kind !== 'gate' && e.kind !== 'ally') { special(e, t); return; }
-    if (d <= e.range && (e.range < 3 || d < 2 || G.map.type !== 'dungeon' || G.map.los(e.x, e.z, t.x, t.z))) { e.path = null; if (e.cd <= 0) { if (e.a === 'x' && R() < .35) { const w = G.ents.find(q => alive(q) && !foe(e, q) && q.kind !== 'npc' && q.kind !== 'gate' && dist(e, q) < 9 && q.hp < q.maxhp * .7 && (q.side === 'P') === (e.side === 'P') && (q.fac === e.fac || q.side === 'P')); if (w) { setSt(e, 'cast', .7); e.cd = 2.4; heal(w, w.maxhp * (w.rank === 2 ? .02 : .1)); pillar(w.x, w.z, .6, '#7dff8a', .6, 3); return; } } mobAttack(e, t); } else if (e.st === 'run') setSt(e, 'idle'); sep(e, dt); return; }
+    if (d <= e.range && (e.range < 3 || d < 2 || G.map.type !== 'dungeon' || G.map.los(e.x, e.z, t.x, t.z))) { e.path = null; if (e.cd <= 0) { if (e.a === 'x' && R() < .35) { const w = G.ents.find(q => alive(q) && !foe(e, q) && q.kind !== 'npc' && q.kind !== 'gate' && dist(e, q) < 9 && q.hp < q.maxhp * .7 && (q.side === 'P') === (e.side === 'P') && (q.fac === e.fac || q.side === 'P')); if (w) { setSt(e, 'cast', .7); e.cd = 2.4; heal(w, Math.min(w.maxhp * (w.rank === 2 ? .02 : .1), e.maxhp * (e.side === 'P' ? .25 : .12))); pillar(w.x, w.z, .6, '#7dff8a', .6, 3); return; } } mobAttack(e, t); } else if (e.st === 'run') setSt(e, 'idle'); sep(e, dt); return; }
     follow(e, t.x, t.z, dt); sep(e, dt); return;
   }
   if (mine) { const a = (e.id % 5) * 1.25 + 2, x = p.x + Math.sin(p.dir + a) * 1.9, z = p.z + Math.cos(p.dir + a) * 1.9; if (dp > 18) { [e.x, e.z] = G.map.near(p.x, p.z, 2); e.path = null; } else if (dp > 3.1 || (e.st === 'run' && dp > 2.1)) follow(e, x, z, dt, dp > 6 ? 1.5 : 1.05); else if (e.st === 'run') setSt(e, 'idle'); if (e.hp < e.maxhp) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .02 * dt); return; }
