@@ -1,4 +1,4 @@
-import { RAR, ST, itemStats } from '../data/items.js';
+import { RAR, ST, itemStats, dura, duraMax } from '../data/items.js';
 import { EL, SK } from '../data/skills.js';
 import { esc } from '../core/util.js';
 import { skGlyph, stGlyph } from './glyph.js';
@@ -14,6 +14,7 @@ const hilt = '<g transform="rotate(45 32 32)"><rect x="22" y="46" width="20" hei
 export const itemSvg = it => `<svg viewBox="0 0 64 64" aria-hidden="true">${S[it.wt || it.k]}</svg>`;
 export const slotSvg = k => `<svg viewBox="0 0 64 64" style="opacity:.22" aria-hidden="true">${S[k === 'ring2' ? 'ring' : k] || S.sword}</svg>`;
 export const seen = new Map(); // 툴팁이 장비를 찾을 때 쓴다
-export const itemBox = (it, o = {}) => (seen.size > 900 && seen.clear(), seen.set(String(it.u), it), `<button data-tip="e:${it.u}" class="it ${o.cls || ''}" style="--rc:${RAR[it.r].c}" ${o.act ? `data-act="${o.act}" data-a="${o.a ?? it.u}"` : ''} aria-label="${esc((it.e ? '+' + it.e + ' ' : '') + it.n)}">${itemSvg(it)}${it.e ? `<span class="e">+${it.e}</span>` : ''}${o.up ? '<span class="up">▲</span>' : ''}${it.nw && !o.up ? '<span class="nw"></span>' : ''}<span class="l">${it.lock ? '🔒' : ''}${it.il}</span></button>`);
+export const duraBar = it => `<span class="du"><i style="width:${dura(it)}%;background:${dura(it) <= 10 ? '#ff5a4a' : dura(it) <= 35 ? '#ffb03a' : '#7be07b'}"></i><u style="left:${duraMax(it)}%"></u></span>`; // 어두운 부분은 줄어든 최대 내구도
+export const itemBox = (it, o = {}) => (seen.size > 900 && seen.clear(), seen.set(String(it.u), it), `<button data-tip="e:${it.u}" class="it ${o.cls || ''}" style="--rc:${RAR[it.r].c}" ${o.act ? `data-act="${o.act}" data-a="${o.a ?? it.u}"` : ''} aria-label="${esc((it.e ? '+' + it.e + ' ' : '') + it.n)}">${itemSvg(it)}${it.e ? `<span class="e">+${it.e}</span>` : ''}${o.up ? '<span class="up">▲</span>' : ''}${it.nw && !o.up ? '<span class="nw"></span>' : ''}<span class="l">${it.lock ? '🔒' : ''}${it.il}</span>${it.du != null && it.du < 100 ? duraBar(it) : ''}</button>`);
 export const stackBox = (k, n, o = {}) => `<button data-tip="i:${k}" class="it ${o.cls || ''}" style="--rc:${ST[k].c};--e1:${ST[k].c}" ${o.act ? `data-act="${o.act}" data-a="${k}"` : ''} aria-label="${ST[k].n}">${stGlyph(k)}<span class="l">${n ?? ''}</span></button>`;
 export const skIcon = (id, extra = '') => { const k = SK[id], c = EL[k.el || 'holy']; return `<div class="sk el" data-tip="s:${id}" style="--e1:${c[0]};--e2:${c[1]}">${skGlyph(id)}${extra}</div>`; };

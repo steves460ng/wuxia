@@ -1,5 +1,6 @@
 // 플레이 설명서(manual/index.html)를 게임 데이터에서 만든다. 사용: node tools/build-manual.mjs
 import { writeFileSync, readdirSync, readFileSync } from 'node:fs';
+const [LIFE, LOSS, LOW, AWAY] = ['LIFE', 'LOSS', 'LOW', 'AWAY'].map(k => +readFileSync(new URL('../src/game/wear.js', import.meta.url), 'utf8').match(new RegExp(`const ${k} = ([\\d.]+)`))[1]);
 import { REGIONS, DUNGEONS, DENS, NPCS, QUESTS } from '../src/data/world.js';
 import { FACTIONS, FAC, SPECIES, ATT, isDemon } from '../src/data/factions.js';
 import { CLASSES, STATS, SK, SECT_REQ, SECTS, EL, skillPow, modText, MAX_SK } from '../src/data/skills.js';
@@ -28,7 +29,7 @@ const skills = f => `<ul class="sk">${Object.values(SK).filter(k => k.own === f)
 const boss = f => Object.values(SPECIES).filter(s => s.fac === f && s.rank === 2).map(s => s.n), fold = (t, b, o) => `<details${o ? ' open' : ''}><summary>${t}</summary>${b}</details>`;
 const where = f => REGIONS.filter(r => r.loc.includes(f) || r.dem.includes(f)).map(r => r.n), rate = (g, i) => g.w[i] ? (g.w[i] / g.w.reduce((a, b) => a + b, 0) * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '-';
 const lv = d => `${d.lv[0]}~${d.lv[1]}`;
-const NPCD = { potion: '회복약, 강화 단약, 이동 부적', gear: '현재 레벨에 맞는 장비', smith: '강화 주문서', store: '물건 보관 100칸. 마을에서만 쓸 수 있습니다. 인물마다 따로 쓰고, 영생모드 인물끼리는 함께 씁니다', tele: '다른 지역으로 이동', envoy: '문파 평판 올리기, 무공 전수', gacha: '장비·화신·영물 뽑기', merc: '10분 동안 함께 싸우는 용병. 최대 두 명', siege: '군량창고, 공성전 신청', bounty: '반복 의뢰', inn: '휴식, 잃은 경험치 되찾기, 능력치 초기화' };
+const NPCD = { potion: '회복약, 강화 단약, 이동 부적', gear: '현재 레벨에 맞는 장비', smith: '강화 주문서, 장비 수리와 벼림', store: '물건 보관 100칸. 마을에서만 쓸 수 있습니다. 인물마다 따로 쓰고, 영생모드 인물끼리는 함께 씁니다', tele: '다른 지역으로 이동', envoy: '문파 평판 올리기, 무공 전수', gacha: '장비·화신·영물 뽑기', merc: '10분 동안 함께 싸우는 용병. 최대 두 명', siege: '군량창고, 공성전 신청', bounty: '반복 의뢰', inn: '휴식, 잃은 경험치 되찾기, 능력치 초기화' };
 const HUD = [[27, 5, '인물 정보', '레벨, 생명력(빨강), 내력(파랑), 전투력. 아래 칸은 금화와 원보입니다.'], [83, 7, '작은 지도', '누르면 전체 지도가 열립니다. 빨강은 적, 초록은 우호, 분홍은 우두머리입니다.'], [91, 19, '메뉴', '가방, 무공, 뽑기, 강화 등 모든 창이 여기에 있습니다. 빨간 점은 할 일이 있다는 뜻입니다.'], [28, 22, '현재 임무', '누르면 자동 사냥을 켜거나 맞는 창을 엽니다. 쟁탈전 알림을 누르면 그 근처로 순간이동합니다.'], [50, 33, '대상 정보', '지금 노리는 적의 이름, 레벨, 남은 생명력입니다.'], [50, 66, '소식', '전리품, 도감, 강호 소식이 흐릅니다.'], [16, 74, '부적', '왼쪽은 순간이동, 오른쪽은 마을 귀환입니다.'], [18, 86, '조이스틱', '밀면 그쪽으로 걷습니다. 땅을 눌러도 갑니다.'], [76, 79, '자동', '켜면 알아서 사냥하고 줍습니다.'], [91, 79, '공격', '가까운 적을 공격합니다.'], [55, 90, '무공 칸', '누르면 사용, 길게 누르면 설명이 뜨고 자동 사용을 켜고 끌 수 있습니다. 테두리가 밝으면 자동 사용 중입니다.'], [83, 95, '회복약', '생명력과 내력을 채웁니다. 자동으로도 씁니다.'], [51, 72, '자동 사냥 설정', '번호를 누르면 그 설정으로 바뀝니다. 켜진 번호를 다시 누르면 내용을 고칩니다.']];
 const S = [];
 const sec = (id, t, b) => S.push({ id, t, b });
@@ -93,6 +94,9 @@ sec('gear', '장비와 강화', `${shots(['u_bag', '가방. 150칸까지 담습�
 <h3>등급</h3>${tbl(['등급', '기본 능력 배율', '옵션 수'], RAR.map(r => [`<b style="color:${r.c}">${r.n}</b>`, `${r.m}배`, r.op]))}
 <h3>강화</h3><p>+${MAX_ENH}까지 올릴 수 있습니다. 안전 구간을 넘어 실패하면 장비가 <b>증발</b>합니다. 파멸 방지 부적을 쓰면 실패해도 장비가 남습니다.</p>
 ${tbl(['단계', '무기', '방어구', '장신구'], Array.from({ length: MAX_ENH }, (_, e) => [`+${e} → +${e + 1}`, ...['weapon', 'armor', 'ring'].map(k => { const c = enhChance({ k, e }); return c === 1 ? '<b class="g">안전</b>' : Math.round(c * 1000) / 10 + '%'; })]))}
+<h3>내구도</h3><p>착용한 장비는 싸우는 동안 닳습니다. 가득 찬 장비가 다 닳는 데 약 ${LIFE}시간이 걸립니다. 0이 되어도 사라지지는 않지만 <b>능력이 절반</b>이 됩니다.</p>
+${shots(['u_mend', '수리 창. 가방이나 대장간에서 엽니다'], ['u_temper', '벼림에 쓸 장비 고르기'])}
+${ul(`<b>수리</b>는 금화로 합니다. 등급과 강화가 높을수록 비싸고, 마을 밖에서는 ${Math.round((AWAY - 1) * 100)}% 더 듭니다.`, `수리할 때마다 <b>최대 내구도</b>가 회복한 만큼의 ${LOSS * 100}%씩 줄어듭니다. ${LOW}까지 줄면 더는 수리되지 않습니다.`, '<b>벼림</b>은 같은 부위 장비를 녹여 최대 내구도를 되살립니다. 한 등급 아래는 +12, 같은 등급은 +30, 더 높은 등급은 +50입니다.', '처음에는 <b>자동 수리</b>가 켜져 있어 10 아래로 닳으면 금화로 수리합니다. 금화가 모자라면 수리하지 못합니다.', '닳은 장비는 파는 값과 군량 가치가 떨어집니다. 비무대에서는 닳지 않습니다.')}
 ${tip('같은 장비가 둘 있을 때 하나만 안전 구간 너머로 올리세요. 축복받은 주문서는 한 번에 +1~+3이 오르니 안전 구간 끝에서 쓰면 이득입니다.')}`);
 sec('gacha', '뽑기, 화신과 영물', `<p>원보로 뽑습니다. 원보는 임무, 정예와 우두머리, 도감, 비무대에서 얻으며 <b>실제 결제는 없습니다.</b> 11회를 한꺼번에 뽑으면 10회 값이고, 마지막 하나는 희귀 이상입니다. ${PITY}회 안에 영웅 이상이 반드시 나옵니다.</p>
 ${tbl(['등급', '장비', '화신', '영물'], RAR.map((r, i) => [`<b style="color:${r.c}">${r.n}</b>`, rate(GACHA.gear, i), rate(GACHA.form, i), rate(GACHA.pet, i)]))}

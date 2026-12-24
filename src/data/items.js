@@ -48,7 +48,9 @@ export function itemStats(it) {
   return o;
 }
 export const itemScore = it => { const s = itemStats(it); return Math.round(((s.atk || 0) * 3 + (s.def || 0) * 2.5 + (s.hp || 0) * .5) * (1 + it.ax.length * .06) + it.ax.reduce((a, x) => a + (isStat(x.k) ? x.v * 2 : x.v * it.il * 8), 0)); };
-export const itemPrice = it => Math.round((12 + it.il * 7 + it.il * it.il * .55) * [1, 2.2, 6, 20, 80, 300][it.r] * (1 + it.e * .3));
+// 내구도. 적혀 있지 않은 장비는 새것이다
+export const dura = it => it.du ?? 100, duraMax = it => it.mx ?? 100;
+export const itemPrice = it => Math.round((.3 + .7 * duraMax(it) / 100) * (12 + it.il * 7 + it.il * it.il * .55) * [1, 2.2, 6, 20, 80, 300][it.r] * (1 + it.e * .3));
 // 군량창고에 맡길 때의 가치. 안전 강화까지는 한 단계에 10%, 그 뒤로는 한 단계마다 1.6배
 export const itemGrain = it => { const s = Math.min(it.e, safeEnh(it)); return Math.round(itemPrice({ ...it, e: 0 }) * (1 + s * .1) * 1.6 ** (it.e - s)); };
 export const GEM_GRAIN = 100;

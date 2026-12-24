@@ -1,13 +1,13 @@
 import { G, emit } from '../core/g.js';
 import { CLASSES, SK, skillPow, STATS } from '../data/skills.js';
-import { itemStats, isStat, CARD, RAR } from '../data/items.js';
+import { itemStats, isStat, CARD, RAR, dura } from '../data/items.js';
 import { clamp } from '../core/util.js';
 import { HEALK } from './tempo.js';
 export const statOf = k => G.d?.st[k] ?? 10;
 export function calc() {
   const s = G.s, C = CLASSES[s.cls], L = s.lv, st = {}, m = {}; for (const k in STATS) st[k] = C.base[k] + s.st[k] + s.reb * 5;
   const add = (o, k = 1) => { for (const q in o) m[q] = (m[q] || 0) + o[q] * k; }; let w = 0, df = 0, ih = 0;
-  for (const k in s.eq) { const it = s.eq[k]; if (!it) continue; const q = itemStats(it); w += q.atk || 0; df += q.def || 0; ih += q.hp || 0; for (const a of it.ax) if (isStat(a.k)) st[a.k] += a.v; else m[a.k] = (m[a.k] || 0) + a.v; }
+  for (const k in s.eq) { const it = s.eq[k]; if (!it) continue; const q = itemStats(it), h = dura(it) > 0 ? 1 : .5; w += (q.atk || 0) * h; df += (q.def || 0) * h; ih += (q.hp || 0) * h; for (const a of it.ax) if (isStat(a.k)) st[a.k] += Math.floor(a.v * h); else m[a.k] = (m[a.k] || 0) + a.v * h; }
   for (const id in s.sk) { const k = SK[id]; if (k?.t === 'passive') add(k.mods, s.sk[id].lv * (1 + st[k.st] * .002)); }
   if (s.form) add(CARD[s.form].mods); if (s.pet) add(CARD[s.pet].mods);
   let col = 0; for (const id in s.cards) col += [1, 2, 4, 9, 20, 45][CARD[id].r]; m.atk = (m.atk || 0) + col * .0012; m.hp = (m.hp || 0) + col * .0012;

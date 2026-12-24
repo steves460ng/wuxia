@@ -11,6 +11,7 @@ import { alive, foe, updCombat, clearCombat, setSt, damage, heal, after } from '
 import { updPlayer, warpFx, updLoot, onKill, die, revive, inTown, goTo } from './player.js';
 import { isFriend, isFriendFac, att, addRep } from './faction.js';
 import { save } from './save.js';
+import { wearTick } from './wear.js';
 import { updTrial } from './tower.js';
 import { step, give } from './quest.js';
 import { sfx, setMood } from '../core/audio.js';
@@ -108,7 +109,7 @@ export function interact(e) { G.p.cmd = { t: 'talk', e }; G.p.path = null; }
 let labT = 0, saveT = 0, attT = 0, moodT = 0;
 export function update(dt) {
   if (G.over && (G.overT = (G.overT || 0) + dt) > 2.4) { G.paused = true; return; }
-  const p = G.p; G.time += dt; G.dt = dt; G.s.t += dt; updCombat(dt); updPlayer(dt);
+  const p = G.p; G.time += dt; G.dt = dt; G.s.t += dt; updCombat(dt); updPlayer(dt); wearTick(dt);
   for (let i = G.ents.length - 1; i >= 0; i--) { const e = G.ents[i]; if (!e || e.kind === 'player') continue; if (e.kind === 'npc') { e.stT += dt; if (e.corpse && R() < dt * 7) part(e.x + rnd(-.5, .5), G.map.h(e.x, e.z) + .1, e.z + rnd(-.5, .5), 0, 1.6, 0, 1.3, .22, '#ffb090', 1, { g: 0 }); continue; } if (e.dead) { if (e.kind === 'gate') continue; e.stT += dt; e.dieT += dt; if (e.immortal) { e.hidden = e.dieT > 1.5; if (e.hidden && e.m) G.gfx.detach(e); if ((e.revT -= dt) <= 0) { e.dead = false; e.hidden = false; e.hp = e.maxhp; e.st = 'idle'; [e.x, e.z] = G.map.near(p.x, p.z, 2); } continue; } if (e.dieT > 1.7) e.fade = Math.max(0, 1 - (e.dieT - 1.7) * 2); if (e.dieT > 2.2) removeEnt(e); continue; } if (e.kind === 'gate') continue; if (e.kind === 'mob' && !e.war && !e.side && !e.tgt && Math.abs(e.x - p.x) + Math.abs(e.z - p.z) > 40) continue; updMob(e, dt); }
   updLoot(dt); for (let i = respawn.length - 1; i >= 0; i--) if ((respawn[i].t -= dt) <= 0) respawn.splice(i, 1)[0].f(); if (G.map.type === 'field') { updPosts(dt); updWar(dt); } updSiege(dt); updTrial(dt); world(dt);
   if ((attT -= dt) <= 0) { attT = .1; attachNear(3); } if ((labT -= dt) <= 0) { labT = 1; for (const e of G.ents) if (e.kind !== 'player') label(e); } if ((saveT += dt) > 20) { saveT = 0; save(); } if ((moodT -= dt) <= 0) { moodT = 2; if (!G.siege && !G.trial) setMood(G.map.type === 'dungeon' ? 'dungeon' : G.war && dist2(p.x, p.z, G.map.posts[G.war.i].x, G.map.posts[G.war.i].z) < 20 ? 'war' : inTown() ? 'town' : 'field'); }
