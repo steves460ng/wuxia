@@ -8,7 +8,7 @@ import { MAXLV, xpNeed, mobXp, mapInfo } from '../data/world.js';
 import { calc } from './stats.js';
 import { alive, foe, damage, heal, setSt, stunned, shoot, updStatus, buff, cast, canCast, after, skillInfo } from './combat.js';
 import { stepTo, moveBy, spdOf, removeEnt, mkAlly, playerLook } from './ents.js';
-import { killRep, isFriend, att } from './faction.js';
+import { killRep, isFriend, isFriendFac, att } from './faction.js';
 import { slash, decal, levelUpFx, pillar, burst, part, ring } from '../gfx/fx.js';
 import { num, say } from '../gfx/overlay.js';
 import { sfx } from '../core/audio.js';
@@ -45,38 +45,38 @@ export function warpFx(p, in_) { const y = G.map.h(p.x, p.z); pillar(p.x, p.z, i
 export function warp(x, z, then, wait = .35) { const p = G.p; if (p.dead) return; p.warp = { x, z, t: wait, then }; p.cmd = null; p.path = null; p.target = null; setSt(p, 'cast', wait); warpFx(p); if (wait > 1) decal('bagua', p.x, p.z, 1.9, '#8fd0ff', wait, { spin: 4, follow: p }); num(p, '순간이동', 'warp'); }
 function arrive(p) { const w = p.warp; p.warp = null; p.x = w.x; p.z = w.z; p.autoT = .5; p.wd = null; for (const e of G.ents) if (e.kind === 'ally') { [e.x, e.z] = G.map.near(p.x, p.z, 2); e.path = null; e.tgt = null; } else if (e.tgt === p && dist(e, p) > 20) { e.tgt = null; if (!e.side && !e.war) e.back = 1; } warpFx(p, 1); w.then?.(); }
 // 가고 싶은 곳으로: 들판과 던전은 순간이동, 공성전과 비무대는 걸어서
-export function travelTo(x, z, then) { if (G.siege || G.trial) { goTo(x, z, then); return true; } const hot = G.time - (G.p.hurtT ?? -9) < 3; warp(x, z, then, hot ? 1.5 : .35); return true; }
+export function travelTo(x, z, then) { G.postGoal = null; if (G.siege || G.trial) { goTo(x, z, then); return true; } const hot = G.time - (G.p.hurtT ?? -9) < 3; warp(x, z, then, hot ? 1.5 : .35); return true; }
 function chase(p, e, r, dt) { const d = dist(p, e) - e.rad; if (d <= r && (r < 3 || G.map.type !== 'dungeon' || G.map.los(p.x, p.z, e.x, e.z))) { p.path = null; return true; } if (!p.path || (p.rp -= dt) <= 0) { p.path = G.map.path(p.x, p.z, e.x, e.z, 5000); p.rp = .55; } walk(p, dt); return false; }
 function walk(p, dt) { let left = dt; while (p.path?.length) { const n = p.path[0]; if (stepTo(p, n[0], n[1], left)) { p.path.shift(); if (!p.path.length) return true; } if (p.stuck > .5) { p.stuck = 0; p.path = null; return true; } return false; } return true; }
 export function updPlayer(dt) {
   const p = G.p, s = G.s, d = G.d; p.stT += dt; if (p.dead) return; updStatus(p, dt); if (p.dead) return; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; if (p.lock > 0) p.lock -= dt; if (p.atkCd > 0) p.atkCd -= dt;
   const calm = G.time - p.inCombat > 4, town = inTown(); p.safe = town; p.hp = Math.min(p.maxhp, p.hp + p.maxhp * (d.hpreg + (calm ? .02 : 0) + (town ? .06 : 0)) * dt); p.mp = Math.min(p.maxmp, p.mp + (d.mpreg * (calm ? 2 : 1) + p.maxmp * (d.mpregp + (town ? .06 : 0))) * dt);
   if ((p.potT = (p.potT || 0) - dt) <= 0) { p.potT = .3; pickProf(p); autoPot(p); } if (p.warp && (p.warp.t -= dt) <= 0) arrive(p); if (p.warp) return; if (stunned(p)) return; const busy = (p.st === 'atk' || p.st === 'cast') && p.stT < p.stD;
-  const J = G.input; if (J && (J.x || J.y) && !(p.lock > 0)) { const l = Math.min(1, Math.hypot(J.x, J.y)), a = Math.atan2(J.x + J.y, J.y - J.x); if (l > .15) { p.cmd = null; p.path = null; p.manual = G.time; if (busy) p.st = 'idle'; const q = spdOf(p) * (.4 + .6 * l) * dt; p.dir = a; if (p.st !== 'run') setSt(p, 'run'); if (!(p.cc?.root > 0)) moveBy(p, Math.sin(a) * q, Math.cos(a) * q); return; } }
+  const J = G.input; if (J && (J.x || J.y) && !(p.lock > 0)) { const l = Math.min(1, Math.hypot(J.x, J.y)), a = Math.atan2(J.x + J.y, J.y - J.x); if (l > .15) { leavePost(p); p.cmd = null; p.path = null; p.manual = G.time; if (busy) p.st = 'idle'; const q = spdOf(p) * (.4 + .6 * l) * dt; p.dir = a; if (p.st !== 'run') setSt(p, 'run'); if (!(p.cc?.root > 0)) moveBy(p, Math.sin(a) * q, Math.cos(a) * q); return; } }
   if (G.auto && !inTown()) watchdog(p, dt); if (busy) return; if (p.st !== 'idle' && p.st !== 'run') setSt(p, 'idle'); const c = p.cmd;
   if (c) {
-    if (c.t === 'move') { if (G.auto && !G.siege && G.ents.some(e => onMe(e, p))) { p.cmd = null; p.path = null; return; } if (walk(p, dt)) { p.cmd = null; setSt(p, 'idle'); c.then?.(); } return; }
+    if (c.t === 'move') { if (G.auto && !G.siege && G.postGoal == null && G.ents.some(e => onMe(e, p))) { p.cmd = null; p.path = null; return; } if (walk(p, dt)) { p.cmd = null; setSt(p, 'idle'); c.then?.(); } return; }
     if (c.t === 'talk') { if (dist(p, c.e) < 2.6) { p.cmd = null; p.path = null; p.dir = Math.atan2(c.e.x - p.x, c.e.z - p.z); c.e.dir = p.dir + Math.PI; setSt(p, 'idle'); emit('talk', c.e); } else chase(p, c.e, 1.9, dt); return; }
     if (c.t === 'skill') { if (!alive(c.e)) { p.cmd = null; return; } const k = SK[c.id]; if (chase(p, c.e, Math.max(1.6, (k.r || 2)), dt)) { p.cmd = { t: 'atk', e: c.e }; p.target = c.e; cast(c.id, { auto: 1 }); } return; }
-    if (c.t === 'atk') { const t = c.e; if (!alive(t) || !foe(p, t) || (G.auto && t.back)) { p.cmd = null; if (p.target === t) p.target = null; setSt(p, 'idle'); return; } p.target = t; if (G.auto && !c.man && (p.reT = (p.reT || 0) - dt) <= 0) { p.reT = .4; if (!onMe(t, p)) { const n = autoTarget(p, 16); if (n && n !== t && onMe(n, p)) { p.cmd = { t: 'atk', e: n }; p.path = null; return; } } } if ((G.auto || c.sk) && autoSkill(p, t)) return; if (chase(p, t, atkRange(), dt)) { if (p.atkCd <= 0) basic(p, t); else if (p.st === 'run') setSt(p, 'idle'); } return; }
+    if (c.t === 'atk') { const t = c.e; if (!alive(t) || !foe(p, t) || (G.auto && (t.back || (!c.man && postFar(t))))) { p.cmd = null; if (p.target === t) p.target = null; setSt(p, 'idle'); return; } p.target = t; if (G.auto && !c.man && (p.reT = (p.reT || 0) - dt) <= 0) { p.reT = .4; if (!onMe(t, p)) { const n = autoTarget(p, 16); if (n && n !== t && onMe(n, p)) { p.cmd = { t: 'atk', e: n }; p.path = null; return; } } } if ((G.auto || c.sk) && autoSkill(p, t)) return; if (chase(p, t, atkRange(), dt)) { if (p.atkCd <= 0) basic(p, t); else if (p.st === 'run') setSt(p, 'idle'); } return; }
   }
   if (G.auto && G.time - (p.manual || 0) > .6) autoHunt(p, dt); else if (p.st === 'run') setSt(p, 'idle');
 }
 // 자동 사냥 정지 감시: 제자리에서 피해도 못 주거나 한 적에게 너무 오래 매달리면 대상을 바꾼다
 function watchdog(p, dt) {
-  const t = p.cmd?.t === 'atk' ? p.cmd.e : null, w = p.wd ||= { x: p.x, z: p.z, idle: 0, on: 0, e: null }; if (dist2(p.x, p.z, w.x, w.z) > 1 || G.time - (p.dealt ?? -9) < 1) { w.x = p.x; w.z = p.z; w.idle = 0; } else w.idle += dt;
+  const t = p.cmd?.t === 'atk' ? p.cmd.e : null, w = p.wd ||= { x: p.x, z: p.z, idle: 0, on: 0, e: null }; if (dist2(p.x, p.z, w.x, w.z) > 1 || G.time - (p.dealt ?? -9) < 1) { w.x = p.x; w.z = p.z; w.idle = 0; } else if (!t && G.postGoal != null) w.idle = 0; else w.idle += dt;
   if (w.e !== t) { w.e = t; w.on = 0; } else if (t) w.on += dt; if (w.idle > 6 || (w.on > 90 && t.rank < 2 && t.kind !== 'gate')) { if (t) t.skip = G.time + 20; w.idle = w.on = 0; p.cmd = null; p.path = null; p.target = null; if (!G.siege) goTo(...G.map.near(p.x + rnd(-6, 6), p.z + rnd(-6, 6), 2)); }
 }
-function autoSkill(p, t) { const s = G.s, dd = dist(p, t) - t.rad; for (const id of s.bar) { if (!id || !s.sk[id]) continue; const k = SK[id]; if (!canCast(id) || !condOk(id, p, t)) continue; if (k.t === 'buff') { if (p.buffs[k.form ? 'form' : id] || dd > 9) continue; } else if (k.t === 'heal') { if (p.hp > p.maxhp * .6) continue; } else if (k.t === 'summon') { if (G.ents.some(e => e.tag === id)) continue; } else if (k.t === 'nova' || (k.t === 'aoe' && !k.r)) { if (dd > k.a * .75) continue; } else if (k.t === 'blink') { if (dd > 2.5 || t.rank === 2) continue; /* 우두머리를 제 구역 밖으로 끌어내면 되살아난다 */ } else if (dd > (k.r || 2)) continue; if (t.kind === 'gate' && k.t !== 'hit' && k.t !== 'cone') continue; if (cast(id, { auto: 1 })) return true; } return false; }
+function autoSkill(p, t) { const s = G.s, dd = dist(p, t) - t.rad; for (const id of s.bar) { if (!id || !s.sk[id]) continue; const k = SK[id]; if (!canCast(id) || !condOk(id, p, t)) continue; if (k.t === 'buff') { if (p.buffs[k.form ? 'form' : id] || dd > 9) continue; } else if (k.t === 'heal') { if (p.hp > p.maxhp * .6) continue; } else if (k.t === 'summon') { if (G.ents.some(e => e.tag === id)) continue; } else if (k.t === 'nova' || (k.t === 'aoe' && !k.r)) { if (dd > k.a * .75) continue; } else if (k.t === 'blink') { if (dd > 2.5 || t.rank === 2 || G.postGoal != null) continue; /* 우두머리를 제 구역 밖으로 끌어내면 되살아난다 */ } else if (dd > (k.r || 2)) continue; if (t.kind === 'gate' && k.t !== 'hit' && k.t !== 'cone') continue; if (cast(id, { auto: 1 })) return true; } return false; }
 // 자동 사냥이 덤빌 만한 상한: 초반일수록 조심스럽게, 정예는 세 단계 높게 친다
 const cap_ = p => p.lv + Math.min(9, 1 + (p.lv >> 2)), danger = e => e.lv + (e.rank === 1 ? (prof().flee !== 'none' ? 6 : 3) : 0);
 const lair = (e, p) => prof().flee !== 'none' && !prof().boss && G.ents.some(b => b.rank === 2 && alive(b) && !isFriend(b) && b.lv > p.lv - 5 && dist(b, e) < 11); // 조심하는 동안은 우두머리 곁의 적을 노리지 않는다
 // 자동 사냥이 노려도 되는 적인가(이미 덤벼든 적은 언제나 된다)
-function fair(e, p) { if (!foe(p, e) || e.hidden || e.back || e.skip > G.time) return false; if (onMe(e, p)) return true; const A = prof(); if (!G.siege && !G.trial) { if (e.rank === 2 && !A.boss || e.rank === 1 && !A.elite || danger(e) > cap_(p)) return false; } return G.map.reachable(e.x, e.z) || e.kind === 'gate'; }
-export function autoTarget(p, r = 30) {
+function fair(e, p) { if (!foe(p, e) || e.hidden || e.back || e.skip > G.time || postFar(e)) return false; if (onMe(e, p)) return true; const A = prof(); if (!G.siege && !G.trial) { if (e.rank === 2 && !A.boss || e.rank === 1 && !A.elite || danger(e) > cap_(p)) return false; } return G.map.reachable(e.x, e.z) || e.kind === 'gate'; }
+export function autoTarget(p, r = 30, ok) {
   let b = null, bd = 1e9; const pri = prof().pri, free = G.siege || G.trial;
   for (const e of G.ents) {
-    const d = dist(p, e); if (d > r || !fair(e, p)) continue; const me = onMe(e, p), hurt = G.time - (e.hitP ?? -99) < 4;
+    const d = dist(p, e); if (d > r || !fair(e, p) || (ok && !ok(e))) continue; const me = onMe(e, p), hurt = G.time - (e.hitP ?? -99) < 4;
     if (G.siege && e.kind !== 'gate' && G.siege.gates.some(g => alive(g) && (e.z - g.z) * (p.z - g.z) < 0) && (!ranged() || d > atkRange())) continue;
     // 덤벼든 적이 있으면 그 안에서 고른다. 기본은 실제로 때린 적이 먼저다
     let v = d + Math.max(0, danger(e) - p.lv) * 1.5 + (e.kind === 'gate' ? 4 : 0) - (me ? 100 : 0);
@@ -84,11 +84,25 @@ export function autoTarget(p, r = 30) {
     if (v < bd && (me || free || !lair(e, p))) { bd = v; b = e; }
   } return b;
 }
+// 지도에서 고른 거점: 수비병을 모두 쓰러뜨리고 깃발 옆을 지킨다. 손으로 멀리 떠나면 잊는다
+export function leavePost(p) { const P = G.map.posts[G.postGoal]; if (P && dist2(p.x, p.z, P.x, P.z) > 16) G.postGoal = null; }
+const holds = () => prof().hold || G.s.prof[G.s.ps].hold;
+const postFar = e => { const P = G.auto && G.map.posts[G.postGoal]; return !!P && dist2(e.x, e.z, P.x, P.z) > 13; }; // 거점을 맡은 동안은 이보다 멀리 쫓지 않는다
+function takePost(p) {
+  const T = G.s.posts[G.map.reg], near_ = (P, r) => dist2(p.x, p.z, P.x, P.z) < r; if (G.postGoal == null) { const k = holds() ? G.map.posts.findIndex((P, i) => T[i].o === 'player' && near_(P, 8)) : -1; if (k < 0) return false; G.postGoal = k; }
+  const i = G.postGoal, P = G.map.posts[i], o = P && T[i].o, my = o === 'player'; if (!P || (my ? !holds() : isFriendFac(o))) { G.postGoal = null; return false; }
+  const near = dist2(p.x, p.z, P.x, P.z), g = my ? [] : G.ents.filter(e => e.post === i && alive(e)); if (g.some(e => e.lv > cap_(p))) { G.postGoal = null; toast('수비병이 너무 강해 거점을 포기했습니다', 'bad'); return false; }
+  if (near > 30) { const [x, z] = G.map.near(P.x, P.z, 2); warp(x, z); return true; }
+  const cap = !my && !g.length, go = e => { p.cmd = { t: 'atk', e }; p.target = e; return true; }; // 점령 중에는 깃발 곁에서 닿는 적만 상대한다
+  if (!cap || near < 2.5) { const t = autoTarget(p, 24, e => cap ? dist(p, e) - e.rad <= atkRange() : dist2(e.x, e.z, P.x, P.z) < (onMe(e, p) ? 13 : 9)); if (t) return go(t); }
+  const e = g.sort((a, b) => dist(a, p) - dist(b, p))[0]; if (e) return go(e); if (near > 2) goTo(...G.map.near(P.x, P.z, 1)); else if (p.st === 'run') setSt(p, 'idle'); return true;
+}
 const hunted = p => G.ents.some(e => e.tgt === p && alive(e) && dist(e, p) < 14);
 function autoHunt(p, dt) {
   if (p.rest) { if (prof().flee === 'none' || p.hp >= p.maxhp * .9 || hunted(p)) p.rest = 0; else { if (p.st === 'run') setSt(p, 'idle'); return; } } // 순간이동으로 피한 뒤에는 숨을 고른다
   if (prof().flee !== 'none' && !G.siege && !G.trial && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
   if ((p.autoT = (p.autoT || 0) - dt) > 0) { if (p.st === 'run') setSt(p, 'idle'); return; } p.autoT = .12; if (G.siege && G.siegeGoal) { const t = autoTarget(p, 13); if (t) { p.cmd = { t: 'atk', e: t }; return; } const g = G.siegeGoal(); if (g && dist2(p.x, p.z, g.x, g.z) > 1.6) goTo(g.x, g.z); return; }
+  if (G.map.type === 'field' && takePost(p)) return;
   const far = G.trial ? 32 : 15, t = autoTarget(p, far); if (t) { p.cmd = { t: 'atk', e: t }; p.target = t; return; } if (G.trial) return;
   // 가까이에 없으면 다음 무리 곁으로 순간이동한다
   let b = null, bd = 1e9; for (const k of [0, 9]) { for (const q of G.map.packs) { const d = dist2(q.x, q.z, p.x, p.z); if (d < bd && q.ms?.some(m => alive(m) && (k ? m.lv <= p.lv + k && m.rank < 1 && foe(p, m) && !(m.skip > G.time) : fair(m, p)) && !lair(m, p))) { bd = d; b = q; } } if (b) break; }

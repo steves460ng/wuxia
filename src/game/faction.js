@@ -8,6 +8,7 @@ import { REWARD } from './tempo.js';
 export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; const R_ = REGIONS[reg]; if (!R_.loc.includes(f) && !R_.dem.includes(f)) return 0; const s = G.s, w = R_.loc.includes(f) ? 1 : .5; return Math.round(((s.castle[reg].o === 'player' ? 600 : 0) + s.posts[reg].filter(p => p.o === 'player').length * 150) * w); }
 export const att = (f, reg = G.map?.reg) => f === 'player' ? 9999 : (G.s.rep[f] || 0) + occBonus(f, reg);
 export const isFriendFac = f => f === 'player' || att(f) >= 500;
+export const side = o => o === 'player' ? ['내 거점', '#ffd24a'] : isFriendFac(o) ? ['우호', '#7dff8a'] : ['적대', '#ff6a5a'];
 // 던전·마굴의 무리는 광기에 물들어 평판과 무관하게 적대한다(주요 임무가 막히지 않도록)
 // 지역의 모든 세력이 우호가 되면 무리의 절반은 이탈자로 남아 계속 적대한다(사냥감이 사라지지 않도록)
 let calmT = -9, calm = false; const allCalm = () => { if (Math.abs(G.time - calmT) > 1) { calmT = G.time; const R_ = REGIONS[G.map.reg]; calm = [...R_.loc, ...R_.dem].every(f => isFriendFac(f)); } return calm; };
