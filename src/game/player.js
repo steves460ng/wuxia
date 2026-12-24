@@ -8,7 +8,7 @@ import { MAXLV, xpNeed, mobXp, mapInfo } from '../data/world.js';
 import { calc } from './stats.js';
 import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, buff, cast, canCast, after, skillInfo } from './combat.js';
 import { stepTo, glide, spdOf, removeEnt, mkAlly, playerLook } from './ents.js';
-import { killRep, isFriend, isFriendFac, att, maxSects, liveSects } from './faction.js';
+import { killRep, isFriend, isFriendFac, att, maxSects, leave } from './faction.js';
 import { slash, decal, levelUpFx, pillar, burst, part, ring } from '../gfx/fx.js';
 import { num, say } from '../gfx/overlay.js';
 import { sfx } from '../core/audio.js';
@@ -150,8 +150,8 @@ export function recommend() { const s = G.s, C = CLASSES[s.cls], sub = { paeng: 
 export function learnClass() { const s = G.s; for (const k of skillsOf(s.cls)) if (s.lv >= k.req && !s.sk[k.id]) { s.sk[k.id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = k.id; } log(`새로운 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 깨우쳤다!`, 'good'); toast(`무공 습득 — ${k.n}`, 'good'); } }
 export const sectCost = i => [800, 4000, 20000, 80000, 300000, 1200000][i];
 export { maxSects };
-export function learnSect(id) { const s = G.s, k = SK[id], f = k.own; if (s.sk[id]) return '이미 익힌 무공입니다'; if (!s.sects.includes(f) && liveSects() >= maxSects()) return `문파는 최대 ${maxSects()}개까지만 익힐 수 있습니다`; if (s.rep[f] < SECT_REQ[k.i]) return `평판 ${SECT_REQ[k.i]} 이상이 필요합니다`; if (s.gold < sectCost(k.i)) return '금화가 부족합니다'; if (k.i && !s.sk[`${f}_${k.i - 1}`]) return '앞 단계 무공을 먼저 익혀야 합니다'; s.gold -= sectCost(k.i); if (!s.sects.includes(f)) s.sects.push(f); s.sk[id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = id; } calc(); sfx('rare'); log(`${FAC[f].n}의 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 전수받았다!`, 'good'); emit('sect'); return null; }
-export function quitSect(f) { const s = G.s; s.sects = s.sects.filter(x => x !== f); for (const id in s.sk) if (SK[id].own === f) { delete s.sk[id]; s.bar = s.bar.map(b => b === id ? null : b); } s.rep[f] = Math.min(s.rep[f], 0) - 600; calc(); emit('sect'); }
+export function learnSect(id) { const s = G.s, k = SK[id], f = k.own; if (s.sk[id]) return '이미 익힌 무공입니다'; if (!s.sects.includes(f) && s.sects.length >= maxSects()) return `문파는 최대 ${maxSects()}개까지만 익힐 수 있습니다`; if (s.rep[f] < SECT_REQ[k.i]) return `평판 ${SECT_REQ[k.i]} 이상이 필요합니다`; if (s.gold < sectCost(k.i)) return '금화가 부족합니다'; if (k.i && !s.sk[`${f}_${k.i - 1}`]) return '앞 단계 무공을 먼저 익혀야 합니다'; s.gold -= sectCost(k.i); if (!s.sects.includes(f)) s.sects.push(f); s.sk[id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = id; } calc(); sfx('rare'); log(`${FAC[f].n}의 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 전수받았다!`, 'good'); emit('sect'); return null; }
+export function quitSect(f) { const s = G.s; leave(f); s.rep[f] = Math.min(s.rep[f], 0) - 600; }
 // ── 전리품 ──
 export const INVMAX = 150;
 // 가방이 가득 차면 가장 쓸모없는 것을 팔아 자리를 만든다(잠금·강화·영웅 이상·더 좋은 장비는 제외)

@@ -1,3 +1,4 @@
+import { expel } from './game/faction.js';
 import { G, on, emit, log } from './core/g.js'; import { dist2 } from './core/util.js';
 import { gfx } from './gfx/scene.js'; import { initOverlay } from './gfx/overlay.js'; import { initAudio, setVol, setMood } from './core/audio.js';
 import { loop, go, interact } from './game/game.js'; import { calc } from './game/stats.js'; import { save, corpses, claim, mine } from './game/save.js'; import { place } from './game/corpse.js'; import { goTo, leavePost } from './game/player.js'; import { foe, alive } from './game/combat.js'; import { isFriend } from './game/faction.js';
@@ -9,7 +10,7 @@ async function boot() {
   gfx.init(cv, devQ()); initOverlay($('#ov')); title(start); window.__ok = 1; requestAnimationFrame(loop); setTimeout(() => $('#boot').remove(), 60);
 }
 function start(slot, s, fresh) {
-  G.slot = slot; G.s = s; if (touch && s.set.full !== false) setFull(true); claim(); if (s.set.q == null) s.set.q = devQ(); gfx.quality(s.set.q); gfx.setZoom(s.set.zoom || (touch ? (innerWidth < innerHeight ? 1.3 : 1.45) : 1.15)); const off = (Date.now() - s.last) / 1000; G.d = null; calc(); go(s.map[0] === 's' ? 'r' + s.map[1] : s.map, s.pos); buildHud(); emit('map', G.map); G.paused = false; playing = true; setVol(); emit('auto'); log(fresh ? `${s.name}, 강호에 첫발을 내딛다.` : `${s.name}, 다시 강호로 돌아왔다.`, 'good'); if (fresh) log(touch ? '왼쪽 조이스틱으로 이동하고, [전투]를 누르면 알아서 사냥합니다.' : '땅을 눌러 이동하고, [전투](' + keyName('auto') + ')를 누르면 알아서 사냥합니다.'); else offline(off); const nb = corpses.get(); if (nb.length) log(`${nb[0].name}의 유해가 ${place(nb[0])}에 남아 있다.${nb.length > 1 ? ` (모두 ${nb.length}구, 지도에서 확인)` : ''}`, 'rare'); save();
+  G.slot = slot; G.s = s; if (touch && s.set.full !== false) setFull(true); claim(); if (s.set.q == null) s.set.q = devQ(); gfx.quality(s.set.q); gfx.setZoom(s.set.zoom || (touch ? (innerWidth < innerHeight ? 1.3 : 1.45) : 1.15)); const off = (Date.now() - s.last) / 1000; G.d = null; calc(); go(s.map[0] === 's' ? 'r' + s.map[1] : s.map, s.pos); buildHud(); emit('map', G.map); G.paused = false; playing = true; setVol(); emit('auto'); expel(); log(fresh ? `${s.name}, 강호에 첫발을 내딛다.` : `${s.name}, 다시 강호로 돌아왔다.`, 'good'); if (fresh) log(touch ? '왼쪽 조이스틱으로 이동하고, [전투]를 누르면 알아서 사냥합니다.' : '땅을 눌러 이동하고, [전투](' + keyName('auto') + ')를 누르면 알아서 사냥합니다.'); else offline(off); const nb = corpses.get(); if (nb.length) log(`${nb[0].name}의 유해가 ${place(nb[0])}에 남아 있다.${nb.length > 1 ? ` (모두 ${nb.length}구, 지도에서 확인)` : ''}`, 'rare'); save();
 }
 addEventListener('pointerdown', () => { initAudio(); setVol(); }, { capture: true }); addEventListener('keydown', initAudio, { capture: true, once: true });
 on('frame', dt => { titleTick(dt); if (!playing) return; tick(dt); chatter(dt); winTick(dt); hold(dt); });
