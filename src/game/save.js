@@ -7,7 +7,12 @@ import { initProf } from './prof.js';
 const KEY = 'wuxia.v1.', ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(KEY + k); v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, v); return true; } catch { return null; } };
 export const SLOTN = 3;
 export const peek = i => { try { const s = JSON.parse(ls('slot' + i)); return s && CLASSES[s.cls] ? s : null; } catch { return null; } };
-export const erase = i => ls('slot' + i, null);
+export const erase = i => { ls('slot' + i, null); ls('own' + i, null); };
+// 같은 인물을 두 창에서 열면 마지막에 시작한 창만 저장한다. 먼저 연 창이 최근 기록을 덮거나 지우지 못한다
+const ID = Date.now().toString(36) + Math.random().toString(36).slice(2); let own = false, lost = false;
+export const claim = () => { own = !!ls('own' + G.slot, ID); };
+export const mine = () => { if (lost) return false; if (!own || G.noSave || ls('own' + G.slot) === ID) return true; lost = G.noSave = true; emit('stale'); return false; };
+export const callSave = () => ls('call', ID + Date.now()); // 다른 창에 지금까지의 기록을 저장해 달라고 알린다
 export const storage = { get() { try { return JSON.parse(ls('storage')) || []; } catch { return []; } }, set(a) { ls('storage', JSON.stringify(a)); } };
 export const corpses = { get() { try { return JSON.parse(ls('corpses')) || []; } catch { return []; } }, set(a) { ls('corpses', JSON.stringify(a)); } };
 // 영생모드가 아닌 인물의 창고는 그 인물만의 것이라 저장에 함께 들어간다
@@ -18,7 +23,7 @@ export function newSave(name, cls, gender, hard = false) {
   const s = { v: 1, name, cls, gender, guild: name + '방', lv: 1, xp: 0, gold: 500, gem: 300, pts: 0, sp: 0, st: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, hp: 1e9, mp: 1e9, inv: [], eq: {}, bag: { hp1: 30, mp1: 10, ret: 3, tele: 5, haste: 2 }, sk: {}, sects: [], bar: [null, null, null, null, null, null, null, null], auto: {}, rep, castle: REGIONS.map(r => ({ o: r.own, g: 0, tr: 0 })), posts: REGIONS.map(r => [0, 1, 2].map(i => ({ o: i === 0 ? r.loc[0] : i === 1 ? r.dem[0] : r.loc[1] || r.dem[1], g: 0 }))), cards: {}, form: null, pet: null, q: { i: 0, c: 0 }, bounty: null, set: { ...DEFSET, flee: hard }, map: 'r0', pos: null, pity: { gear: 0, form: 0, pet: 0 }, cnt: { kill: 0, boss: 0, elite: 0, die: 0, enh: 0, gacha: 0, siege: 0 }, kills: {}, lost: 0, gran: 0, t: 0, last: Date.now(), clears: {}, bt: {}, hard, store: [], reb: 0, tw: { f: 0, go: true } };
   const w = makeItem(1, 0, { kind: 'weapon', wt: CLASSES[cls].wt }), a = makeItem(1, 0, { kind: 'armor' }); w.ax = []; s.eq.weapon = w; s.eq.armor = a; const k = skillsOf(cls)[0]; s.sk[k.id] = { lv: 1, xp: 0 }; s.bar[0] = k.id; initProf(s); return s;
 }
-export function save() { const s = G.s; if (!s || G.noSave) return; if (G.p && !G.siege && !G.trial) { s.hp = Math.max(1, G.p.hp); s.mp = G.p.mp; s.map = G.map.id; s.pos = [G.p.x, G.p.z]; } s.last = Date.now(); if (!ls('slot' + G.slot, JSON.stringify(s))) emit('toast', '저장 공간을 사용할 수 없어 저장하지 못했습니다', 'bad'); }
+export function save() { const s = G.s; if (!s || G.noSave || !mine()) return; if (G.p && !G.siege && !G.trial) { s.hp = Math.max(1, G.p.hp); s.mp = G.p.mp; s.map = G.map.id; s.pos = [G.p.x, G.p.z]; } s.last = Date.now(); if (!ls('slot' + G.slot, JSON.stringify(s))) emit('toast', '저장 공간을 사용할 수 없어 저장하지 못했습니다', 'bad'); }
 export function load(i) { const s = peek(i); if (!s) return null; initProf(s); const d = newSave(s.name || '무명', s.cls, s.gender || 0);
   for (const k in d) { const a = d[k], b = s[k]; if (b == null) { if (a !== null) s[k] = a; } else if (['st', 'rep', 'cnt', 'pity', 'set', 'q', 'tw'].includes(k)) s[k] = { ...a, ...b }; } return s; // 옛 저장에 없는 항목은 기본값으로 채운다
   }
