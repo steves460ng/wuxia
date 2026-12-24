@@ -47,7 +47,7 @@ const strayed = e => { const s = G.auto && G.map.type !== 'x' && !G.siege && !G.
 // 마을 심부름: 약이 떨어지거나, 가방이 차거나, 장비가 닳으면 귀환 부적으로 마을에 가서 한꺼번에 처리하고 돌아온다
 export const junk = r => G.s.inv.filter(i => i.r < r && !i.lock && !i.e && !betterThan(i));
 let supT = -1e4; const heals = () => HEALS.reduce((a, k) => a + (G.s.bag[k] || 0), 0);
-function errand(p) { const s = G.s; if (prof().pot && !heals() && p.hp < p.maxhp * .4) return '회복약이 떨어져'; if (G.time >= supT && G.time - supT < 600) return null; if (s.set.sellR && s.inv.length >= INVMAX && junk(s.set.sellR).length) return '가방이 가득 차'; return s.set.autoMend && needMend() ? '장비가 닳아' : null; }
+function errand(p) { const s = G.s; if (prof().pot && !heals() && p.hp < p.maxhp * .4) return '회복약이 떨어져'; if (G.time >= supT && G.time - supT < 600) return null; if (s.set.sellR && s.inv.length >= INVMAX - 5 && junk(s.set.sellR).length >= 20) return '가방이 가득 차'; return s.set.autoMend && needMend() ? '장비가 닳아' : null; }
 function supply() {
   const s = G.s, p = G.p, d = G.d.price, did = []; G.sup = 0; supT = G.time; const get = (k, n) => { const c = Math.round(ST[k].p * n * d); if (n < 1 || s.gold < c) return false; s.gold -= c; s.bag[k] = (s.bag[k] || 0) + n; did.push(`${ST[k].n} ${n}개 구입`); return true; };
   if (s.set.sellR) { const l = junk(s.set.sellR); if (l.length) did.push(`장비 ${l.length}개를 ${fmt(sell(l))}냥에 판매`); }
@@ -124,6 +124,7 @@ function takePost(p) {
 }
 const hunted = p => G.ents.some(e => e.tgt === p && alive(e) && dist(e, p) < 14);
 function autoHunt(p, dt) {
+  if (G.shop && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 마을 사람의 창을 보는 동안에는 기다린다
   if (p.rest) { if (prof().flee === 'none' || p.hp >= p.maxhp * .9 || hunted(p)) p.rest = 0; else { if (p.st === 'run') setSt(p, 'idle'); return; } } // 순간이동으로 피한 뒤에는 숨을 고른다
   if ((prof().flee !== 'none' || G.back) && !G.siege && !G.trial && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
   if (G.back && !G.siege && !G.trial) { if (p.hp < p.maxhp * .9) { if (!hunted(p)) { if (p.st === 'run') setSt(p, 'idle'); return; } } else if ((!G.sup || !inTown() || supply()) && goBack()) return; if (!G.auto) return; } if (G.sup && !G.siege && !G.trial && inTown() && !supply()) return;

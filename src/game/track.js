@@ -2,34 +2,35 @@
 import { G, on, emit, toast } from '../core/g.js';
 import { dist2, josa } from '../core/util.js';
 import { REGIONS, DUNGEONS, DENS, NPCS, mapInfo } from '../data/world.js';
+import { SECTS, SECT_REQ } from '../data/skills.js';
 import { isDemon } from '../data/factions.js';
 import { alive, foe } from './combat.js';
 import { POSTN } from './game.js'; import { isFriendFac } from './faction.js';
-import { goTo, travelTo, inTown } from './player.js';
+import { goTo, travelTo, inTown, betterThan, INVMAX } from './player.js';
 import { curQ, qDone } from './quest.js';
 const NEAR = 14;
 const close_ = l => l.sort((a, b) => dist2(a.x, a.z, G.p.x, G.p.z) - dist2(b.x, b.z, G.p.x, G.p.z))[0];
 const mob = (ok, n) => { const e = close_(G.ents.filter(e => e.kind === 'mob' && !e.side && e.post == null && alive(e) && foe(G.p, e) && G.map.reachable(e.x, e.z) && ok(e))); return e && { x: e.x, z: e.z, n: n || e.name, off: 6 }; };
-const enemyPost = () => { const T = G.s.posts[G.map.reg], P = close_(G.map.posts.map((P, i) => ({ x: P.x, z: P.z, i })).filter(P => T[P.i].o !== 'player' && !isFriendFac(T[P.i].o))); return P && { x: P.x, z: P.z, n: '빼앗을 거점', off: 6 }; };
+const enemyPost = () => { const T = G.s.posts[G.map.reg], P = close_(G.map.posts.map((P, i) => ({ x: P.x, z: P.z, i })).filter(P => T[P.i].o !== 'player' && !isFriendFac(T[P.i].o))); return P && { x: P.x, z: P.z, n: '빼앗을 거점', off: 6, post: P.i }; };
 // 이정표
 export function waypoints() { const m = G.map; if (m.type !== 'field') return []; const T = m.town, C = m.castle; return [{ k: 'town', x: T.x, z: T.z, n: REGIONS[m.reg].town }, ...m.portals.map(q => ({ k: 'gate', x: q.x, z: q.z, n: q.n || mapInfo(q.to).n, q })), ...m.posts.map((P, i) => ({ k: 'post', x: P.x, z: P.z, n: POSTN[i] + ' 거점', i })), { k: 'castle', x: C.x, z: C.z + 14, n: REGIONS[m.reg].castle }]; }
 const way = (x, z) => waypoints().sort((a, b) => dist2(a.x, a.z, x, z) - dist2(b.x, b.z, x, z))[0];
 // 마을 사람. 던전에 있으면 나가는 길부터 알려 준다
-const npc = k => { const m = G.map, N = NPCS.find(n => n.k === k), n = `${N.t} ${N.n}`; if (m.type !== 'field') { const P = m.portals.find(P => P.up); return P && { x: P.x, z: P.z, n: `${P.n} → ${n}`, off: 2.4 }; } const e = G.ents.find(e => e.kind === 'npc' && e.npc.k === k); return e && { x: e.x, z: e.z, n, npc: e }; };
+const npc = k => { const m = G.map, N = NPCS.find(n => n.k === k), n = `${N.t} ${N.n}`; if (m.type !== 'field') { const P = m.portals.find(P => P.up); return P && { x: P.x, z: P.z, n: `${P.n} → ${n}`, off: 2.4, por: P }; } const e = G.ents.find(e => e.kind === 'npc' && e.npc.k === k); return e && { x: e.x, z: e.z, n, npc: e }; };
 const WHO = { x: 'smith', enh: 'smith', gacha: 'gacha', sect: 'envoy', castle: 'siege', castles: 'siege' };
 const other = r => { const g = npc('tele'); return g && { ...g, n: `${g.n} (${REGIONS[r].n}행)`, reg: r }; };
 // 임무의 목적지. 다른 지역이면 전송 술사에게 보낸다. 갈 곳이 없는 임무면 null
 export function goal(q) {
-  const m = G.map, field = m.type === 'field'; if (G.siege || G.trial) return null; if (q === 'x') return npc('smith');
+  const m = G.map, field = m.type === 'field'; if (G.siege || G.trial) return null; if (q === 'x') return npc('smith'); if (q === 'g') return G.s.inv.length >= INVMAX ? npc('gear') : null;
   if (q === 'w') { const P = G.war && m.posts[G.war.i]; return P ? { x: P.x, z: P.z, n: '쟁탈전', off: 6 } : null; }
   if (q === 'b') { const b = G.s.bounty; if (!b) return null; if (b.n >= b.c) return npc('bounty'); if (m.reg !== b.reg) return other(b.reg); return mob(e => e.fac === b.f && (!b.elite || e.rank === 1)) || { none: 1 }; }
-  const Q = curQ(); if (!Q || qDone()) return null; if (WHO[Q.t]) return npc(WHO[Q.t]);
+  const Q = curQ(); if (!Q || qDone()) return null; if (Q.t === 'equip') return G.s.inv.some(betterThan) ? null : npc('gear'); if (Q.t === 'sect' && !SECTS.some(f => G.s.rep[f] + (G.s.bag.herb || 0) * 50 >= SECT_REQ[0])) return mob(e => isDemon(e.fac) && e.rank < 2) || { none: 1 }; if (WHO[Q.t]) return npc(WHO[Q.t]);
   if (Q.t === 'demon') return mob(e => isDemon(e.fac) && e.rank < 2) || { none: 1 };
   if (Q.t === 'elite') return mob(e => e.rank === 1) || { none: 1 };
   if (Q.t === 'boss') return mob(e => e.rank === 2) || { none: 1 };
   if (Q.t === 'post') return field ? enemyPost() || { none: 1 } : npc('tele') && { ...npc('tele'), n: '바깥으로' };
   if (Q.t === 'dungeon') {
-    const D = [...DUNGEONS, ...DENS].find(d => d.id === Q.k), by = f => { const P = m.portals.find(f); return P && { x: P.x, z: P.z, n: P.n, off: 2.4 }; };
+    const D = [...DUNGEONS, ...DENS].find(d => d.id === Q.k), by = f => { const P = m.portals.find(f); return P && { x: P.x, z: P.z, n: P.n, off: 2.4, por: P }; };
     if (m.id.split('_')[0] === D.id) return by(P => !P.up) || mob(e => e.rank === 2) || { none: 1 };
     if (m.reg !== D.reg) return other(D.reg); return by(P => P.to === D.id + '_0') || by(P => P.up);
   } return null;
@@ -47,8 +48,9 @@ export function stop() { if (!G.track) return; G.track = null; emit('quest'); }
 // 임무를 눌렀을 때. 갈 곳이 없는 임무면 null, 다른 지역이면 그 번호를 돌려준다
 export function questGo(q) {
   const g = goal(q); if (!g) return null; if (g.none) { toast('이 지역에는 지금 찾는 적이나 장소가 없습니다. 마을의 전송 술사에게 다른 지역으로 보내 달라고 하세요', 'bad'); return { none: 1 }; }
-  if (g.npc) { if (inTown()) { stop(); G.postGoal = G.back = G.spot = null; G.p.cmd = { t: 'talk', e: g.npc }; G.p.path = null; if (G.auto) { G.auto = false; emit('auto'); } } else fare(g.x, g.z, null, { q }, 1); return g; }
-  const [x, z] = G.map.near(g.x, g.z + (g.off || 0) * .7, g.off > 3 ? 3 : .8); g.here = dist2(G.p.x, G.p.z, g.x, g.z) < NEAR; g.moved = g.here && g.off > 3 ? (stop(), true) : fare(x, z, null, { q }); return g;
+  if (g.npc) { if (inTown()) { stop(); g.npc.want = g.reg; G.postGoal = G.back = G.spot = null; G.p.cmd = { t: 'talk', e: g.npc }; G.p.path = null; if (G.auto) { G.auto = false; emit('auto'); } } else fare(g.x, g.z, null, { q }, 1); return g; }
+  const [x, z] = G.map.near(g.x, g.z + (g.off || 0) * .7, g.off > 3 ? 3 : .8); g.here = dist2(G.p.x, G.p.z, g.x, g.z) < NEAR; const into = g.por && (() => { goTo(g.por.x, g.por.z); if (G.p.cmd) G.p.cmd.portal = g.por; });
+  g.moved = g.here && g.off > 3 ? (stop(), true) : fare(x, z, into, { q }); if (g.por && g.moved && G.auto) { G.auto = false; emit('auto'); } if (g.post != null) { G.postGoal = g.post; toast(G.auto ? '수비병을 쓰러뜨리고 깃발을 빼앗습니다' : '수비병을 모두 쓰러뜨린 뒤 깃발 옆에 서세요'); } return g;
 }
 function upd() {
   const t = G.track, p = G.p, m = G.map; if (!t) return; let g = t.q === 'p' ? (t.m === m.id ? t : null) : goal(t.q);
