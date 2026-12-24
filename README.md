@@ -2,6 +2,8 @@
 
 오대세가·구파일방·사대마교가 격돌하는 **싱글플레이 무협 RPG**입니다. 설치 없이 웹 브라우저에서 돌아갑니다(WebGL2 필요).
 
+**[게임 하기](https://steves460ng.github.io/wuxia/)** · **[플레이 설명서](https://steves460ng.github.io/wuxia/manual/)** 지역, 던전, 무공, 문파, 시스템을 화면과 함께 소개합니다.
+
 ## 이 게임만의 특징: 하드모드와 유해
 
 인물을 만들 때 고르며, 기본은 하드모드입니다.
@@ -70,10 +72,11 @@ src/data   세력·무공·아이템·지역 데이터
 src/gfx    절차적 모델·지형·이펙트·렌더러 (외부 이미지·모델 파일 없음)
 src/game   지도 생성·전투·AI·공성·쟁탈·저장
 src/ui     HUD·창·타이틀
-tools      폰트 서브셋 스크립트
+manual     플레이 설명서 (tools/build-manual.mjs가 게임 데이터로 생성)
+tools      폰트·설명서 생성 스크립트
 ```
 
-글자를 추가했는데 한자가 다르게 보이면 `tools/build-fonts.py`로 폰트를 다시 만드세요.
+글자를 추가했는데 한자가 다르게 보이면 `tools/build-fonts.py`로 폰트를 다시 만드세요. 무공·지역 등의 수치를 바꿨다면 `node tools/build-manual.mjs`로 설명서도 갱신하세요.
 
 ## 알아 두기
 

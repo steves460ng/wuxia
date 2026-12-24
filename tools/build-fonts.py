@@ -6,7 +6,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 src, root = sys.argv[1], os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-text = ''.join(open(f, encoding='utf8').read() for f in glob.glob(root + '/src/**/*.js', recursive=True) + [root + '/index.html'] if 'vendor' not in f)
+text = ''.join(open(f, encoding='utf8').read() for f in glob.glob(root + '/src/**/*.js', recursive=True) + [root + '/index.html', root + '/tools/build-manual.mjs'] if 'vendor' not in f)
 ks = {bytes([a, b]).decode('euc-kr') for a in range(0xB0, 0xC9) for b in range(0xA1, 0xFF)}
 base = {chr(c) for c in range(32, 127)} | {c for c in text if ord(c) > 126}
 han = {c for c in text if '\u4e00' <= c <= '\u9fff'}

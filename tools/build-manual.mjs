@@ -1,0 +1,134 @@
+// 플레이 설명서(manual/index.html)를 게임 데이터에서 만든다. 사용: node tools/build-manual.mjs
+import { writeFileSync, readdirSync, readFileSync } from 'node:fs';
+import { REGIONS, DUNGEONS, DENS, NPCS, QUESTS } from '../src/data/world.js';
+import { FACTIONS, FAC, SPECIES, ATT, isDemon } from '../src/data/factions.js';
+import { CLASSES, STATS, SK, SECT_REQ, SECTS, EL, skillPow, modText, MAX_SK } from '../src/data/skills.js';
+import { ST, RAR, GACHA, FORMS, PETS, PITY, enhChance, MAX_ENH } from '../src/data/items.js';
+const root = new URL('../', import.meta.url), P = readFileSync(new URL('src/game/player.js', root), 'utf8'), cost = JSON.parse(P.match(/sectCost = i => (\[[^\]]+\])/)[1]);
+const traits = [...readFileSync(new URL('src/game/tower.js', root), 'utf8').matchAll(/h: '(.)', n: '([^']+)', d: '([^']+)', c: '([^']+)'/g)].map(m => m.slice(1));
+const F = n => n.toLocaleString('ko-KR'), have = new Set(readdirSync(new URL('manual/img', root))), size = f => { const b = readFileSync(new URL('manual/img/' + f, root)); return b.toString('latin1', 12, 16) === 'VP8 ' ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : (() => { throw Error('크기를 읽을 수 없는 그림: ' + f); })(); };
+const img = (n, alt, c = '') => { const f = n + '.webp'; if (!have.has(f)) throw Error('그림 없음: ' + f); const [w, h] = size(f); return `<img src="img/${f}" width="${w}" height="${h}" alt="${alt}" loading="lazy"${c ? ` class="${c}"` : ''}>`; };
+const wide = (n, cap) => `<figure class="wide">${img(n, cap)}<figcaption>${cap}</figcaption></figure>`;
+const shots = (...a) => `<div class="shots">${a.map(([n, cap]) => `<figure>${img(n, cap)}<figcaption>${cap}</figcaption></figure>`).join('')}</div>`;
+const tbl = (h, r) => `<div class="tb"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x => `<tr>${x.map((y, i) => `<td data-h="${h[i]}">${y}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const kv = a => `<dl>${a.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const ul = (...a) => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`, ol = (...a) => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`, tip = x => `<p class="tip">${x}</p>`;
+const fac = f => `<span class="fc${isDemon(f) ? ' dm' : ''}">${FAC[f].n}</span>`, facs = a => a.map(fac).join(' ');
+const T = { hit: '단일 근접', cone: '전방 부채꼴', buff: '강화', dash: '돌진', nova: '주위 광역', aoe: '지정 광역', passive: '상시', proj: '투사체', chain: '연쇄', blink: '이동', heal: '치유', summon: '소환' };
+function skill(k) {
+  const n = k.hits || k.ticks || k.n_ || 1, a = [T[k.t], STATS[k.st][0], SECTS.includes(k.own) ? `평판 ${F(SECT_REQ[k.i])} · 금화 ${F(cost[k.i])}` : `레벨 ${k.req}`], b = [];
+  if (k.m) b.push(`위력 ${Math.round(k.m * 100)}%${n > 1 ? ` × ${n}` : ''}`); if (k.mods) b.push(modText(k.mods) + (k.t === 'passive' ? ' (1성마다)' : '')); if (k.dur) b.push(`${k.dur}초 지속`); if (k.cd) b.push(`재사용 ${k.cd}초`); if (k.mp) b.push(`내력 ${k.mp}`);
+  const c = (EL[k.el] || ['#e8dcb8', '#8a7a5a']); return `<li><span class="hj" style="--a:${c[0]};--b:${c[1]}">${k.h}</span><div><b>${k.n}</b><small>${a.join(' · ')}</small><p>${k.d}</p>${b.length ? `<em>${b.join(' · ')}</em>` : ''}</div></li>`;
+}
+const skills = f => `<ul class="sk">${Object.values(SK).filter(k => k.own === f).map(skill).join('')}</ul>`;
+const boss = f => Object.values(SPECIES).filter(s => s.fac === f && s.rank === 2).map(s => s.n), fold = (t, b, o) => `<details${o ? ' open' : ''}><summary>${t}</summary>${b}</details>`;
+const where = f => REGIONS.filter(r => r.loc.includes(f) || r.dem.includes(f)).map(r => r.n), rate = (g, i) => g.w[i] ? (g.w[i] / g.w.reduce((a, b) => a + b, 0) * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '-';
+const lv = d => `${d.lv[0]}~${d.lv[1]}`;
+const NPCD = { potion: '회복약, 강화 단약, 이동 부적', gear: '현재 레벨에 맞는 장비', smith: '강화 주문서', store: '물건 보관 100칸. 영생모드 인물끼리는 창고를 함께 쓰고, 하드모드 인물은 저마다 따로 씁니다', tele: '다른 지역으로 이동', envoy: '문파 평판 올리기, 무공 전수', gacha: '장비·화신·영물 뽑기', merc: '10분 동안 함께 싸우는 용병. 최대 두 명', bounty: '반복 의뢰', inn: '휴식, 잃은 경험치 되찾기, 능력치 초기화' };
+const HUD = [[27, 5, '인물 정보', '레벨, 생명력(빨강), 내력(파랑), 전투력. 아래 칸은 금화와 원보입니다.'], [83, 7, '작은 지도', '누르면 전체 지도가 열립니다. 빨강은 적, 초록은 우호, 분홍은 우두머리입니다.'], [91, 19, '메뉴', '가방, 무공, 뽑기, 강화 등 모든 창이 여기에 있습니다. 빨간 점은 할 일이 있다는 뜻입니다.'], [28, 22, '현재 임무', '누르면 목표 근처로 걸어갑니다.'], [50, 33, '대상 정보', '지금 노리는 적의 이름, 레벨, 남은 생명력입니다.'], [50, 66, '소식', '전리품, 도감, 강호 소식이 흐릅니다.'], [16, 74, '부적', '왼쪽은 순간이동, 오른쪽은 마을 귀환입니다.'], [18, 86, '조이스틱', '밀면 그쪽으로 걷습니다. 땅을 눌러도 갑니다.'], [76, 79, '자동', '켜면 알아서 사냥하고 줍습니다.'], [91, 79, '공격', '가까운 적을 공격합니다.'], [55, 90, '무공 칸', '누르면 사용, 길게 누르면 자동 사용을 켜고 끕니다. 테두리가 밝으면 자동 사용 중입니다.'], [83, 95, '회복약', '생명력과 내력을 채웁니다. 자동으로도 씁니다.']];
+const S = [];
+const sec = (id, t, b) => S.push({ id, t, b });
+sec('start', '시작하기', `${wide('cover', '처음 화면. 인물은 셋까지 만들 수 있습니다')}
+${ol('빈 자리를 눌러 <b>세가</b>를 고릅니다. 세가가 곧 직업입니다. 처음이라면 튼튼한 하북팽가나 만능인 남궁세가가 편합니다.', '이름과 성별을 정하고 <b>하드모드</b>와 <b>영생모드</b> 가운데 하나를 고릅니다.', '[강호 출도]를 누르면 낙양성에서 시작합니다. <b>[자동]</b>을 켜면 바로 사냥합니다.', '왼쪽 위 임무를 따라가면 강화, 뽑기, 문파, 거점, 공성전을 차례로 배웁니다.')}
+${tip('저장은 자동이지만 <b>이 브라우저에만</b> 남습니다. 기기를 바꾸거나 방문 기록을 지우기 전에 <a href="#save">저장 코드</a>를 복사해 두세요.')}`);
+sec('hard', '하드모드와 유해', `<p>이 게임의 가장 큰 특징입니다. 모드는 인물을 만들 때 고르고 나중에 바꿀 수 없습니다.</p>
+${tbl(['', '하드모드 (기본)', '영생모드'], [['죽으면', '<b>끝입니다.</b> 인물이 사라지고 그 자리에 유해가 남습니다', '마을에서, 또는 원보 20으로 제자리에서 부활합니다'], ['잃는 것', '인물 전부. 유품 일부만 유해에 남습니다', '현재 레벨 경험치의 4%. 객잔에서 금화로 되찾습니다'], ['공성전에서 죽으면', '역시 끝입니다. 유해는 성문 앞에 남습니다', '잃는 것 없이 전장으로 돌아갑니다'], ['비무대에서 지면', '죽지 않습니다', '죽지 않습니다'], ['창고', '그 인물만 씁니다', '영생모드 인물끼리 함께 씁니다']])}
+${shots(['u_create', '모드는 이름 아래에서 고릅니다'], ['u_perish', '하드모드에서 쓰러지면 나오는 화면'], ['u_corpse', '죽은 자리에 남은 유해'], ['u_relic', '유해를 눌러 유품을 거둡니다'])}
+<h3>유해에 남는 것</h3>
+${ul('<b>무기</b>는 반드시 남습니다.', '입고 있던 나머지 장비는 하나마다 절반의 확률로 남습니다.', '가방과 창고의 영웅 등급 이상, 또는 +7 이상 장비는 하나마다 34% 확률로 남습니다. 장비는 모두 합쳐 8개까지입니다.', '장비의 <b>강화 수치와 옵션은 그대로</b>입니다.', '무공 비급, 강화 주문서, 파멸 방지 부적, 문파 공헌패는 절반이 남습니다. 살아서 올린 레벨 10마다 비급이 한 권씩 더해집니다.', '금화는 30%가 남습니다.')}
+<h3>유품 거두기</h3>
+${ol('처음 화면과 지도에서 유해가 있는 곳을 확인합니다.', '아무 인물로나 그곳에 찾아갑니다. 어느 모드의 인물이든 거둘 수 있습니다.', '붉은 이름의 유해를 누르고 [유품 거두기]를 누릅니다. 가방이 가득 차면 못 담은 장비는 유해에 남습니다.')}
+<p>유해는 최근 10구까지 남고, 시간이 지나도 사라지지 않습니다. 다른 세가의 무기는 착용할 수 없으니, 무기까지 물려받으려면 같은 세가로 시작하세요.</p>
+<h3>하드모드에서 오래 살기</h3>
+${ul('<b>위급하면 자동 귀환</b>이 기본으로 켜져 있습니다. 자동 사냥 중 위험해지면 귀환 부적으로 빠져나옵니다. [자동]을 껐을 때는 작동하지 않습니다.', '귀환 부적과 순간이동 부적을 늘 넉넉히 들고 다니세요. 회복약 자동 구매를 켜 두면 귀환 부적도 떨어졌을 때 사 줍니다.', '자동 사냥은 레벨이 비슷한 우두머리 곁을 피합니다. 우두머리는 준비를 마치고 직접 도전하세요.', '새 지역에는 그 지역의 시작 레벨보다 두세 단계 높을 때 들어가면 안전합니다.', '공성전은 죽으면 끝이니 용병 부대를 넉넉히 데려가세요.')}`);
+sec('screen', '화면 보는 법', `<div class="hud"><div class="hp">${img('u_hud', '사냥 중인 게임 화면')}${HUD.map(([x, y], i) => `<i style="left:${x}%;top:${y}%">${i + 1}</i>`).join('')}</div><ol class="hl">${HUD.map(h => `<li><b>${h[2]}</b> ${h[3]}</li>`).join('')}</ol></div>
+${shots(['u_menu', '메뉴를 펼친 모습'], ['u_lmap', '지도. 누른 곳으로 걸어갑니다'])}
+<h3>이름 색</h3>${ul('<b>흰색</b> 보통 적. 공격할 수 있습니다.', '<b>◆</b>가 붙으면 정예, <b>❖</b>가 붙으면 우두머리입니다.', '<b class="g">초록색</b>은 우호적인 강호인입니다. 공격할 수 없고 싸울 때 거듭니다.', '<b class="s">하늘색</b>은 우리 편입니다.')}`);
+sec('control', '조작과 단축키', `${tbl(['', '휴대폰', 'PC'], [['이동', '왼쪽 조이스틱, 땅 누르기', '땅 클릭, WASD, 방향키'], ['공격·대화', '대상 누르기, [공격]', '대상 클릭, 스페이스'], ['자동 사냥', '[자동]', 'F'], ['무공', '칸 누르기', '숫자 1~8'], ['무공 자동 사용', '칸 길게 누르기', '칸 오른쪽 클릭'], ['확대·축소', '두 손가락', '마우스 휠']])}
+<h3>PC 단축키</h3><p class="keys">${[['Q', '회복약'], ['Z', '운기단'], ['X', '순간이동'], ['V', '귀환'], ['I', '가방'], ['C', '인물'], ['K', '무공'], ['P', '문파'], ['G', '뽑기'], ['M', '지도'], ['O', '세력'], ['J', '임무'], ['Esc', '창 닫기']].map(([k, v]) => `<span><kbd>${k}</kbd>${v}</span>`).join('')}</p>`);
+sec('auto', '자동 사냥과 자리 비움', `<p>[자동]을 켜면 적을 찾아 싸우고, 무공과 회복약을 쓰고, 전리품을 줍습니다. 켠 자리 주변에서 사냥하므로 원하는 곳까지 걸어간 뒤 켜는 것이 좋습니다.</p>
+${shots(['u_set', '설정 → 사냥'])}
+${kv([['회복약을 쓰는 생명력', '이 비율 아래로 내려가면 회복약을 씁니다. 어려운 곳에서는 높이세요.'], ['정예 포함·우두머리 포함', '자동 사냥이 강한 적도 노릴지 정합니다.'], ['위급하면 자동 귀환', '위험해지면 귀환 부적으로 빠져나옵니다. 하드모드는 기본으로 켜져 있습니다.'], ['회복약 자동 구매', '10개 아래로 떨어지면 사냥터에서 50개를 삽니다. 마을보다 20% 비쌉니다.'], ['자동 판매 등급', '고른 등급 이하의 장비를 주울 때 바로 금화로 바꿉니다.']])}
+<h3>자리 비움</h3><p>게임을 닫거나 다른 앱에 다녀와도 5분 넘게 비웠다면 보상을 받습니다. 최대 8시간까지 쌓입니다. 비운 사이에는 죽지 않습니다.</p>`);
+sec('grow', '성장', `${shots(['u_char', '인물 창. 능력치와 전투 능력'], ['u_skill', '무공 창'], ['u_skv', '무공을 눌러 자세히 보기'])}
+<h3>능력치</h3><p>레벨이 오를 때마다 점수를 받습니다. [추천대로 분배]를 쓰면 세가에 맞게 나눠 줍니다.</p>
+${tbl(['능력치', '하는 일'], Object.values(STATS).map(s => [`<b>${s[0]}</b>`, s[1]]))}
+<h3>무공 성취</h3>
+${ul('무공은 쓸수록 숙련되고, 무공 점수로도 올립니다. 점수는 레벨업과 <b>무공 비급</b>으로 얻습니다.', `무공마다 <b>결정 능력치</b>가 하나 있습니다. 최대 성취는 그 능력치를 5로 나눈 값이고, ${MAX_SK}성이 끝입니다.`, '결정 능력치가 높으면 위력도 함께 오릅니다.')}
+${tip('구파일방 무공을 고를 때는 내가 많이 올린 능력치를 쓰는 문파를 고르세요. 그래야 성취를 끝까지 올릴 수 있습니다.')}`);
+sec('class', '다섯 세가', `<p>위력은 1성일 때 공격력에 대한 비율입니다. 성취가 1성 오를 때마다 약 5.5%씩 늘고 결정 능력치에 따라 더 오릅니다.</p>
+${Object.entries(CLASSES).map(([id, c]) => `<article id="c-${id}"><h3>${c.n} <small>${c.job}</small></h3>${img('k_' + id, c.n + '의 무공')}<p>${c.d}</p><p class="st">${Object.entries(c.base).map(([k, v]) => `<span${k === c.main ? ' class="on"' : ''}>${STATS[k][0]} ${v}</span>`).join('')}</p>${fold(`${c.n} 무공 ${Object.values(SK).filter(k => k.own === id).length}종`, skills(id))}</article>`).join('')}`);
+sec('sect', '구파일방 무공', `<p>세가 무공 말고도 <b>세 문파</b>까지 무공을 더 배울 수 있습니다. 환골탈태하면 네 문파로 늘어납니다.</p>
+${shots(['u_sect', '문파 창. 평판을 한눈에 봅니다'], ['u_sect1', '문파를 누르면 전수 무공이 나옵니다'])}
+${ol('배우고 싶은 문파가 <b>토착 세력인 지역</b>에서 사대마교 적을 쓰러뜨리면 평판이 오릅니다. 문파 공헌패를 바치면 50이 오릅니다.', `평판 ${SECT_REQ[0]}부터 첫 무공을 배웁니다. 앞 단계를 익혀야 다음 단계를 배웁니다.`, '배운 무공은 자동으로 빈 단축 칸에 들어갑니다. 무공 창에서 칸을 바꿀 수 있습니다.')}
+${tbl(['단계', '필요 평판', '금화'], SECT_REQ.map((r, i) => [`${i + 1}단계`, F(r), F(cost[i])]))}
+${tip('파문하면 그 문파의 무공을 잃는 대신 자리가 빕니다.')}
+${SECTS.map(f => fold(`<span class="fh">${FAC[f].h}</span>${FAC[f].n}<small>${where(f).join(', ')}</small>`, `<p>${FACTIONS.find(x => x.id === f).desc}</p>${skills(f)}`)).join('')}`);
+sec('rep', '평판과 우호', `<p>열아홉 세력마다 평판이 따로 있습니다. 누군가를 치면 그 세력의 평판은 내려가고, 맞서는 세력의 평판은 오릅니다.</p>
+${tbl(['관계', '평판', '뜻'], [[`<b style="color:${ATT[0].c}">${ATT[0].n}</b>`, `${F(ATT[0].min)} 이상`, '공격하지 않습니다. 싸울 때 거들고, 동행이 무료입니다'], [`<b style="color:${ATT[1].c}">${ATT[1].n}</b>`, `${F(ATT[1].min)} 이상`, '공격하지 않습니다. 싸울 때 거들고, 거래와 동행을 청할 수 있습니다'], [`<b style="color:${ATT[2].c}">${ATT[2].n}</b>`, `-500 ~ ${F(ATT[1].min - 1)}`, '사냥할 수 있습니다. 일부는 먼저 덤빕니다'], [`<b style="color:${ATT[3].c}">${ATT[3].n}</b>`, '-500 미만', '보이면 덤벼듭니다']])}
+${shots(['u_friend', '우호적인 강호인에게 말을 건 모습'])}
+${ul('<b>거래</b> 그 세력의 물자를 싸게 삽니다.', '<b>동행 부탁</b> 5분 동안 함께 싸웁니다.', '<b>선물</b> 금화를 주고 평판을 올립니다.', '거점이나 성을 차지한 세력에 따라서도 그 땅에 사는 이들의 태도가 달라집니다.')}`);
+sec('region', '여덟 지역', `<p>지역마다 마을 하나, 성 하나, 거점 셋이 있습니다. 마을의 전송 술사나 천하 지도에서 이동합니다.</p>${shots(['u_world', '천하 지도'])}
+${REGIONS.map((r, i) => `<article id="r${i}"><h3>${r.n} <small>레벨 ${lv(r)}</small></h3>${img('r' + i, r.n)}<p>${r.d}</p>${kv([['마을', r.town], ['성', `${r.castle} (처음 주인: ${FAC[r.own].n})`], ['토착 세력', facs(r.loc)], ['침입 세력', facs(r.dem)], ['던전·마굴', [...DUNGEONS, ...DENS].filter(d => d.reg === i).map(d => `<a href="#${d.id}">${d.n}</a>`).join(', ') || '없음']])}</article>`).join('')}`);
+sec('dungeon', '던전과 마굴', `<p>던전은 3층, 마굴은 2층입니다. 지도에서 보라색 출입구를 찾아 들어갑니다. 맨 아래층에 주인이 있고, 쓰러뜨리면 20분 뒤 다시 나타납니다. 지역의 우두머리는 8분입니다.</p>
+<h3>다섯 던전</h3>${DUNGEONS.map(d => `<article id="${d.id}"><h4>${d.n} <small>레벨 ${lv(d)}</small></h4>${img(d.id, d.n + ' 최하층')}<p>${d.d}</p>${kv([['위치', REGIONS[d.reg].n], ['주인', `<b>${SPECIES[d.lord].n}</b>`], ['나오는 세력', facs(d.fac)]])}</article>`).join('')}
+<h3>네 마굴</h3><p>사대마교의 본거지입니다. 적이 모두 마교라 평판을 쌓기에 가장 좋습니다.</p>${DENS.map(d => `<article id="${d.id}"><h4>${d.n} <small>레벨 ${lv(d)}</small></h4>${img(d.id, d.n + ' 최하층')}<p>${d.d}</p>${kv([['위치', REGIONS[d.reg].n], ['주인', '<b>' + (d.lord ? SPECIES[d.lord].n : boss(d.fac[0]).at(-1)) + '</b>'], ['나오는 세력', facs(d.fac)]])}</article>`).join('')}`);
+sec('foe', '세력과 우두머리', `<p>세력마다 잡졸 8종, 정예 4종, 우두머리 3종이 있어 모두 ${Object.keys(SPECIES).length}종입니다. 처치한 적은 도감에 오르고, 같은 적을 1·25·100회 처치할 때마다 원보를 받습니다.</p>${shots(['u_book', '도감'])}
+${['세가', ...new Set(FACTIONS.map(f => f.grp).filter(g => g !== '세가'))].map(g => `<h3>${g}</h3>${tbl(['세력', '우두머리', '나오는 지역'], FACTIONS.filter(f => f.grp === g).map(f => [`<b>${f.n}</b>`, boss(f.id).join('<br>'), where(f.id).join('<br>') || '던전']))}`).join('')}`);
+sec('town', '마을 사람들', `${wide('town', '낙양성. 마을 안에서는 적이 덤비지 않습니다')}${tbl(['이름', '하는 일'], NPCS.filter(n => NPCD[n.k]).map(n => [`<b class="nm">${n.n}</b><span class="d">${n.t}</span>`, NPCD[n.k]]))}
+${shots(['u_shop', '잡화상'], ['u_merc', '용병 고용'], ['u_inn', '객잔'])}
+<h3>쓰는 물건</h3>${tbl(['물건', '효과', '값'], Object.values(ST).map(s => [`<b style="color:${s.c}">${s.n}</b>`, s.d, s.p ? `금화 ${F(s.p)}` : '비매품']))}<p class="d">값은 기준값이며 위엄과 지역에 따라 달라집니다.</p>`);
+sec('gear', '장비와 강화', `${shots(['u_bag', '가방. 150칸까지 담습니다'], ['u_item', '장비를 누르면 자세히 봅니다'], ['u_forge', '강화 창'])}
+<h3>등급</h3>${tbl(['등급', '기본 능력 배율', '옵션 수'], RAR.map(r => [`<b style="color:${r.c}">${r.n}</b>`, `${r.m}배`, r.op]))}
+<h3>강화</h3><p>+${MAX_ENH}까지 올릴 수 있습니다. 안전 구간을 넘어 실패하면 장비가 <b>증발</b>합니다. 파멸 방지 부적을 쓰면 실패해도 장비가 남습니다.</p>
+${tbl(['단계', '무기', '방어구', '장신구'], Array.from({ length: MAX_ENH }, (_, e) => [`+${e} → +${e + 1}`, ...['weapon', 'armor', 'ring'].map(k => { const c = enhChance({ k, e }); return c === 1 ? '<b class="g">안전</b>' : Math.round(c * 1000) / 10 + '%'; })]))}
+${tip('같은 장비가 둘 있을 때 하나만 안전 구간 너머로 올리세요. 축복받은 주문서는 한 번에 +1~+3이 오르니 안전 구간 끝에서 쓰면 이득입니다.')}`);
+sec('gacha', '뽑기, 화신과 영물', `<p>원보로 뽑습니다. 원보는 임무, 정예와 우두머리, 도감, 비무대에서 얻으며 <b>실제 결제는 없습니다.</b> 11회를 한꺼번에 뽑으면 10회 값이고, 마지막 하나는 희귀 이상입니다. ${PITY}회 안에 영웅 이상이 반드시 나옵니다.</p>
+${tbl(['등급', '장비', '화신', '영물'], RAR.map((r, i) => [`<b style="color:${r.c}">${r.n}</b>`, rate(GACHA.gear, i), rate(GACHA.form, i), rate(GACHA.pet, i)]))}
+<p>장비는 1회 원보 ${GACHA.gear.one}, 화신과 영물은 1회 원보 ${GACHA.form.one}입니다.</p>
+${shots(['u_gacha', '뽑기 창'], ['u_pull', '11회 뽑기 결과'], ['u_card', '화신 목록'], ['u_syn', '합성'])}
+${ul(`<b>화신</b> ${FORMS.length}종. 고수의 모습으로 변신해 공격속도와 능력치가 오릅니다.`, `<b>영물</b> ${PETS.length}종. 함께 다니며 싸우고 능력치를 올려 줍니다.`, '<b>합성</b> 같은 등급의 여분 카드 4장으로 한 장을 만듭니다. 한 등급 위가 나올 확률은 일반부터 35·30·25·18·10%입니다.', '카드는 가지고만 있어도 공격력과 생명력이 조금씩 오릅니다.')}
+${fold('화신 목록', tbl(['등급', '이름', '효과'], FORMS.map(f => [`<b style="color:${RAR[f.r].c}">${RAR[f.r].n}</b>`, f.n, modText(f.mods)])))}${fold('영물 목록', tbl(['등급', '이름', '효과'], PETS.map(f => [`<b style="color:${RAR[f.r].c}">${RAR[f.r].n}</b>`, f.n, modText(f.mods)])))}`);
+sec('post', '거점과 쟁탈전', `<p>지역마다 서로군, 동로군, 중로군 거점이 있습니다. 세력끼리도 실시간으로 뺏고 빼앗깁니다.</p>${shots(['u_post', '세력 창의 거점 탭'], ['u_war', '쟁탈전이 벌어진 거점'])}
+${ol('거점의 수비병을 모두 쓰러뜨립니다.', '깃발 옆에 <b>4초</b> 서 있으면 내 방파의 거점이 됩니다.', '세력 창에서 수비를 강화하면 덜 빼앗깁니다.')}
+<p>거점 하나마다 경험치 +1%, 금화 +2%가 붙고 매분 금화가 들어옵니다.</p>`);
+sec('siege', '공성전', `${wide('castle', '화산의 동관. 성은 지역마다 하나씩 있습니다')}
+${ol('성이나 지도, 세력 창에서 <b>선전포고</b>합니다. 용병 부대를 0~3부대 고를 수 있습니다.', '<b>외성문</b>과 <b>내성문</b>을 차례로 부숩니다.', '<b>성주</b>를 쓰러뜨립니다.', '<b>옥좌</b> 위에서 6초를 버티면 성을 차지합니다.')}
+${shots(['u_siege', '선전포고 창'], ['u_siegeb', '성문을 두드리는 모습'], ['u_realm', '세력 창의 성 탭'])}
+${ul('제한 시간은 12분입니다. 원군이 32초마다 도착하고, 평판이 우호 이상인 토착 세력도 거듭니다.', '성 하나마다 경험치 +3%, 금화 +5%, 공격력 +1%가 붙고 세금이 쌓입니다. 금고에는 600분치까지 쌓이니 가끔 걷으세요.', '빼앗은 성은 <b>침공</b>을 받습니다. 알림이 오면 40초 안에 직접 막을지 정합니다. 맡겨 두면 수비 단계로 승패가 갈립니다.', '직접 막을 때는 다섯 차례의 공세를 버티면 이깁니다.')}
+${tip('영생모드에서는 공성전에서 죽어도 경험치를 잃지 않습니다. 하드모드에서는 끝입니다.')}`);
+sec('tower', '천하비무대', `<p>메뉴의 [비무]에서 우두머리와 1대1로 겨룹니다. 층은 끝없이 이어지고 10층마다 두목이 나옵니다. 제한 시간은 3분입니다.</p>${shots(['u_tower', '상대와 특성을 미리 봅니다'], ['u_trialb', '비무 중'])}
+<p>한 층을 이길 때마다 공격력과 생명력이 <b>영구히 0.5%씩</b> 오릅니다. 져도 잃는 것이 없으니, 하드모드에서도 마음껏 도전하세요.</p>
+<h3>상대의 특성</h3>${tbl(['특성', '효과'], traits.map(t => [`<span class="nm"><b class="fh" style="color:${t[3]}">${t[0]}</b><b>${t[1]}</b></span>`, t[2]]))}`);
+sec('reborn', '환골탈태', `<p>레벨 99가 되면 메뉴의 [환생]에서 레벨 1로 다시 태어납니다. 장비, 무공, 성, 거점, 평판, 비무대 기록은 그대로입니다.</p>${shots(['u_reborn', '환생 창'])}
+${tbl(['환생 한 번마다', ''], [['공격력·생명력', '+20%'], ['방어력', '+10%'], ['모든 능력치', '+5'], ['경험치', '+50%'], ['아이템 획득', '+10%'], ['익힐 수 있는 문파', '3개에서 4개로 (첫 환생)'], ['선물', '원보 1,000 · 파멸 방지 부적 3 · 무공 비급 5']])}<p>환생할수록 강호의 적도 함께 강해집니다.</p>`);
+const rw = r => Object.entries(r).map(([k, v]) => k === 'gold' ? `금화 ${F(v)}` : k === 'gem' ? `원보 ${F(v)}` : `${ST[k].n} ${v}`).join(', ');
+sec('quest', '임무와 현상금', `${shots(['u_quest', '주 임무'], ['u_bounty', '현상금'])}<p>주 임무는 ${QUESTS.length}개이고 차례로 이어집니다. 현상금은 지금 있는 지역의 적을 잡는 반복 의뢰입니다.</p>${fold('주 임무 전체 보기', tbl(['임무', '할 일', '보상'], QUESTS.map((q, i) => [`${i + 1}. <b>${q.n}</b>`, q.d, rw(q.rw)])))}`);
+sec('save', '저장과 옮기기', `${shots(['u_save', '설정 → 저장'])}${ul('20초마다, 그리고 창을 닫을 때 자동으로 저장합니다.', '<b>저장 코드 복사</b>를 눌러 나온 글을 메모장 같은 곳에 보관하세요.', '다른 기기에서는 처음 화면의 [저장 코드 불러오기]에 붙여 넣으면 이어집니다.', '저장 코드에는 인물 한 명이 담깁니다. 유해와 영생모드 공용 창고는 옮겨지지 않습니다.')}`);
+sec('guide', '추천 순서', ol('<b>레벨 1~12</b> 낙양평야에서 자동 사냥. 임무로 받은 주문서로 무기를 +6, 방어구를 +4까지 안전하게 올립니다.', '<b>원보가 모이면</b> 장비 11회 뽑기를 먼저 합니다. 화신과 영물은 그다음입니다.', '<b>평판 100</b>이 되면 결정 능력치가 맞는 문파의 첫 무공을 배웁니다. 상시 무공이 있는 문파는 꾸준히 이득입니다.', '<b>레벨 10대</b> 첫 거점을 차지하고, 지하묘역과 고독마굴에 도전합니다.', '<b>레벨 20대부터</b> 공성전으로 성을 늘리고 세금을 걷습니다.', '<b>막힐 때마다</b> 비무대에 오릅니다. 영구 강화라 헛수고가 없습니다.', '<b>레벨 99</b>에 환골탈태하고 천하 통일과 비무대 100층을 노립니다.'));
+sec('faq', '자주 묻는 것', [['하드모드 인물을 영생모드로 바꿀 수 있나요?', '없습니다. 반대도 마찬가지입니다. 하드모드가 생기기 전에 만든 인물은 모두 영생모드로 이어집니다.'], ['유해가 지도에 안 보여요.', '유해가 있는 지역이나 던전 층에 들어가야 보입니다. 처음 화면과 천하 지도에 어느 곳인지 나옵니다. 11번째 유해가 생기면 가장 오래된 것부터 사라집니다.'], ['적이 갑자기 공격이 안 돼요.', '이름이 초록색이면 우호 세력입니다. 평판이나 땅 주인이 바뀌어 태도가 달라진 것입니다.'], ['자동 사냥이 자꾸 마을로 돌아와요.', '위급하면 자동 귀환이 작동한 것입니다. 사냥터가 버겁다는 뜻이니 한 단계 낮은 지역으로 옮기거나 장비를 강화하세요. 설정에서 끌 수도 있습니다.'], ['장비가 사라졌어요.', '강화 실패로 증발했거나 자동 판매 등급에 걸린 것입니다. 아끼는 장비는 [잠금]을 걸어 두세요.'], ['화면이 버벅거려요.', '설정 → 화면·소리에서 화질을 낮추세요.']].map(([q, a]) => fold(q, `<p>${a}</p>`)).join(''));
+const css = `@font-face{font-family:GB;src:url(../fonts/gowun-400.woff2);font-weight:400;font-display:swap}@font-face{font-family:GB;src:url(../fonts/gowun-700.woff2);font-weight:700;font-display:swap}@font-face{font-family:HS;src:url(../fonts/hanja-900.woff2);font-display:swap}
+*{box-sizing:border-box}html{scroll-padding-top:66px;background:#14100b;color:#efe4cc;-webkit-text-size-adjust:100%}@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}body{margin:0;font:400 17px/1.75 GB,serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#ffd98a;text-underline-offset:3px}b,h1,h2,h3,h4{font-weight:700}
+header{position:relative;height:min(62vh,460px);display:grid;place-content:center;text-align:center;overflow:hidden}header img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}header:after{content:"";position:absolute;inset:0;background:linear-gradient(#14100b30,#14100b)}header>div{position:relative;z-index:1;padding:0 20px}h1{margin:0;font:900 clamp(52px,13vw,108px)/1.1 HS,serif;color:#ffe6a8;text-shadow:0 3px 18px #000}h1 span{display:block;font:700 clamp(20px,4.6vw,28px)/1.6 GB,serif;color:#efe4cc}header a{display:inline-block;margin-top:16px;padding:11px 26px;border-radius:8px;background:#a8701c;color:#fff;text-decoration:none;font-weight:700}
+nav{position:sticky;top:0;z-index:9;background:#1c150df5;border-bottom:1px solid #5a4425}nav summary{display:none}nav ol{display:flex;flex-wrap:wrap;gap:2px 4px;margin:0 auto;padding:8px 16px;max-width:1120px;list-style:none}nav a{display:block;padding:4px 9px;border-radius:6px;color:#d9ccb0;text-decoration:none;font-size:15px}nav a:hover{background:#3a2a16;color:#fff}
+main{max-width:920px;margin:0 auto;padding:0 18px 80px}section{padding-top:52px}h2{margin:0 0 14px;font-size:30px;line-height:1.35;color:#ffe0a0;border-bottom:1px solid #5a4425;padding-bottom:8px}h3{margin:34px 0 8px;font-size:21px;color:#ffd98a;line-height:1.4}h4{margin:26px 0 8px;font-size:19px}h3 small,h4 small{font-size:15px;font-weight:400;color:#c4b492;margin-left:4px}p{margin:10px 0}ul,ol{padding-left:24px;margin:10px 0}li{margin:5px 0}
+img{display:block;max-width:100%;height:auto;border-radius:8px;background:#241b10}figure{margin:0}figcaption{font-size:15px;color:#c4b492;line-height:1.5;padding-top:6px}.wide{margin:16px 0}.shots{display:flex;flex-wrap:wrap;gap:18px;margin:18px 0}.shots figure{flex:0 1 200px;min-width:0}article>img{width:100%;margin:8px 0 12px}
+.tb{margin:12px 0}table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55}th{text-align:left;color:#ffd98a;font-weight:700;border-bottom:2px solid #5a4425;padding:6px 10px 6px 0}td{border-bottom:1px solid #3a2d1a;padding:7px 10px 7px 0;vertical-align:top}th:first-child,td:first-child{min-width:4.4em}td .nm{white-space:nowrap}td .nm+.d{display:block}dl{margin:10px 0}dl div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:6px 0;border-bottom:1px solid #3a2d1a}dt{color:#c4b492}dd{margin:0}
+.tip{background:#2a2012;border-radius:8px;padding:12px 16px}.d{color:#c4b492;font-weight:400}.g{color:#7be07b}.s{color:#7fd4ff}.fc{display:inline-block;margin-right:8px;color:#a8e0a0}.fc.dm{color:#ff9a88}
+details{border:1px solid #4a381f;border-radius:8px;margin:10px 0;background:#1b140c}summary{cursor:pointer;padding:12px 16px;font-weight:700;min-height:48px}summary small{font-weight:400;color:#c4b492;margin-left:10px;font-size:14.5px}details>:not(summary){margin-left:16px;margin-right:16px}.fh{font-family:HS,serif;font-size:21px;color:#ffd98a;margin-right:9px;font-weight:400}
+.sk{list-style:none;padding:0 0 8px}.sk li{display:grid;grid-template-columns:46px 1fr;gap:13px;padding:11px 0;margin:0;border-top:1px solid #3a2d1a}.hj{width:46px;height:46px;border-radius:7px;display:grid;place-items:center;font:900 25px/1 HS,serif;color:#fff;background:linear-gradient(var(--b),#140e08);border:2px solid var(--a);text-shadow:0 1px 3px #000}.sk small{display:block;font-size:15px;color:#c4b492;line-height:1.5}.sk p{margin:2px 0;line-height:1.55}.sk em{font-style:normal;font-size:15px;color:#ffd98a;line-height:1.5;display:block}
+.st span{display:inline-block;margin:0 14px 4px 0}.st .on{color:#ffd98a;font-weight:700}.keys span{display:inline-block;margin:0 18px 9px 0}kbd{display:inline-block;min-width:32px;text-align:center;padding:1px 8px;margin-right:7px;border:1px solid #7a5c30;border-bottom-width:3px;border-radius:6px;background:#2a2012;font:700 15px GB,serif}
+.hud{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:28px;align-items:start;margin:16px 0}.hp{position:relative}.hp i{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#ffe08a;color:#1a1208;font:700 15px/26px GB,serif;text-align:center;box-shadow:0 0 0 2px #1a1208}.hl{padding-left:0;list-style:none;counter-reset:n;margin:0}.hl li{counter-increment:n;position:relative;padding-left:36px;margin:0 0 9px;line-height:1.6}.hl li:before{content:counter(n);position:absolute;left:0;top:2px;width:25px;height:25px;border-radius:50%;background:#ffe08a;color:#1a1208;font:700 14px/25px GB,serif;text-align:center}
+footer{border-top:1px solid #5a4425;margin-top:60px;padding-top:18px;font-size:15px;color:#c4b492}a:focus-visible,summary:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+@media (max-width:760px){nav summary{display:block;padding:11px 18px}nav details{border:0;border-radius:0;margin:0;background:none}nav ol{display:grid;grid-template-columns:1fr 1fr;max-height:68vh;overflow:auto;padding:0 12px 12px;margin:0!important}nav a{padding:10px 8px;font-size:16px}.shots{gap:16px 12px}.shots figure{flex:0 1 calc(50% - 6px)}.hud{grid-template-columns:1fr}.hp{max-width:340px;margin:0 auto}dl div{grid-template-columns:104px 1fr}h2{font-size:26px}th,td{padding-right:8px}table{font-size:15.5px}}`;
+const html = `<!DOCTYPE html>
+<!-- tools/build-manual.mjs가 만든 파일입니다. 고치려면 그 스크립트를 고치세요. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>천하쟁패 플레이 설명서</title><meta name="description" content="싱글플레이 무협 RPG 천하쟁패의 지역, 던전, 무공, 문파, 시스템 설명서"><meta name="theme-color" content="#14100b"><link rel="icon" href="../icon.svg"><style>${css}</style></head><body>
+<header id="top">${img('r3', '')
+  .replace(' loading="lazy"', '')}<div><h1>天下爭覇<span>천하쟁패 플레이 설명서</span></h1><a href="../">게임 하러 가기</a></div></header>
+<nav aria-label="목차"><details open id="toc"><summary>목차</summary><ol>${S.map(s => `<li><a href="#${s.id}">${s.t}</a></li>`).join('')}</ol></details></nav>
+<main>${S.map(s => `<section id="${s.id}"><h2>${s.t}</h2>${s.b}</section>`).join('\n')}
+<footer><p>표의 수치는 게임 데이터에서 그대로 가져왔습니다. 화면은 개발용으로 꾸민 인물로 찍어, 처음 시작할 때와 다를 수 있습니다.</p></footer></main>
+<script>const t=document.getElementById('toc'),m=matchMedia('(max-width:760px)'),f=()=>{t.open=!m.matches};f();m.onchange=f;t.addEventListener('click',e=>{if(e.target.closest('a')&&m.matches)t.open=false});addEventListener('hashchange',()=>{const e=document.getElementById(location.hash.slice(1)),d=e&&e.closest('details');if(d)d.open=true})</script></body></html>
+`;
+writeFileSync(new URL('manual/index.html', root), html); const used = new Set([...html.matchAll(/img\/([\w]+\.webp)/g)].map(m => m[1])); console.log(`manual/index.html ${html.length >> 10}KB, 장 ${S.length}, 그림 ${used.size}`, '안 쓰는 그림:', [...have].filter(f => !used.has(f)).join(' ') || '없음');

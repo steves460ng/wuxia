@@ -101,3 +101,4 @@ body.touch #act{left:auto;right:calc(10px + var(--sr));transform:none;display:gr
 
 .mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mode button{border:2px solid var(--line);border-radius:8px;background:#120c07;padding:7px 8px;min-height:52px;text-align:center;line-height:1.3}.mode button b{display:block;font-size:16px}.mode button small{font-size:12.5px;color:var(--dim)}.mode .on{border-color:#ffe08a;background:#4a3417}.mode .on small{color:var(--txt)}
 .fal{padding:8px 14px;font-size:14.5px;line-height:1.45}
+a.btn{text-decoration:none}.tm .fal{grid-column:1/-1}@media (max-height:520px){.fal div{display:inline-block;margin-right:16px}}
