@@ -17,7 +17,7 @@ const OPT = { atk: [.03, .07], def: [.03, .07], hp: [.03, .07], mp: [.04, .1], c
 export const isStat = k => k in { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 };
 let uid = Date.now() % 1e9;
 export function rollRarity(luck = 0) { // luck: 0 일반 몹, 1 정예, 2 우두머리
-  const w = [[620, 300, 70, 9.4, .55, .05], [150, 520, 270, 54, 5.5, .5], [0, 260, 510, 200, 27, 3]][luck];
+  const w = [[640, 300, 55, 4.8, .18, .02], [200, 540, 230, 28, 1.8, .2], [0, 320, 510, 150, 12, 1.2]][luck];
   let r = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { r -= w[i]; if (r <= 0) return i; } return 0;
 }
 export function makeItem(lv, r, o = {}) {
@@ -67,9 +67,9 @@ export const ST = {
   brave: { n: '용맹단', h: '勇', c: '#d8a020', p: 600, lv: 15, d: '10분간 공격력·공격속도 증가', buff: { atk: .1, aspd: .12 }, dur: 600 },
   ret: { n: '귀환 부적', h: '歸', c: '#c9a0ff', p: 80, lv: 1, d: '현재 지역의 마을로 돌아간다' },
   tele: { n: '순간이동 부적', h: '移', c: '#8fd0ff', p: 40, lv: 1, d: '맵의 무작위 위치로 이동한다' },
-  wen: { n: '무기 강화 주문서', h: '武', c: '#ffd166', p: 6000, lv: 1, d: '무기를 +1 강화한다. +6 이후 실패 시 증발' },
-  aen: { n: '갑옷 강화 주문서', h: '甲', c: '#bfe3ff', p: 2500, lv: 1, d: '방어구를 +1 강화한다. +4 이후 실패 시 증발' },
-  cen: { n: '장신구 강화 주문서', h: '珠', c: '#ffb0e0', p: 5000, lv: 1, d: '장신구를 +1 강화한다. 처음부터 실패 시 증발' },
+  wen: { n: '무기 강화 주문서', h: '武', c: '#ffd166', p: 15000, lv: 1, d: '무기를 +1 강화한다. +6 이후 실패 시 증발' },
+  aen: { n: '갑옷 강화 주문서', h: '甲', c: '#bfe3ff', p: 6000, lv: 1, d: '방어구를 +1 강화한다. +4 이후 실패 시 증발' },
+  cen: { n: '장신구 강화 주문서', h: '珠', c: '#ffb0e0', p: 12000, lv: 1, d: '장신구를 +1 강화한다. 처음부터 실패 시 증발' },
   bwen: { n: '축복받은 무기 주문서', h: '祝', c: '#fff2a8', p: 0, d: '무기를 +1~+3 강화한다' },
   baen: { n: '축복받은 갑옷 주문서', h: '福', c: '#e8ffff', p: 0, d: '방어구를 +1~+3 강화한다' },
   prot: { n: '파멸 방지 부적', h: '護', c: '#ff8ad0', p: 0, d: '강화 실패 시 장비가 증발하지 않는다 (소모)' },
@@ -79,7 +79,7 @@ export const ST = {
 export const HEALS = ['hp1', 'hp2', 'hp3'];
 export function rollStack(rank) {
   const t = [{ k: 'hp1', w: 22, q: [1, 3] }, { k: 'mp1', w: 12, q: [1, 2] }, { k: 'aen', w: 7 }, { k: 'wen', w: 3.5 }, { k: 'cen', w: 2.5 }, { k: 'tele', w: 6 }, { k: 'haste', w: 5 }, { k: 'brave', w: 3 }, { k: 'herb', w: 5 }, { k: 'hp2', w: 7 }];
-  if (rank) t.push({ k: 'bwen', w: rank * 1.2 }, { k: 'baen', w: rank * 2 }, { k: 'prot', w: rank * 1 }, { k: 'manual', w: rank * 3 }, { k: 'hp3', w: 4 });
+  if (rank) t.push({ k: 'bwen', w: rank * .5 }, { k: 'baen', w: rank * .8 }, { k: 'prot', w: rank * .15 }, { k: 'manual', w: rank * .6 }, { k: 'hp3', w: 4 });
   const x = weighted(t); return [x.k, x.q ? rint(...x.q) : 1];
 }
 // 변신(화신) 카드 — sp 는 외형으로 쓰는 크리쳐

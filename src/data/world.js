@@ -95,5 +95,6 @@ export const QUESTS = [
 ];
 export const QNAME = { gold:'금화', gem:'원보' };
 export const MAXLV = 99;
-export const xpNeed = L => Math.round((8 + L * 2.2 + (L > 50 ? (L - 50) * 3 : 0) + (L > 75 ? (L - 75) * 12 : 0)) * mobXp(L));
+// 20레벨까지는 금방, 그 뒤로는 레벨의 3.7제곱으로 가팔라진다(리니지식)
+export const xpNeed = L => Math.round((L <= 20 ? 8 + L * 2.2 : 52 * Math.pow(L / 20, 3.7)) * mobXp(L));
 export const mobXp = m => 10 + 4 * m + .6 * m * m;

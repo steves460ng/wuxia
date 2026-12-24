@@ -69,7 +69,7 @@ export function updStatus(e, dt) {
 }
 // ── 무공 시전 ──
 export function skillInfo(id) { const k = SK[id], s = G.s.sk[id], st = G.d.st[k.st], lv = s?.lv || 1; return { k, lv, st, cap: skillCap(k, st), pow: skillPow(k, lv, st), cost: Math.round(k.mp * (1 + .035 * (lv - 1))), cd: (k.cd || 0) * (1 - G.d.cdr) * (1 - Math.min(.2, lv * .008)) }; }
-export const skNeed = lv => Math.round(10 * Math.pow(lv, 1.6));
+export const skNeed = lv => Math.round(10 * Math.pow(lv, 2.1));
 export function gainSkill(id, n = 1) { const s = G.s.sk[id], { cap, k } = skillInfo(id); if (!s || s.lv >= cap) return; s.xp += n; if (s.xp >= skNeed(s.lv)) { s.xp = 0; s.lv++; log(`『${k.n}』의 성취가 ${s.lv}성에 이르렀다!`, 'good'); emit('skillup', id); calc(); } }
 const face = (p, t) => { if (t) p.dir = Math.atan2(t.x - p.x, t.z - p.z); };
 export function canCast(id) { const p = G.p, i = skillInfo(id); return alive(p) && !stunned(p) && !(p.cds[id] > 0) && p.mp >= i.cost && !(p.lock > 0) && i.k.t !== 'passive'; }
