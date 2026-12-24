@@ -60,6 +60,7 @@ export const NPCS = [
  { k:'envoy', n:'백리현', t:'문파 연락관', look:{ body:'robe', c:['#e8e4d8','#6a2a2a','#ffd060'], hat:'topknot', weapon:'sword' }, say:'구파일방의 문은 덕을 쌓은 자에게 열립니다.' },
  { k:'gacha', n:'금선랑', t:'천기 뽑기상', look:{ body:'robe', c:['#c04060','#401828','#ffd880'], hat:'hair', female:1, weapon:'fan' }, say:'오늘은 왠지… 신화가 나올 상이신데요?' },
  { k:'merc', n:'철무령', t:'용병대장', look:{ body:'armor', c:['#5a5a64','#2a2a30','#c04030'], hat:'helm', weapon:'spear' }, say:'돈만 내면 천마 목에도 창을 꽂아 드리지.' },
+ { k:'siege', n:'교위 한충', t:'공성 모집관', look:{ body:'armor', c:['#7a2a24','#2a1814','#e0b050'], hat:'helm', beard:1, weapon:'spear' }, say:'군량이 있어야 군사가 모이고, 군사가 있어야 성문이 열리오.' },
  { k:'bounty', n:'포두 엄정', t:'현상금 관리', look:{ body:'light', c:['#2a3a5a','#181c28','#e0b040'], hat:'gat', weapon:'dao' }, say:'의뢰는 산더미, 사람은 모자라지.' },
  { k:'inn', n:'월향', t:'객잔 주인', look:{ body:'robe', c:['#a05a6a','#4a2830','#ffe0b0'], hat:'hair', female:1 }, say:'한숨 자고 가세요. 잃은 기억도 돌아온답니다.' },
 ];
@@ -77,7 +78,7 @@ export const QUESTS = [
  { n:'낙양 지하묘역', d:'낙양 지하묘역 최하층의 우두머리를 처치하자.', t:'dungeon', k:'d0', c:1, rw:{ gem:300, prot:1 } },
  { n:'황산으로 가는 길', d:'레벨 14를 달성하자.', t:'level', c:14, rw:{ gold:15000, wen:3, hp2:20 } },
  { n:'고독마굴 토벌', d:'배교 고독마굴의 주인을 처치하자.', t:'dungeon', k:'m0', c:1, rw:{ gem:350, manual:3 } },
- { n:'성주의 꿈', d:'공성전에서 승리해 성을 하나 차지하자.', t:'castle', c:1, rw:{ gem:600, prot:2, gold:50000 } },
+ { n:'성주의 꿈', d:'마을의 공성 모집관에게 군량을 모아 주고, 공성전에서 이겨 성을 하나 차지하자.', t:'castle', c:1, rw:{ gem:600, prot:2, gold:50000 } },
  { n:'동정호의 물안개', d:'레벨 25를 달성하자.', t:'level', c:25, rw:{ gem:200, hp2:30 } },
  { n:'검총의 주인', d:'검총 최하층의 우두머리를 처치하자.', t:'dungeon', k:'d1', c:1, rw:{ gem:400, bwen:2 } },
  { n:'강호의 벗', d:'세 개 세력과 [우호] 이상이 되자.', t:'friend', c:3, rw:{ gem:300, herb:10 } },

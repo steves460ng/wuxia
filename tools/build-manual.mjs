@@ -6,7 +6,7 @@ import { CLASSES, STATS, SK, SECT_REQ, SECTS, EL, skillPow, modText, MAX_SK } fr
 import { skGlyph, stGlyph } from '../src/ui/glyph.js';
 import { ACTS, keyName } from '../src/core/keys.js';
 import { SLOW } from '../src/game/tempo.js';
-import { ST, RAR, GACHA, FORMS, PETS, PITY, enhChance, MAX_ENH } from '../src/data/items.js';
+import { GEM_GRAIN, ST, RAR, GACHA, FORMS, PETS, PITY, enhChance, MAX_ENH } from '../src/data/items.js';
 const root = new URL('../', import.meta.url), P = readFileSync(new URL('src/game/player.js', root), 'utf8'), cost = JSON.parse(P.match(/sectCost = i => (\[[^\]]+\])/)[1]);
 const traits = [...readFileSync(new URL('src/game/tower.js', root), 'utf8').matchAll(/h: '(.)', n: '([^']+)', d: '([^']+)', c: '([^']+)'/g)].map(m => m.slice(1));
 const F = n => n.toLocaleString('ko-KR'), have = new Set(readdirSync(new URL('manual/img', root))), size = f => { const b = readFileSync(new URL('manual/img/' + f, root)); return b.toString('latin1', 12, 16) === 'VP8 ' ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : (() => { throw Error('크기를 읽을 수 없는 그림: ' + f); })(); };
@@ -23,11 +23,12 @@ function skill(k) {
   if (k.m) b.push(`위력 ${Math.round(k.m * 100)}%${n > 1 ? ` × ${n}` : ''}`); if (k.mods) b.push(modText(k.mods) + (k.t === 'passive' ? ' (1성마다)' : '')); if (k.dur) b.push(`${k.dur}초 지속`); if (k.cd) b.push(`재사용 ${Math.round(k.cd * SLOW * 10) / 10}초`); if (k.mp) b.push(`내력 ${k.mp}`);
   const c = (EL[k.el] || ['#e8dcb8', '#8a7a5a']); return `<li><span class="hj" style="--e1:${c[0]};--a:${c[0]};--b:${c[1]}">${skGlyph(k.id)}</span><div><b>${k.n}</b><small>${a.join(' · ')}</small><p>${k.d}</p>${b.length ? `<em>${b.join(' · ')}</em>` : ''}</div></li>`;
 }
+const siegeNeed = Function('REGIONS', readFileSync(new URL('src/game/game.js', root), 'utf8').match(/export const siegeNeed = [\s\S]*?\n?.*?return Math.round\(v \/ k\) \* k; };/)[0].replace('export const siegeNeed =', 'return'))(REGIONS);
 const skills = f => `<ul class="sk">${Object.values(SK).filter(k => k.own === f).map(skill).join('')}</ul>`;
 const boss = f => Object.values(SPECIES).filter(s => s.fac === f && s.rank === 2).map(s => s.n), fold = (t, b, o) => `<details${o ? ' open' : ''}><summary>${t}</summary>${b}</details>`;
 const where = f => REGIONS.filter(r => r.loc.includes(f) || r.dem.includes(f)).map(r => r.n), rate = (g, i) => g.w[i] ? (g.w[i] / g.w.reduce((a, b) => a + b, 0) * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '-';
 const lv = d => `${d.lv[0]}~${d.lv[1]}`;
-const NPCD = { potion: '회복약, 강화 단약, 이동 부적', gear: '현재 레벨에 맞는 장비', smith: '강화 주문서', store: '물건 보관 100칸. 인물마다 따로 쓰고, 영생모드 인물끼리는 함께 씁니다', tele: '다른 지역으로 이동', envoy: '문파 평판 올리기, 무공 전수', gacha: '장비·화신·영물 뽑기', merc: '10분 동안 함께 싸우는 용병. 최대 두 명', bounty: '반복 의뢰', inn: '휴식, 잃은 경험치 되찾기, 능력치 초기화' };
+const NPCD = { potion: '회복약, 강화 단약, 이동 부적', gear: '현재 레벨에 맞는 장비', smith: '강화 주문서', store: '물건 보관 100칸. 마을에서만 쓸 수 있습니다. 인물마다 따로 쓰고, 영생모드 인물끼리는 함께 씁니다', tele: '다른 지역으로 이동', envoy: '문파 평판 올리기, 무공 전수', gacha: '장비·화신·영물 뽑기', merc: '10분 동안 함께 싸우는 용병. 최대 두 명', siege: '군량창고, 공성전 신청', bounty: '반복 의뢰', inn: '휴식, 잃은 경험치 되찾기, 능력치 초기화' };
 const HUD = [[27, 5, '인물 정보', '레벨, 생명력(빨강), 내력(파랑), 전투력. 아래 칸은 금화와 원보입니다.'], [83, 7, '작은 지도', '누르면 전체 지도가 열립니다. 빨강은 적, 초록은 우호, 분홍은 우두머리입니다.'], [91, 19, '메뉴', '가방, 무공, 뽑기, 강화 등 모든 창이 여기에 있습니다. 빨간 점은 할 일이 있다는 뜻입니다.'], [28, 22, '현재 임무', '누르면 자동 사냥을 켜거나 맞는 창을 엽니다. 쟁탈전 알림을 누르면 그 근처로 순간이동합니다.'], [50, 33, '대상 정보', '지금 노리는 적의 이름, 레벨, 남은 생명력입니다.'], [50, 66, '소식', '전리품, 도감, 강호 소식이 흐릅니다.'], [16, 74, '부적', '왼쪽은 순간이동, 오른쪽은 마을 귀환입니다.'], [18, 86, '조이스틱', '밀면 그쪽으로 걷습니다. 땅을 눌러도 갑니다.'], [76, 79, '자동', '켜면 알아서 사냥하고 줍습니다.'], [91, 79, '공격', '가까운 적을 공격합니다.'], [55, 90, '무공 칸', '누르면 사용, 길게 누르면 설명이 뜨고 자동 사용을 켜고 끌 수 있습니다. 테두리가 밝으면 자동 사용 중입니다.'], [83, 95, '회복약', '생명력과 내력을 채웁니다. 자동으로도 씁니다.'], [51, 72, '자동 사냥 설정', '번호를 누르면 그 설정으로 바뀝니다. 켜진 번호를 다시 누르면 내용을 고칩니다.']];
 const S = [];
 const sec = (id, t, b) => S.push({ id, t, b });
@@ -103,9 +104,15 @@ sec('post', '거점과 쟁탈전', `<p>지역마다 서로군, 동로군, 중로
 ${ol('지도에서 붉은 깃발(적대) 거점을 누릅니다. 초록 깃발(우호)은 빼앗을 수 없습니다.', '거점의 수비병을 모두 쓰러뜨립니다.', '깃발 옆에 <b>4초</b> 서 있으면 내 방파의 거점이 됩니다. 자동 사냥 중에 지도로 거점을 골랐다면 여기까지 알아서 합니다.', '세력 창에서 수비를 강화하면 덜 빼앗깁니다.')}
 <p>거점 하나마다 경험치 +1%, 금화 +2%가 붙고 매분 금화가 들어옵니다.</p>`);
 sec('siege', '공성전', `${wide('castle', '화산의 동관. 성은 지역마다 하나씩 있습니다')}
-${ol('성이나 지도, 세력 창에서 <b>선전포고</b>합니다. 용병 부대를 0~3부대 고를 수 있습니다.', '<b>외성문</b>과 <b>내성문</b>을 차례로 부숩니다.', '<b>성주</b>를 쓰러뜨립니다.', '<b>옥좌</b> 위에서 6초를 버티면 성을 차지합니다.')}
+<p>공성전에는 <b>군량</b>이 듭니다. 마을의 <b>공성 모집관</b>에게 금화, 원보, 장비를 맡겨 군량창고를 채우고, 성마다 정해진 군량이 모이면 신청할 수 있습니다.</p>
+${shots(['u_camp', '공성 모집관. 성마다 필요한 군량이 다릅니다'], ['u_gran', '군량창고에 맡기기'])}
+<h3>군량 모으기</h3>
+${ul(`<b>금화</b> 1냥은 군량 1, <b>원보</b> 1개는 군량 ${GEM_GRAIN}입니다.`, '<b>장비</b>는 고급(초록) 등급부터 받습니다. 등급과 아이템 레벨이 높을수록 가치가 크고, 상점에 파는 값보다 세 배 넘게 쳐 줍니다.', '<b>강화한 장비</b>는 안전 강화까지 한 단계에 10%씩, 그 뒤로는 한 단계마다 1.6배로 오릅니다.', '맡긴 것은 돌려받지 못하고, 공성전을 신청하면 이기든 지든 군량이 줄어듭니다.')}
+${fold('성마다 필요한 군량', tbl(['성', '지역', '내 방파만', '용병 세 부대'], REGIONS.map((r, i) => [`<b>${r.castle}</b>`, `${r.n} · 레벨 ${r.lv[0]}~${r.lv[1]}`, F(siegeNeed(i, 0)), F(siegeNeed(i, 3))])))}
+<h3>성 빼앗기</h3>
+${ol('마을의 공성 모집관에게 <b>선전포고</b>합니다. 용병 부대를 0~3부대 고를 수 있고, 많이 부를수록 군량이 더 듭니다.', '<b>외성문</b>과 <b>내성문</b>을 차례로 부숩니다.', '<b>성주</b>를 쓰러뜨립니다.', '<b>옥좌</b> 위에서 6초를 버티면 성을 차지합니다.')}
 ${shots(['u_siege', '선전포고 창'], ['u_siegeb', '성문을 두드리는 모습'], ['u_realm', '세력 창의 성 탭'])}
-${ul('제한 시간은 20분입니다. 원군이 75초마다 도착하고, 평판이 우호 이상인 토착 세력도 거듭니다.', '성 하나마다 경험치 +3%, 금화 +5%, 공격력 +1%가 붙고 세금이 쌓입니다. 금고에는 600분치까지 쌓이니 가끔 걷으세요.', '빼앗은 성은 <b>침공</b>을 받습니다. 알림이 오면 40초 안에 직접 막을지 정합니다. 맡겨 두면 수비 단계로 승패가 갈립니다.', '직접 막을 때는 다섯 차례의 공세를 버티면 이깁니다.', '질 것 같으면 전황판의 <b>[퇴각]</b>이나 귀환 부적을 누릅니다. 공성은 군자금만 잃지만, 수성에서 퇴각하면 성을 빼앗깁니다.')}
+${ul('제한 시간은 20분입니다. 원군이 75초마다 도착하고, 평판이 우호 이상인 토착 세력도 거듭니다.', '성 하나마다 경험치 +3%, 금화 +5%, 공격력 +1%가 붙고 세금이 쌓입니다. 금고에는 600분치까지 쌓이니 가끔 걷으세요.', '빼앗은 성은 <b>침공</b>을 받습니다. 알림이 오면 40초 안에 직접 막을지 정합니다. 맡겨 두면 수비 단계로 승패가 갈립니다.', '직접 막을 때는 다섯 차례의 공세를 버티면 이깁니다.', '질 것 같으면 전황판의 <b>[퇴각]</b>이나 귀환 부적을 누릅니다. 공성은 쓴 군량만 잃지만, 수성에서 퇴각하면 성을 빼앗깁니다.')}
 ${tip('공성전에서 죽어도 끝입니다. 영생모드에서는 잃는 것 없이 전장으로 돌아갑니다.')}`);
 sec('tower', '천하비무대', `<p>메뉴의 [비무]에서 우두머리와 1대1로 겨룹니다. 층은 끝없이 이어지고 10층마다 두목이 나옵니다. 제한 시간은 7분입니다.</p>${shots(['u_tower', '상대와 특성을 미리 봅니다'], ['u_trialb', '비무 중'])}
 <p>한 층을 이길 때마다 공격력과 생명력이 <b>영구히 0.5%씩</b> 오릅니다. 져도 죽지 않고 잃는 것도 없으니 마음껏 도전하세요.</p>
@@ -115,7 +122,7 @@ ${tbl(['환생 한 번마다', ''], [['공격력·생명력', '+20%'], ['방어�
 const rw = r => Object.entries(r).map(([k, v]) => k === 'gold' ? `금화 ${F(v)}` : k === 'gem' ? `원보 ${F(v)}` : `${ST[k].n} ${v}`).join(', ');
 sec('quest', '임무와 현상금', `${shots(['u_quest', '주 임무'], ['u_bounty', '현상금'])}<p>주 임무는 ${QUESTS.length}개이고 차례로 이어집니다. 현상금은 지금 있는 지역의 적을 잡는 반복 의뢰입니다.</p>${fold('주 임무 전체 보기', tbl(['임무', '할 일', '보상'], QUESTS.map((q, i) => [`${i + 1}. <b>${q.n}</b>`, q.d, rw(q.rw)])))}`);
 sec('save', '저장과 옮기기', `${shots(['u_save', '설정 → 저장'])}${ul('20초마다, 그리고 창을 닫을 때 자동으로 저장합니다.', '<b>저장 코드 복사</b>를 눌러 나온 글을 메모장 같은 곳에 보관하세요.', '다른 기기에서는 처음 화면의 [저장 코드 불러오기]에 붙여 넣으면 이어집니다.', '저장 코드에는 인물 한 명이 담깁니다. 유해와 영생모드 공용 창고는 옮겨지지 않습니다.')}`);
-sec('guide', '추천 순서', ol('<b>레벨 1~12</b> 낙양평야에서 자동 사냥. 임무로 받은 주문서로 무기를 +6, 방어구를 +4까지 안전하게 올립니다.', '<b>원보가 모이면</b> 장비 11회 뽑기를 먼저 합니다. 화신과 영물은 그다음입니다.', '<b>평판 100</b>이 되면 결정 능력치가 맞는 문파의 첫 무공을 배웁니다. 상시 무공이 있는 문파는 꾸준히 이득입니다.', '<b>레벨 10대</b> 첫 거점을 차지하고, 지하묘역과 고독마굴에 도전합니다.', '<b>레벨 20대부터</b> 공성전으로 성을 늘리고 세금을 걷습니다.', '<b>막힐 때마다</b> 비무대에 오릅니다. 영구 강화라 헛수고가 없습니다.', '<b>레벨 99</b>에 환골탈태하고 천하 통일과 비무대 100층을 노립니다.'));
+sec('guide', '추천 순서', ol('<b>레벨 1~12</b> 낙양평야에서 자동 사냥. 임무로 받은 주문서로 무기를 +6, 방어구를 +4까지 안전하게 올립니다.', '<b>원보가 모이면</b> 장비 11회 뽑기를 먼저 합니다. 화신과 영물은 그다음입니다.', '<b>평판 100</b>이 되면 결정 능력치가 맞는 문파의 첫 무공을 배웁니다. 상시 무공이 있는 문파는 꾸준히 이득입니다.', '<b>레벨 10대</b> 첫 거점을 차지하고, 지하묘역과 고독마굴에 도전합니다.', '<b>레벨 20대부터</b> 군량을 모아 공성전으로 성을 늘리고 세금을 걷습니다. 남는 장비는 팔지 말고 군량창고에 맡기세요.', '<b>막힐 때마다</b> 비무대에 오릅니다. 영구 강화라 헛수고가 없습니다.', '<b>레벨 99</b>에 환골탈태하고 천하 통일과 비무대 100층을 노립니다.'));
 sec('faq', '자주 묻는 것', [['이미 만든 인물을 영생모드로 바꿀 수 있나요?', '없습니다. 영생모드를 끌 수도 없습니다. 영생모드가 따로 없던 때에 만든 인물은 모두 영생모드로 이어집니다.'], ['유해가 지도에 안 보여요.', '유해가 있는 지역이나 던전 층에 들어가야 보입니다. 처음 화면과 천하 지도에 어느 곳인지 나옵니다. 11번째 유해가 생기면 가장 오래된 것부터 사라집니다.'], ['적이 갑자기 공격이 안 돼요.', '이름이 초록색이면 우호 세력입니다. 평판이나 땅 주인이 바뀌어 태도가 달라진 것입니다.'], ['자동 사냥이 자꾸 마을로 돌아와요.', '위급하면 귀환해 회복하고 돌아가도록 정해져 있기 때문입니다. 자주 돌아온다면 사냥터가 버거운 것이니 한 단계 낮은 지역으로 옮기거나 장비를 강화하세요. 자동 사냥 설정에서 끌 수도 있습니다.'], ['장비가 사라졌어요.', '강화 실패로 증발했거나 자동 판매 등급에 걸린 것입니다. 아끼는 장비는 [잠금]을 걸어 두세요.'], ['화면이 버벅거려요.', '설정 → 화면·소리에서 화질을 낮추세요.']].map(([q, a]) => fold(q, `<p>${a}</p>`)).join(''));
 const css = `@font-face{font-family:GB;src:url(../fonts/gowun-400.woff2);font-weight:400;font-display:swap}@font-face{font-family:GB;src:url(../fonts/gowun-700.woff2);font-weight:700;font-display:swap}@font-face{font-family:HS;src:url(../fonts/hanja-900.woff2);font-display:swap}
 *{box-sizing:border-box}html{scroll-padding-top:66px;background:#14100b;color:#efe4cc;-webkit-text-size-adjust:100%}@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}body{margin:0;font:400 17px/1.75 GB,serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#ffd98a;text-underline-offset:3px}b,h1,h2,h3,h4{font-weight:700}
