@@ -51,7 +51,7 @@ Q 회복약 · Z 운기단 · X 순간이동 · V 귀환 · I 가방 · C 인물
 python3 -m http.server 8000
 ```
 
-GitHub Pages는 저장소 루트를 그대로 게시하면 됩니다.
+`main`에 올리면 `.github/workflows/pages.yml`이 https://steves460ng.github.io/wuxia/ 에 자동으로 배포합니다. (저장소 설정 → Pages → Source: GitHub Actions)
 
 ## 구조
 
