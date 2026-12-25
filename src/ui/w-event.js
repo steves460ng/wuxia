@@ -9,7 +9,7 @@ import { ST } from '../data/items.js';
 import { corpses, save } from '../game/save.js';
 import { sfx } from '../core/audio.js';
 import { AWAY, VAULT } from '../data/rules.js';
-import { mobXp, xpNeed, REGIONS } from '../data/world.js';
+import { mobXp, xpNeed, REGIONS, MAXLV } from '../data/world.js';
 import { gainXp } from '../game/player.js';
 WIN.dead = st => {
   const s = G.s,
@@ -19,7 +19,7 @@ WIN.dead = st => {
     t: '쓰러졌습니다',
     sm: 1,
     lock: 1,
-    b: `<p>${st.by ? `<b class="bad">${esc(st.by)}</b>에게 당했습니다.` : '기력이 다했습니다.'}</p><p class="dim">${sg ? '공성전에서는 경험치를 잃지 않습니다.' : '잃은 경험치는 마을 객잔에서 되찾을 수 있습니다. 회복약 사용 기준을 높이거나 장비를 강화해 보세요.'}</p>`,
+    b: `<p>${st.by ? `<b class="bad">${esc(st.by)}</b>에게 당했습니다.` : '기력이 다했습니다.'}</p><p class="dim">${sg ? '공성전에서는 경험치를 잃지 않습니다.' : s.lv >= MAXLV ? '더 오를 레벨이 없어 경험치를 잃지 않습니다. 회복약 사용 기준을 높이거나 장비를 강화해 보세요.' : '잃은 경험치는 마을 객잔에서 되찾을 수 있습니다. 회복약 사용 기준을 높이거나 장비를 강화해 보세요.'}</p>`,
     f: sg
       ? btn('전장 복귀', 'a', '', 'pri')
       : btn('마을에서 부활', 'a', '', 'pri') + btn(`제자리 부활 <span class="gm">원보 20</span>`, 'b', '', '', s.gem < 20),

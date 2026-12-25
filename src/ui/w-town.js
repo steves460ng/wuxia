@@ -15,6 +15,7 @@ import { alive } from '../game/combat.js';
 import { mkAlly } from '../game/ents.js';
 import { say } from '../gfx/overlay.js';
 import { gainXp } from '../game/player.js';
+import { MAXLV } from '../data/world.js';
 import { calc } from '../game/stats.js';
 import { FAC, SPECIES, RIVAL } from '../data/factions.js';
 import { att, herbRep, tributeMsg, tribute, expelMsg, addRep } from '../game/faction.js';
@@ -162,7 +163,7 @@ WIN.inn = st => {
     t: '객잔',
     cu: 1,
     sm: 1,
-    b: `<p class="say">“${esc(st.say || '')}”</p><div class="stack"><div class="li"><div class="m"><b>휴식</b><div>생명력과 내력을 모두 회복합니다.</div></div>${btn('무료', 'r', '', 's pri')}</div><div class="li"><div class="m"><b>잃은 경험치 되찾기</b><div>쓰러지며 잃은 경험치 ${fmt(s.lost)}</div></div>${btn(`<span class="gd">${fmt(xc)}냥</span>`, 'x', '', 's', !s.lost || s.gold < xc)}</div><div class="li"><div class="m"><b>능력치 초기화</b><div>찍은 능력치를 모두 되돌립니다.</div></div>${btn(`<span class="gd">${fmt(rc)}냥</span>`, 's', '', 's', s.gold < rc)}</div></div>`,
+    b: `<p class="say">“${esc(st.say || '')}”</p><div class="stack"><div class="li"><div class="m"><b>휴식</b><div>생명력과 내력을 모두 회복합니다.</div></div>${btn('무료', 'r', '', 's pri')}</div><div class="li"><div class="m"><b>잃은 경험치 되찾기</b><div>쓰러지며 잃은 경험치 ${fmt(s.lost)}</div></div>${btn(`<span class="gd">${fmt(xc)}냥</span>`, 'x', '', 's', !s.lost || s.lv >= MAXLV || s.gold < xc)}</div><div class="li"><div class="m"><b>능력치 초기화</b><div>찍은 능력치를 모두 되돌립니다.</div></div>${btn(`<span class="gd">${fmt(rc)}냥</span>`, 's', '', 's', s.gold < rc)}</div></div>`,
   };
 };
 Object.assign(ACT, {
