@@ -10,7 +10,7 @@ import { goTo } from '../game/act.js';
 import { prof } from '../game/prof.js';
 import { setGoal, setAuto } from '../game/auto.js';
 import { close, WIN, btn, ACT, push } from './windows.js';
-import { sideTag, own, busy } from './w-common.js';
+import { sideTag, flagKey, own, busy } from './w-common.js';
 import { corpses } from '../game/save.js';
 import { sfx } from '../core/audio.js';
 import { go } from '../game/game.js';
@@ -268,7 +268,7 @@ WIN.map = st => {
         ['world', '천하'],
       ],
       tab,
-      b: `<div class="wm lo"><canvas id="lmap"></canvas></div><p class="dim">${G.siege || G.trial ? '누른 곳으로 걸어갑니다.' : m.type === 'field' ? `<span style="color:#7fe0ff">◎</span> <b>이정표</b>로만 순간이동합니다. 부적을 한 장 씁니다(${s.bag.tele || 0}장 남음). 다른 곳을 누르면 화살표로 길을 알려 줍니다.` : '던전에서는 순간이동할 수 없습니다. 누른 곳까지 화살표로 길을 알려 줍니다.'} <span style="color:#f65">●</span> 가까운 적 <span style="color:#fa3">●</span> 가까운 정예 <span style="color:#f3f">●</span> 우두머리 <span style="color:#8f8">●</span> 우호 <span style="color:#b080ff">●</span> 출입구</p>${m.posts.length ? `<p class="dim">거점 ${sideTag('player')} ${sideTag('x')}(빼앗을 수 있음) <span style="color:#7dff8a">⚑ 우호</span>(빼앗을 수 없음)${s.posts[m.reg].every(p => isFriendFac(p.o)) ? '<br>이 지역에는 빼앗을 거점이 없습니다. 전송 술사에게 다른 지역으로 보내 달라고 하세요.' : ''}</p>` : ''}`,
+      b: `<div class="wm lo"><canvas id="lmap"></canvas></div><p class="dim">${G.siege || G.trial ? '누른 곳으로 걸어갑니다.' : m.type === 'field' ? `<span style="color:#7fe0ff">◎</span> <b>이정표</b>로만 순간이동합니다. 부적을 한 장 씁니다(${s.bag.tele || 0}장 남음). 다른 곳을 누르면 화살표로 길을 알려 줍니다.` : '던전에서는 순간이동할 수 없습니다. 누른 곳까지 화살표로 길을 알려 줍니다.'} <span style="color:#f65">●</span> 가까운 적 <span style="color:#fa3">●</span> 가까운 정예 <span style="color:#f3f">●</span> 우두머리 <span style="color:#8f8">●</span> 우호 <span style="color:#b080ff">●</span> 출입구</p>${m.posts.length ? `${flagKey()}${s.posts[m.reg].every(p => isFriendFac(p.o)) ? '<br>이 지역에는 빼앗을 거점이 없습니다. 전송 술사에게 다른 지역으로 보내 달라고 하세요.' : ''}</p>` : ''}`,
       after: n => drawLocal(n.querySelector('#lmap')),
     };
   const sel = st.r ?? (m.D?.apart ? 8 : m.reg),
