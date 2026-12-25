@@ -9,7 +9,7 @@ import { CARD, makeItem } from '../data/items.js';
 import { calc } from './stats.js';
 import { mkMob, mkNpc, mkPlayer, mkAlly, updMob, removeEnt, playerLook, label, aggroPack } from './ents.js';
 import { alive, guards, foe, updCombat, clearCombat, setSt, damage, heal, after } from './combat.js';
-import { updPlayer, warpFx, updLoot, onKill, die, revive, inTown, goTo } from './player.js';
+import { onGo } from './auto.js'; import { updPlayer, warpFx, updLoot, onKill, die, revive, inTown, goTo } from './player.js';
 import { isFriend, isFriendFac, att, addRep } from './faction.js';
 import { save } from './save.js';
 import { trackTick } from './track.js'; import { wearTick } from './wear.js';
@@ -29,7 +29,7 @@ function spawnPack(q, i, o = {}) {
 // 우두머리 재등장 시각은 저장해 둔다: 맵을 나갔다 와도 바로 되살아나지 않는다
 const bossKey = q => G.map.id + ':' + G.map.packs.indexOf(q), bossLater = (q, t) => respawn.push({ t, f: () => { const e = spawnPack(q, 0); log(`우두머리 ${josa(String(e.name), '이/가')} 나타났다!`, 'war'); } });
 export function go(id, pos) {
-  const s = G.s, old = G.map, hp0 = G.p && !G.p.dead ? G.p.hp : s.hp, dots = G.p && !G.p.dead ? G.p.dots : null; clearCombat(); /* removeEnt가 dead를 세우기 전에 생명력을 적어 둔다 */ for (const e of [...G.ents]) removeEnt(e); clear(); G.loot.length = 0; respawn.length = 0; G.war = null; G.back = null; if (!G.auto || old?.id !== id) G.postGoal = null; /* 귀환 부적으로 마을에 다녀와도 맡은 거점은 기억한다 */ postCap = 0; emit('cap', null); flags = []; G.siegeGoal = null; const buffs = G.p?.buffs, pp = G.p;
+  const s = G.s, old = G.map, hp0 = G.p && !G.p.dead ? G.p.hp : s.hp, dots = G.p && !G.p.dead ? G.p.dots : null; clearCombat(); /* removeEnt가 dead를 세우기 전에 생명력을 적어 둔다 */ for (const e of [...G.ents]) removeEnt(e); clear(); G.loot.length = 0; respawn.length = 0; G.war = null; onGo(old?.id === id); postCap = 0; emit('cap', null); flags = []; G.siegeGoal = null; const buffs = G.p?.buffs, pp = G.p;
   const m = G.map = genMap(id); G.gfx.loadMap(m); let x, z; if (Array.isArray(pos)) [x, z] = m.near(pos[0], pos[1], .5); else { let st = m.start; if (old && pos !== 'town' && m.type === 'field' && old.type === 'dungeon') { const q = m.portals.find(q => q.to.split('_')[0] === old.D.id); if (q) st = { x: q.x, z: q.z + 3 }; } else if (old && old.type === 'dungeon' && m.type === 'dungeon' && old.floor > m.floor) { const q = m.portals.find(q => !q.up); if (q) st = { x: q.x, z: q.z + 2.5 }; } [x, z] = m.near(st.x, st.z, 1); }
   const p = mkPlayer(x, z); if (buffs) p.buffs = buffs; if (pp) p.cds = pp.cds; if (dots && m.type !== 'arena') p.dots = dots; /* 귀환해도 독은 풀릴 때까지 남는다 */ p.shield = pp?.shield || 0; calc(); p.hp = clamp(hp0, 1, p.maxhp); p.mp = clamp(pp ? pp.mp : s.mp, 0, p.maxmp); p.portalLock = 1; playerLook();
   if (s.pet) petIn(); for (const n of m.npcs) mkNpc(n); for (const q of m.packs) { q.ms = []; const w = q.boss ? (s.bt[bossKey(q)] || 0) - s.t : 0; if (w > 0) bossLater(q, w); for (let i = w > 0 ? 1 : 0; i < q.n; i++) spawnPack(q, i); } if (m.type === 'field') { m.posts.forEach((_, i) => setupPost(i)); castleFlag(); }

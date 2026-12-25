@@ -96,8 +96,7 @@ body.touch #joy{display:block}body.touch .sk .k{display:none}
 @media (max-width:600px) and (orientation:portrait){.arena #tgt{top:calc(150px + var(--st))}.arena #sg{top:calc(208px + var(--st))}}
 
 
-.fal{padding:8px 14px;font-size:14.5px;line-height:1.45}
-a.btn{text-decoration:none}.tm .fal{grid-column:1/-1}@media (max-height:520px){.fal div{display:inline-block;margin-right:16px}}
+a.btn{text-decoration:none}
 #sg{pointer-events:auto;cursor:pointer}#sg .qt_{display:inline-block;margin-left:10px;padding:3px 11px;border:1px solid var(--gold2);border-radius:6px;background:#4a3417;color:#ffeec8;font-weight:700}.arena #sg{pointer-events:none}
 
 /* 누른 반응: 번쩍이면 사용, 붉게 흔들리면 사용 불가 */

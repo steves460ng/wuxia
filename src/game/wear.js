@@ -3,7 +3,7 @@ import { G, emit, toast, log } from '../core/g.js';
 import { fmt } from '../core/util.js';
 import { RAR, dura, duraMax, itemName } from '../data/items.js';
 import { calc } from './stats.js';
-export const LIFE = 3.5;      // 100이 다 닳는 데 걸리는 싸움 시간
+export const LIFE = 7;        // 100이 다 닳는 데 걸리는 싸움 시간
 export const LOSS = .1;       // 수리한 만큼에 견주어 줄어드는 최대 내구도
 export const LOW = 20;        // 최대 내구도가 여기까지 줄면 더는 수리되지 않는다
 const AUTO = 10;

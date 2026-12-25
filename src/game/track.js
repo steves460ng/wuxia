@@ -7,7 +7,7 @@ import { SECTS, SECT_REQ } from '../data/skills.js';
 import { isDemon } from '../data/factions.js';
 import { alive, foe } from './combat.js';
 import { POSTN } from './game.js'; import { isFriendFac } from './faction.js';
-import { goTo, travelTo, inTown, huntable, betterThan, INVMAX } from './player.js';
+import { setAuto, setGoal, forget } from './auto.js'; import { huntable } from './hunt.js'; import { goTo, travelTo, inTown, betterThan, INVMAX } from './player.js';
 import { curQ, qDone } from './quest.js';
 const NEAR = 14;
 const close_ = l => { let b, bd = 1e9; for (const e of l) { const d = dist2(e.x, e.z, G.p.x, G.p.z); if (d < bd) { bd = d; b = e; } } return b; };
@@ -39,7 +39,7 @@ export function goal(q) {
 // 가까우면 걷고, 이정표면 부적을 쓰고, 아니면 화살표를 띄운다. 움직였으면 true
 export function fare(x, z, then, t, far) {
   const p = G.p, s = G.s; if (G.siege || G.trial) { travelTo(x, z, then); return true; }
-  if (!far && dist2(p.x, p.z, x, z) < NEAR) { G.postGoal = G.back = G.spot = null; goTo(x, z, then); stop(); return true; }
+  if (!far && dist2(p.x, p.z, x, z) < NEAR) { forget(); goTo(x, z, then); stop(); return true; }
   const w = way(x, z), d = w && dist2(w.x, w.z, x, z), hit = w && !far && d < (t.q === 'p' ? 9 : 14), jump = hit || t.q !== 'p' && w && d + 20 < dist2(p.x, p.z, x, z);
   if (jump && s.bag.tele > 0) { s.bag.tele--; emit('bag'); emit('used', 'tele'); if (hit) { stop(); travelTo(x, z, then); } else { start(t); travelTo(...G.map.near(w.x, w.z + (w.k === 'town' ? 5 : 3), 2)); toast(`${josa(w.n, '으로/로')} 이동합니다. 그다음은 화살표를 따라가세요`); } return true; }
   toast(jump ? '순간이동 부적이 없습니다. 화살표를 따라가세요' : t.q === 'p' && w ? '이정표가 아닌 곳은 걸어가야 합니다. 화살표를 따라가세요' : '화살표를 따라가세요', jump ? 'bad' : ''); start(t); return false;
@@ -52,9 +52,9 @@ export function stop() { if (!G.track) return; G.track = null; emit('quest'); }
 // 임무를 눌렀을 때. 갈 곳이 없는 임무면 null, 다른 지역이면 그 번호를 돌려준다
 export function questGo(q) {
   const g = goal(q); if (!g) return null; if (g.none) { toast('이 지역에는 지금 찾는 적이나 장소가 없습니다. 마을의 전송 술사에게 다른 지역으로 보내 달라고 하세요', 'bad'); return { none: 1 }; }
-  if (g.npc) { if (inTown()) { stop(); g.npc.want = g.reg; G.postGoal = G.back = G.spot = null; G.p.cmd = { t: 'talk', e: g.npc }; G.p.path = null; if (G.auto) { G.auto = false; emit('auto'); } } else fare(g.x, g.z, null, { q }, 1); return g; }
+  if (g.npc) { if (inTown()) { stop(); g.npc.want = g.reg; forget(); G.p.cmd = { t: 'talk', e: g.npc }; G.p.path = null; if (G.auto) { setAuto(false); } } else fare(g.x, g.z, null, { q }, 1); return g; }
   const [x, z] = G.map.near(g.x, g.z + (g.off || 0) * .7, g.off > 3 ? 3 : .8); g.here = dist2(G.p.x, G.p.z, g.x, g.z) < NEAR; const into = g.por && (() => { goTo(g.por.x, g.por.z); if (G.p.cmd) G.p.cmd.portal = g.por; });
-  g.moved = g.here && g.off > 3 ? (stop(), true) : fare(x, z, into, { q }); if (g.por && g.moved && G.auto) { G.auto = false; emit('auto'); } if (g.post != null) { G.postGoal = g.post; toast(G.auto ? '수비병을 쓰러뜨리고 깃발을 빼앗습니다' : '수비병을 모두 쓰러뜨린 뒤 깃발 옆에 서세요'); } return g;
+  g.moved = g.here && g.off > 3 ? (stop(), true) : fare(x, z, into, { q }); if (g.por && g.moved && G.auto) { setAuto(false); } if (g.post != null) { setGoal(g.post); toast(G.auto ? '수비병을 쓰러뜨리고 깃발을 빼앗습니다' : '수비병을 모두 쓰러뜨린 뒤 깃발 옆에 서세요'); } return g;
 }
 // 먼 길은 한 번 찾아 두고 따라간다. 목적지가 바뀌거나 길에서 벗어나면 다시 찾는다
 function route(t, g) {

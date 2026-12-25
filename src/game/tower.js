@@ -6,7 +6,7 @@ import { MAXLV, mobXp } from '../data/world.js';
 import { mkMob } from './ents.js';
 import { alive, damage, heal, buff, after } from './combat.js';
 import { calc } from './stats.js';
-import { gainXp, revive } from './player.js';
+import { setAuto } from './auto.js'; import { gainXp, revive } from './player.js';
 import { give } from './quest.js';
 import { save } from './save.js';
 import { go } from './game.js';
@@ -39,7 +39,7 @@ export function startTrial() {
   const s = G.s, old = G.trial, f = tw().f + 1, I = floorInfo(f); if (G.siege) return;
   if (!old) save(); const back = old?.back || [G.map.id, [G.p.x, G.p.z]], orig = old ? old.auto : G.auto, on_ = old ? old.fa : true;
   G.trial = { f, I, t: TRIAL.t, back, auto: orig, fa: on_, pools: [], tick: 0, next: 5, step: 0 }; if (G.p.dead) { G.p.dead = false; G.p.hp = 1; }
-  go('a' + f); const p = G.p, S = G.trial; p.cds = {}; p.hp = p.maxhp; p.mp = p.maxmp; p.target = null; if (G.auto !== on_) { G.auto = on_; emit('auto'); }
+  go('a' + f); const p = G.p, S = G.trial; p.cds = {}; p.hp = p.maxhp; p.mp = p.maxmp; p.target = null; if (G.auto !== on_) { setAuto(on_); }
   const e = S.boss = mkMob(I.sp, I.lv, G.map.cx, G.map.cz - 5.5, { side: 'E', noRespawn: 1, still: 1, trial: 1, mul: I.mul, scale: I.lord ? 1.25 : 1 });
   e.hp = e.maxhp *= Math.pow(SPECIES[I.sp].hp, -.65); // 종족별 생명력 차이를 줄여 층 난이도를 고르게
   e.dir = 0; e.add = 1; e.think = 1.6; const has = k => I.tr.includes(k);
@@ -75,11 +75,11 @@ function end(win, late) {
   } else S.wait = 1.4;
 }
 on('trialDown', b => { if (G.trial && b === G.trial.boss) end(true); });
-export function leaveTrial() { const S = G.trial; if (!S) return; G.trial = null; if (G.p.dead) { G.p.dead = false; G.p.hp = 1; } G.p.dots = null; go(...S.back); revive(G.p.x, G.p.z); G.p.hp = G.p.maxhp; if (S.auto !== G.auto) { G.auto = S.auto; emit('auto'); } emit('trial', null); }
+export function leaveTrial() { const S = G.trial; if (!S) return; G.trial = null; if (G.p.dead) { G.p.dead = false; G.p.hp = 1; } G.p.dots = null; go(...S.back); revive(G.p.x, G.p.z); G.p.hp = G.p.maxhp; if (S.auto !== G.auto) { setAuto(S.auto); } emit('trial', null); }
 // ── 환골탈태 ──
 export const canRebirth = () => G.s.lv >= MAXLV && !G.siege && !G.trial && !G.p.dead;
 export function rebirth() {
-  if (!canRebirth()) return false; const s = G.s; s.reb++; s.lv = 1; s.xp = 0; s.lost = 0; s.pts = 0; for (const k in s.st) s.st[k] = 0; G.auto = false; emit('auto'); calc(); go('r0'); const p = G.p; p.buffs = {}; p.cds = {}; calc(); p.hp = p.maxhp; p.mp = p.maxmp;
+  if (!canRebirth()) return false; const s = G.s; s.reb++; s.lv = 1; s.xp = 0; s.lost = 0; s.pts = 0; for (const k in s.st) s.st[k] = 0; setAuto(false); calc(); go('r0'); const p = G.p; p.buffs = {}; p.cds = {}; calc(); p.hp = p.maxhp; p.mp = p.maxmp;
   for (let i = 0; i < 6; i++) after(i * .25, () => { pillar(p.x, p.z, 1 + i * .25, i % 2 ? '#ffffff' : '#ffd970', 1.4, 8); burst(p.x, 1.5, p.z, 36, i % 2 ? 'gold' : 'holy', { sp: 6, size: 1.4, life: 1.4 }); ring(p.x, p.z, 2 + i, '#ffe08a', .7); }); sfx('gong'); sfx('level'); G.gfx.shake(.4);
   give({ gem: 1000, prot: 3, manual: 5 }); toast(`환골탈태! ${s.reb}번째 새 삶이 시작됩니다`, 'good'); log(`낡은 껍질을 벗고 다시 태어났다! (환골탈태 ${s.reb}회)`, 'rare'); emit('world', `${s.name}님이 환골탈태에 성공했습니다!`); emit('stats'); emit('quest'); save(); return true;
 }
