@@ -23,7 +23,7 @@ const other = r => { const g = npc('tele'); return g && { ...g, n: `${g.n} (${RE
 // 임무의 목적지. 다른 지역이면 전송 술사에게 보낸다. 갈 곳이 없는 임무면 null
 export function goal(q) {
   const m = G.map, field = m.type === 'field'; if (G.siege || G.trial) return null; if (q === 'x') return npc('smith'); if (q === 'h') { const e = huntable(); return e && { x: e.x, z: e.z, n: '가까운 사냥터' }; } if (q === 'g') return G.s.inv.length >= INVMAX ? npc('gear') : null;
-  if (q === 'w') { const P = G.war && m.posts[G.war.i]; return P ? { x: P.x, z: P.z, n: '쟁탈전', off: 6 } : null; }
+  if (q === 'w') { const P = G.war && m.posts[G.war.i]; return P ? { x: P.x, z: P.z, n: G.war.o === 'player' ? '내 거점 지키기' : '쟁탈전', off: 6 } : null; }
   if (q === 'b') { const b = G.s.bounty; if (!b) return null; if (b.n >= b.c) return npc('bounty'); if (m.reg !== b.reg) return other(b.reg); return mob(e => e.fac === b.f && (!b.elite || e.rank === 1)) || { none: 1 }; }
   const Q = curQ(); if (!Q || qDone()) return null; if (Q.t === 'equip') return G.s.inv.some(betterThan) ? null : npc('gear'); if (Q.t === 'sect' && !SECTS.some(f => G.s.rep[f] + (G.s.bag.herb || 0) * 50 >= SECT_REQ[0])) return mob(e => isDemon(e.fac) && e.rank < 2) || { none: 1 }; if (WHO[Q.t]) return npc(WHO[Q.t]);
   if (Q.t === 'demon') return mob(e => isDemon(e.fac) && e.rank < 2) || { none: 1 };
