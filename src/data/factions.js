@@ -97,8 +97,8 @@ for (const f of L) {
 }
 FAC.player = { id: 'player', n: '내 방파', h: '我', grp: '방파', c: ['#caa04a', '#3a2c18', '#ffe08a'], wp: 'sword', look: 'armor', sp: [] };
 export const RANK_NAME = ['', '정예', '우두머리'];
-// 적대 문파: 한쪽에 공헌패를 바치면 다른 쪽 평판이 그만큼 떨어진다. 세력이 홀수라 남궁세가만 짝이 한쪽 방향이다
-export const RIVAL = { paeng: 'moyong', moyong: 'paeng', dang: 'cheongseong', cheongseong: 'dang', jegal: 'jeomchang', jeomchang: 'jegal', namgung: 'jongnam', sorim: 'gongdong', gongdong: 'sorim', mudang: 'gonryun', gonryun: 'mudang', hwasan: 'jongnam', jongnam: 'hwasan', ami: 'gaebang', gaebang: 'ami', cheonma: 'hyeol', hyeol: 'cheonma', bae: 'myeong', myeong: 'bae' };
+// 적대 문파: 한쪽에 공헌패를 바치면 다른 쪽 평판이 그만큼 떨어진다. 같은 지역에 사는 문파끼리 짝을 지어, 한 지역의 둘과 모두 가까워지지 못하게 한다. 세력이 홀수라 남궁세가만 짝이 한쪽 방향이다
+export const RIVAL = { paeng: 'moyong', moyong: 'paeng', dang: 'cheongseong', cheongseong: 'dang', jegal: 'mudang', mudang: 'jegal', namgung: 'jongnam', sorim: 'gaebang', gaebang: 'sorim', gonryun: 'gongdong', gongdong: 'gonryun', hwasan: 'jongnam', jongnam: 'hwasan', ami: 'jeomchang', jeomchang: 'ami', cheonma: 'hyeol', hyeol: 'cheonma', bae: 'myeong', myeong: 'bae' };
 export const isDemon = f => FAC[f]?.grp === '마교';
 export const ATT = [ // 평판 단계
   { min: 3000, n: '동맹', c: '#7fe0ff' }, { min: 500, n: '우호', c: '#7be07b' }, { min: -500, n: '중립', c: '#e8dcb8' }, { min: -1e9, n: '적대', c: '#ff6b5a' },

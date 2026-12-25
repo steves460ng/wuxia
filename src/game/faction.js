@@ -4,8 +4,9 @@ import { FAC, FACTIONS, isDemon, RIVAL, attOf } from '../data/factions.js';
 import { REGIONS } from '../data/world.js';
 import { josa } from '../core/util.js';
 import { REWARD, HERBREP } from './tempo.js'; import { SK } from '../data/skills.js';
-// 실효 평판 = 개인 평판 + 해당 지역 점령 보정(성 +600, 거점 +150)
-export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; const R_ = REGIONS[reg]; if (!R_.loc.includes(f) && !R_.dem.includes(f)) return 0; const s = G.s; if (s.castle[reg].o !== 'player' && !s.posts[reg].some(p => p.o === 'player')) return 0; const w = R_.loc.includes(f) ? 1 : .5; return Math.round(((s.castle[reg].o === 'player' ? 600 : 0) + s.posts[reg].filter(p => p.o === 'player').length * 150) * w); }
+// 실효 평판 = 개인 평판 + 해당 지역 점령 보정(성 +600, 거점 +150). 서로 적대하는 둘이 함께 사는 지역에서는 나와 더 가까운 쪽만 받는다
+const lean = f => (G.s.rep[f] || 0) + (kin(f) ? 1e5 : 0);
+export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; const R_ = REGIONS[reg]; if (!R_.loc.includes(f) && !R_.dem.includes(f)) return 0; const s = G.s; if (s.castle[reg].o !== 'player' && !s.posts[reg].some(p => p.o === 'player')) return 0; const v = RIVAL[f], l = [...R_.loc, ...R_.dem]; if (l.includes(v)) { const a = lean(f), b = lean(v); if (a < b || (a === b && l.indexOf(v) < l.indexOf(f))) return 0; } const w = R_.loc.includes(f) ? 1 : .5; return Math.round(((s.castle[reg].o === 'player' ? 600 : 0) + s.posts[reg].filter(p => p.o === 'player').length * 150) * w); }
 export const att = (f, reg = G.map?.reg) => f === 'player' ? 9999 : (G.s.rep[f] || 0) + occBonus(f, reg);
 // 입문한 문파는 식구로 대한다. 자동 사냥이 제 문파 사람을 베어 무공을 잃는 일을 막는다
 export const kin = f => G.s.sects.includes(f);
