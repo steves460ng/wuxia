@@ -67,7 +67,7 @@ const holds = () => prof().hold || G.s.prof[G.s.ps].hold;
 const throne = () => { const g = G.auto && G.siege && G.siegeGoal?.(); return g?.hold ? g : null; };
 export const postFar = e => { const t = throne(); if (t) return dist2(e.x, e.z, t.x, t.z) > atkRange() + .8; const P = G.auto && G.map.posts[G.postGoal]; return !!P && dist2(e.x, e.z, P.x, P.z) > 13; }; // 거점을 맡은 동안은 이보다 멀리 쫓지 않는다
 function takePost(p) {
-  const T = G.s.posts[G.map.reg], near_ = (P, r) => dist2(p.x, p.z, P.x, P.z) < r; if (G.postGoal == null) { const k = holds() ? G.map.posts.findIndex((P, i) => T[i].o === 'player' && near_(P, 8)) : -1; if (k < 0) return false; setGoal(k); }
+  const T = G.s.posts[G.map.reg], at = spotHere() || p; if (G.postGoal == null) { const k = holds() && !p.seek ? G.map.posts.findIndex((P, i) => T[i].o === 'player' && dist2(at.x, at.z, P.x, P.z) < 8) : -1; /* 사냥 자리가 깃발 곁일 때만 맡는다. 사냥하다 지나가는 거점에는 붙잡히지 않는다 */ if (k < 0) return false; setGoal(k); }
   const i = G.postGoal, P = G.map.posts[i], o = P && T[i].o, my = o === 'player'; if (!P || (my ? !holds() : isFriendFac(o))) { setGoal(null); return false; }
   const near = dist2(p.x, p.z, P.x, P.z), g = my ? [] : guards(i); if (g.some(e => e.lv > cap_(p))) { setGoal(null); toast('수비병이 너무 강해 거점을 포기했습니다', 'bad'); return false; }
   if (near > 30) { roam(p, ...G.map.near(P.x, P.z, 2)); return true; } // 멀면 걸어간다

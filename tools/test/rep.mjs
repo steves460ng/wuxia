@@ -23,6 +23,7 @@ export default async (p, shot) => { await prep(p, 'namgung', 60, 1);
     // 문파 창의 관계는 들판에서 대하는 것과 같다
     s.sects = ['gaebang']; for (const f in s.rep) s.rep[f] = 0; s.rep.gaebang = 354; s.rep.sorim = 50; s.rep.bae = -900; s.castle[0].o = 'bae'; for (const q of s.posts[0]) q.o = 'player'; const see = (id, st) => { M.close(); M.open(id, st); const t = document.querySelector('#win').textContent; M.close(); return t; };
     ok('입문한 문파 표시', see('sect', { f: 'gaebang' }).includes('354 (우호 · 입문 · 거점 +450)')); const t1 = see('sect', { f: 'sorim' }); ok('거점 덕분에 우호 표시', t1.includes('50 (우호 · 거점 +450)') && t1.includes('이 지역에서만')); ok('목록 표시', see('sect').includes('우호 50 (+450)')); for (const f of Object.keys(s.rep)) if ((F.relOf(f).n === '우호' || F.relOf(f).n === '동맹') !== F.isFriendFac(f)) ok('표시와 실제가 다름 ' + f, 0);
+    { const q = s.posts[1][0], o = q.o; q.o = 'bae'; s.rep.bae = 300; for (const x of s.posts[1].slice(1)) x.o = 'hyeol'; s.castle[1].o = 'hyeol'; ok('다른 지역의 거점은 그 지역의 관계로 적는다', F.side('bae')[0] === '우호' && F.side('bae', 1)[0] === '적대', [F.side('bae'), F.side('bae', 1)]); q.o = o; s.rep.bae = -900; }
     for (const q of s.posts[0]) q.o = 'bae'; const t2 = see('sect', { f: 'sorim' }); ok('거점을 잃으면 중립', t2.includes('50 (중립)') && !t2.includes('이 지역에서만')); ok('입문만으로도 우호', see('sect', { f: 'gaebang' }).includes('354 (우호 · 입문)')); s.sects = ['sorim'];
     // 창에서 경고
     s.rep.sorim = 30; s.bag.herb = 5; M.open('sect', { f: 'gongdong' }); return o; });

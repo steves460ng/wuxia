@@ -139,7 +139,7 @@ export class GMap {
     this.flood(x, z);
     for (let c = 0; c < this.walk.length; c++) if (this.walk[c] && !this.reach[c]) this.walk[c] = 0;
   }
-  // 들판 마무리: 길을 덮은 바위를 치우고, 마른 땅과 발목 깊이의 물은 걸을 수 있게 한다. 배치를 바꾸지 않도록 모두 놓은 뒤에 한다
+  // 들판 마무리: 길을 덮은 바위를 치우고, 물가의 마른 땅은 걸을 수 있게 한다. 배치를 바꾸지 않도록 모두 놓은 뒤에 한다
   tidy() {
     const { W, H } = this,
       over = p => {

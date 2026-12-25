@@ -5,8 +5,8 @@ import { G, toast } from '../core/g.js';
 import { inTown } from '../game/act.js';
 export const own = f => `<span style="color:${FAC[f].c[2]}">${FAC[f].n}</span>`;
 // 거점 깃발: 내 것은 금색, 우호는 초록, 적대는 붉은색. 우호 세력의 거점은 빼앗을 수 없다
-export const sideTag = o => {
-  const [n, c] = side(o);
+export const sideTag = (o, reg) => {
+  const [n, c] = side(o, reg);
   return `<span style="color:${c}">⚑ ${n}</span>`;
 };
 export const busy = () => {

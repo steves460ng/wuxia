@@ -4,7 +4,7 @@
 // 맵 판과 그 판의 가로·세로 배수. 맵의 크기나 배치를 바꾸면 새 판을 더하고 MAPV를 올린다. 예전 판의 저장된 자리와 유해는 배수를 보고 옮긴다
 export const WIDTHS = { 1: 1, 5: 5 }, MAPV = 5, WIDE = WIDTHS[MAPV];
 export const SEA = -.38;   // 들판의 수면. 그림, 지도, 길 막힘이 함께 쓴다
-export const WADE = -.56;  // 걸어 들어갈 수 있는 바닥 높이
+export const WADE = SEA;   // 걸을 수 있는 가장 낮은 바닥. 수면과 같아 물속은 막히고 물가의 마른 땅은 걷는다
 export const SHORE = -.3;  // 이보다 낮으면 물가로 보고 물건을 놓지 않는다. 바꾸면 맵 배치가 달라진다
 export const POOL = -.32;  // 던전 웅덩이의 수면
 // ── 시간(초) ──

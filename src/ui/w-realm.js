@@ -30,7 +30,7 @@ WIN.realm = st => {
       },
     ).join('')}</div>`;
   else if (tab === 'post')
-    b = `<p class="dim">거점마다 경험치 +${pc(LAND.post.xp)}, 금화 +${pc(LAND.post.gold)}와 매분 수입이 생깁니다. 수비를 강화하면 덜 빼앗깁니다.</p><div class="stack">${REGIONS.map((r, i) => `<div class="li"><div class="m"><b>${r.n}</b>${s.posts[i].map((p, k) => `<div class="row sp" style="min-height:34px"><span>${POSTN[k]} · ${own(p.o)} ${sideTag(p.o)}${p.o === 'player' ? ` · 수비 ${p.g}단계` : ''}</span>${p.o === 'player' && p.g < 5 ? btn(`강화 ${fmt(pCost(i, p.g))}냥`, 'pg', `${i}_${k}`, 's', s.gold < pCost(i, p.g)) : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
+    b = `<p class="dim">거점마다 경험치 +${pc(LAND.post.xp)}, 금화 +${pc(LAND.post.gold)}와 매분 수입이 생깁니다. 수비를 강화하면 덜 빼앗깁니다.</p><div class="stack">${REGIONS.map((r, i) => `<div class="li"><div class="m"><b>${r.n}</b>${s.posts[i].map((p, k) => `<div class="row sp" style="min-height:34px"><span>${POSTN[k]} · ${own(p.o)} ${sideTag(p.o, i)}${p.o === 'player' ? ` · 수비 ${p.g}단계` : ''}</span>${p.o === 'player' && p.g < 5 ? btn(`강화 ${fmt(pCost(i, p.g))}냥`, 'pg', `${i}_${k}`, 's', s.gold < pCost(i, p.g)) : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   else
     b =
       ['세가', '구파일방', '마교']

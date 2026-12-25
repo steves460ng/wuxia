@@ -13,7 +13,7 @@ export const isFriendFac = (f, reg) => f === 'player' || att(f, reg) >= 500 || k
 // 창에 보여 줄 실제 관계. 들판에서 대하는 것과 같게, 입문과 이 지역의 거점·성까지 친다. 무공을 배울 때는 개인 평판만 본다
 export function relOf(f, reg = G.map?.reg) { const v = Math.round(G.s.rep[f] || 0), b = occBonus(f, reg), k = kin(f); return { ...attOf(k ? Math.max(500, v + b) : v + b), v, b, why: [k && '입문', b && `${G.s.castle[reg].o === 'player' ? '성·거점' : '거점'} +${b}`].filter(Boolean).join(' · ') }; }
 export const maxSects = () => G.s.reb ? 4 : 3;
-export const side = o => o === 'player' ? ['내 거점', '#ffd24a'] : isFriendFac(o) ? ['우호', '#7dff8a'] : ['적대', '#ff6a5a'];
+export const side = (o, reg) => o === 'player' ? ['내 거점', '#ffd24a'] : isFriendFac(o, reg) ? ['우호', '#7dff8a'] : ['적대', '#ff6a5a'];
 // 던전·마굴의 무리는 광기에 물들어 평판과 무관하게 적대한다(주요 임무가 막히지 않도록)
 // 지역의 모든 세력이 우호가 되면 무리의 절반은 이탈자로 남아 계속 적대한다(사냥감이 사라지지 않도록)
 let calmT = -9, calm = false; const allCalm = () => { if (Math.abs(G.time - calmT) > 1) { calmT = G.time; const R_ = REGIONS[G.map.reg]; calm = [...R_.loc, ...R_.dem].every(f => isFriendFac(f)); } return calm; };
