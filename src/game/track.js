@@ -11,7 +11,7 @@ import { setAuto, setGoal, forget } from './auto.js'; import { huntable } from '
 import { curQ, qDone } from './quest.js';
 const NEAR = 14;
 const close_ = l => { let b, bd = 1e9; for (const e of l) { const d = dist2(e.x, e.z, G.p.x, G.p.z); if (d < bd) { bd = d; b = e; } } return b; };
-const mob = (ok, n) => { const e = closest(G.p.x, G.p.z, e => e.kind === 'mob' && !e.side && e.post == null && alive(e) && ok(e) && foe(G.p, e) && G.map.reachable(e.x, e.z)); return e && { x: e.x, z: e.z, n: n || e.name, off: 6 }; };
+const mob = (ok, n) => { const e = closest(G.p.x, G.p.z, e => e.kind === 'mob' && !e.side && e.post == null && alive(e) && ok(e) && foe(G.p, e) && G.map.reachable(e.x, e.z)); return e && { x: e.x, z: e.z, n: n || e.name, off: 6, mob: e }; };
 const enemyPost = () => { const T = G.s.posts[G.map.reg], P = close_(G.map.posts.map((P, i) => ({ x: P.x, z: P.z, i })).filter(P => T[P.i].o !== 'player' && !isFriendFac(T[P.i].o))); return P && { x: P.x, z: P.z, n: '빼앗을 거점', off: 6, post: P.i }; };
 // 이정표
 export function waypoints() { const m = G.map; if (m.type !== 'field') return []; const T = m.town, C = m.castle; return [{ k: 'town', x: T.x, z: T.z, n: REGIONS[m.reg].town }, ...m.portals.map(q => ({ k: 'gate', x: q.x, z: q.z, n: q.n || mapInfo(q.to).n, q })), ...m.posts.map((P, i) => ({ k: 'post', x: P.x, z: P.z, n: POSTN[i] + ' 거점', i })), { k: 'castle', x: C.x, z: C.z + 14, n: REGIONS[m.reg].castle }]; }
@@ -54,6 +54,8 @@ export function questGo(q) {
   const g = goal(q); if (!g) return null; if (g.none) { toast('이 지역에는 지금 찾는 적이나 장소가 없습니다. 마을의 전송 술사에게 다른 지역으로 보내 달라고 하세요', 'bad'); return { none: 1 }; }
   if (g.npc) { if (inTown()) { stop(); g.npc.want = g.reg; forget(); G.p.cmd = { t: 'talk', e: g.npc }; G.p.path = null; if (G.auto) { setAuto(false); } } else fare(g.x, g.z, null, { q }, 1); return g; }
   const [x, z] = G.map.near(g.x, g.z + (g.off || 0) * .7, g.off > 3 ? 3 : .8); g.here = dist2(G.p.x, G.p.z, g.x, g.z) < NEAR; const into = g.por && (() => { goTo(g.por.x, g.por.z); if (G.p.cmd) G.p.cmd.portal = g.por; });
+  // 찾던 적이 곁에 있으면 바로 친다. 자동 사냥에만 맡기면 센 적을 비켜 간다
+  if (g.here && g.mob) { G.p.cmd = { t: 'atk', e: g.mob, man: 1 }; G.p.path = null; G.p.target = g.mob; }
   g.moved = g.here && g.off > 3 ? (stop(), true) : fare(x, z, into, { q }); if (g.por && g.moved && G.auto) { setAuto(false); } if (g.post != null) { setGoal(g.post); toast(G.auto ? '수비병을 쓰러뜨리고 깃발을 빼앗습니다' : '수비병을 모두 쓰러뜨린 뒤 깃발 옆에 서세요'); } return g;
 }
 // 먼 길은 한 번 찾아 두고 따라간다. 목적지가 바뀌거나 길에서 벗어나면 다시 찾는다

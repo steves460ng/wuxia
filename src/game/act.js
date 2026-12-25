@@ -35,6 +35,10 @@ export function useItem(k, quiet) {
       toast('여기서는 사용할 수 없습니다', 'bad');
       return false;
     }
+    if (inTown()) {
+      toast('이미 마을입니다');
+      return false;
+    }
     s.bag[k]--;
     emit('used', k);
     emit('go', 'r' + G.map.reg, 'town');
@@ -44,6 +48,7 @@ export function useItem(k, quiet) {
       toast('여기서는 사용할 수 없습니다', 'bad');
       return false;
     }
+    if (p.warp) return false; // 떠나는 중에 또 누르면 부적만 사라진다
     warp(...G.map.random(20, p.x, p.z, 60));
   } else if (k === 'manual') {
     s.sp++;
