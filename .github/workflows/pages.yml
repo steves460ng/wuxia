@@ -50,6 +50,13 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html manifest.json icon.svg css fonts src vendor manual .nojekyll _site/
+      # 열어 둔 게임이 새 판을 알아보는 표시. 게임 파일이 바뀌었을 때만 달라진다(설명서와 문서는 빼고 센다)
+      - name: Stamp version
+        run: |
+          cd _site
+          v=$(find index.html css fonts src vendor -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-12)
+          sed -i "s/VER = 'dev'/VER = '$v'/" src/version.js
+          grep "VER = '$v'" src/version.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
