@@ -4,7 +4,7 @@ import { setAuto, setSpot, dropSpot, setGoal, setBack, setErrand } from './auto.
 import { G, emit, log, toast } from '../core/g.js';
 import { dist, dist2, rnd, R, TAU, fmt } from '../core/util.js';
 import { SK } from '../data/skills.js';
-import { ST, HEALS } from '../data/items.js';
+import { ST, HEALS } from '../data/items.js'; import { RESPAWN } from '../data/rules.js';
 import { guards, alive, foe, setSt, cast, canCast } from './combat.js';
 import { isFriend, isFriendFac } from './faction.js';
 import { sfx } from '../core/audio.js';
@@ -91,7 +91,7 @@ export function autoHunt(p, dt) {
   // 보이는 적이 없으면 자리 둘레를 거닌다. 둘레에 잡을 적이 아예 없거나 오래 나타나지 않으면 가까운 무리까지 걸어가 새로 자리를 잡는다
   const ok = m => alive(m) && foe(p, m) && !m.hidden && !(m.skip > G.time) && danger(m) <= cap_(p) && G.map.reachable(m.x, m.z) && !lair(m, p), s = spotHere();
   if (!s && !p.seek && !inTown() && G.map.packs.some(q => dist2(q.x, q.z, p.x, p.z) < LEASH && q.ms?.some(ok))) { setSpot(p.x, p.z); return; }
-  if (s && G.time - p.quiet < 40) { let x = s.x, z = s.z; for (let i = 0; i < 12; i++) { const a = R() * TAU, r = rnd(5, ROAM), X = s.x + Math.sin(a) * r, Z = s.z + Math.cos(a) * r; if (G.map.reachable(X, Z) && dist2(X, Z, p.x, p.z) > 6 && (G.map.type !== 'dungeon' || G.map.los(s.x, s.z, X, Z))) { x = X; z = Z; break; } } roam(p, x, z); return; }
+  if (s && G.time - p.quiet < RESPAWN.wait) { let x = s.x, z = s.z; for (let i = 0; i < 12; i++) { const a = R() * TAU, r = rnd(5, ROAM), X = s.x + Math.sin(a) * r, Z = s.z + Math.cos(a) * r; if (G.map.reachable(X, Z) && dist2(X, Z, p.x, p.z) > 6 && (G.map.type !== 'dungeon' || G.map.los(s.x, s.z, X, Z))) { x = X; z = Z; break; } } roam(p, x, z); return; }
   dropSpot(); p.seek = 1; let b = null, bd = 1e9; for (const q of G.map.packs) { const d = dist2(q.x, q.z, p.x, p.z); if (d < bd && q.ms?.some(ok)) { bd = d; b = q; } }
   if (b) { const m = b.ms.find(ok); roam(p, m.x, m.z); return; }
   if (!(p.noFoe > G.time)) { p.noFoe = G.time + 45; if (G.map.type === 'field') toast('이 지역에는 벨 만한 적이 없습니다. 마을의 전송 술사에게 다른 지역으로 보내 달라고 하세요'); } roam(p, ...G.map.near(p.x + rnd(-12, 12), p.z + rnd(-12, 12), 3));

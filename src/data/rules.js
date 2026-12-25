@@ -10,7 +10,7 @@ export const POOL = -.32;  // 던전 웅덩이의 수면
 // ── 시간(초) ──
 export const SIEGE = { atk: 1500, def: 1200, aid: 75, wave: 90, more: 60, hold: 6, lose: 14, ask: 40 }; // 성을 칠 때·지킬 때 제한, 원군, 적의 공세, 성안 증원, 옥좌를 차지할 때·빼앗길 때, 침공에 답할 시간
 export const POST = { hold: 4, back: 75, up: .06, more: 4, lose: .4, keep: .02, cost: 10 }; // 거점 점령, 수비병이 다시 나오기까지, 수비 한 단계마다 세지는 만큼, 늘어나는 수비병의 한도, 다른 지역에 있을 때 빼앗길 확률과 한 단계마다 줄어드는 만큼, 강화 비용의 배수
-export const RESPAWN = { lord: 1200, boss: 480 }; // 던전 주인, 지역 우두머리
+export const RESPAWN = { mob: [40, 68], wait: 75, lord: 1200, boss: 480 }; // 쓰러진 적이 다시 나타나기까지(초): 일반·정예(이 사이에서 무작위), 자동 사냥이 빈 자리에서 기다리는 시간(mob보다 길어야 자리를 지킨다), 던전 주인, 지역 우두머리
 export const DEEPLV = 88;  // 천마 심마굴에 들어갈 수 있는 레벨
 export const TRIAL = { t: 420, up: .005 };        // 비무대 제한 시간, 한 층마다 오르는 공격력·생명력
 export const ALLY = { merc: 600, friend: 300 };   // 용병, 동행
