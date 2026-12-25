@@ -10,7 +10,7 @@ import { isFriend, isFriendFac } from './faction.js';
 import { sfx } from '../core/audio.js';
 import { sell } from './ops.js'; import { needMend, mendWorn } from './wear.js';
 import { prof, condOk, onMe } from './prof.js';
-import { goTo, warp, useItem, inTown, betterThan, INVMAX, atkRange, ranged } from './player.js';
+import { goTo, warp, useItem, inTown, atkRange, ranged } from './act.js'; import { betterThan, INVMAX } from './bag.js';
 export function autoPot(p) {
   const s = G.s, A = prof(), run = A.flee !== 'none';
   // 위급하면 귀환: 회복약으로도 버티지 못할 때 부적으로 빠져나온다

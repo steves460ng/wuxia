@@ -5,7 +5,7 @@ import { RAR, SLOTS, ST, WT, isAcc, isStat, itemStats, itemScore, itemName, item
 import { CLASSES, STATS, SK, SKILLS, SECTS, SECT_REQ, skillsOf, skillCap, skillPow, modText, EL } from '../data/skills.js';
 import { FAC, attOf, SPECIES } from '../data/factions.js';
 import { calc } from '../game/stats.js';
-import { maxSects, useItem, equip, unequip, equipBest, betterThan, canEquip, INVMAX, recommend, learnSect, sectCost, quitSect } from '../game/player.js';
+import { maxSects } from '../game/faction.js'; import { recommend, learnSect, sectCost, quitSect } from '../game/player.js'; import { useItem } from '../game/act.js'; import { equip, unequip, equipBest, betterThan, canEquip, INVMAX } from '../game/bag.js';
 import { scrollsFor, enhance, gacha, dupes, synth, sellPrice, sell } from '../game/ops.js';
 import { skillInfo, skNeed } from '../game/combat.js';
 import { playerLook } from '../game/ents.js'; import { petIn } from '../game/game.js';

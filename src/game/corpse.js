@@ -7,7 +7,7 @@ import { FAC } from '../data/factions.js';
 import { itemScore } from '../data/items.js';
 import { playerSpec } from '../gfx/models.js';
 import { corpses, erase } from './save.js';
-import { addItem, INVMAX } from './player.js';
+import { addItem, INVMAX } from './bag.js';
 import { mkNpc, removeEnt } from './ents.js'; import { MAPV, WIDE, WIDTHS } from '../data/rules.js';
 export const MAXC = 10, MAXITEM = 8, KEEP = ['manual', 'prot', 'bwen', 'baen', 'wen', 'aen', 'cen', 'herb'];
 // 유품: 무기는 반드시, 나머지 착용 장비는 절반, 가방과 창고의 영웅 이상은 셋 중 하나. 강화 수치는 그대로

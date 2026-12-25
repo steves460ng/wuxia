@@ -100,3 +100,4 @@ export const MAXLV = 99;
 // 다음 레벨까지 잡아야 할 같은 레벨 적의 수 × 그 경험치
 export const xpNeed = L => Math.round((L <= 20 ? 8 + 900 * Math.pow(L / 20, 1.6) : 908 * Math.pow(L / 20, 2.5)) * mobXp(L));
 export const mobXp = m => 10 + 4 * m + .6 * m * m;
+export const POSTN = ['서로군', '동로군', '중로군']; // 거점 이름

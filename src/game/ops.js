@@ -4,7 +4,7 @@ import { josa, R, rint, chance, weighted, pick, clamp } from '../core/util.js';
 import { ST, RAR, GACHA, PITY, FORMS, PETS, CARD, makeItem, enhChance, safeEnh, isAcc, MAX_ENH, itemName, itemPrice } from '../data/items.js';
 import { CLASSES } from '../data/skills.js';
 import { calc } from './stats.js';
-import { addItem } from './player.js';
+import { addItem } from './bag.js';
 import { step } from './quest.js';
 import { save } from './save.js';
 export const scrollsFor = it => it.k === 'weapon' ? ['wen', 'bwen'] : isAcc(it.k) ? ['cen'] : ['aen', 'baen'];

@@ -7,7 +7,7 @@
 - 브라우저에서 바로 되는 **싱글플레이 무협 RPG**. 서버, 결제, 로그인이 없다.
 - 핵심은 자동 사냥, 성장(인물·무공), 장비 뽑기와 강화, 공성전, 거점 쟁탈전이다.
 - 게임: https://steves460ng.github.io/wuxia/ · 저장소: https://github.com/steves460ng/wuxia
-- 현재 상태: 모든 기능이 게시되어 있다. 열린 이슈는 없다(2026-12-25 기준, 1~99번 모두 닫힘).
+- 현재 상태: 모든 기능이 게시되어 있다. 열린 이슈는 없다(2026-12-25 기준, 1~100번 모두 닫힘).
 
 ## 확정된 기획
 
@@ -69,12 +69,15 @@
 | 세력과 적 | `src/data/factions.js`, `src/game/ents.js`(AI) |
 | 무공 / 장비·뽑기·강화 확률 | `src/data/skills.js` / `src/data/items.js`, `src/game/ops.js` |
 | 피해, 상태 이상, 독, 마을 안전지대 | `src/game/combat.js` (`VENOM`, `haven`) |
-| 플레이어 조작, 전리품, 장비 착용 | `src/game/player.js` |
+| 플레이어 갱신, 성장, 전리품, 죽음 | `src/game/player.js` |
+| 걷기, 순간이동, 아이템 사용 / 가방과 장비 착용 | `src/game/act.js` / `bag.js` |
 | 자동 사냥 판단: 대상, 사냥 자리, 귀환과 심부름, 거점 맡기 | `src/game/hunt.js` |
 | 자동 사냥 상태를 바꾸는 함수 | `src/game/auto.js` |
 | 자동 사냥 설정 3칸 | `src/game/prof.js` |
-| 맵 전환, 거점 쟁탈, 공성전, 메인 루프 | `src/game/game.js` (`SGD`가 공성 난이도, `siegeNeed`가 군량) |
-| 맵 생성, 걸을 수 있는 칸, 길 찾기 | `src/game/map.js` (`tidy`, `seal`. 배수와 수면은 `rules.js`) |
+| 매 순간의 갱신 순서(메인 루프) | `src/game/loop.js` |
+| 맵 전환, 거점 쟁탈, 공성전 | `src/game/game.js` (`SGD`가 공성 난이도, `siegeNeed`가 군량) |
+| 맵 모양 | `src/game/map-field.js`(들판), `map-dungeon.js`(던전·마굴), `map-arena.js`(공성전·비무대). 입구는 `map.js`, 배수와 수면은 `rules.js` |
+| 걸을 수 있는 칸 / 길 찾기 | `src/game/map-core.js`(`tidy`, `seal`) / `map-path.js` |
 | 땅·소품을 조각으로 만들고 지우기 | `src/gfx/scene.js`(`stream`), `src/gfx/terrain.js`(`CH` 조각 크기) |
 | 둘레의 적 찾기 | `src/game/grid.js` (`near`, `closest`, `place`) |
 | 걷기, 모퉁이 비켜 가기 | `src/game/ents.js` (`moveBy`, `glide`) |
@@ -83,7 +86,7 @@
 | 내구도 / 비무대·환골탈태 / 죽음과 유해 | `src/game/wear.js` / `tower.js` / `corpse.js` |
 | 저장 | `src/game/save.js` |
 | 게임 화면, 서랍, 전체 화면 | `src/ui/hud.js`(`drawers`, `dwSet`), `src/ui/full.js` |
-| 창 | `src/ui/windows.js`(틀), `w-self.js`(인물 쪽), `w-world.js`(지도·마을·설정), `w-tower.js` |
+| 창 | `src/ui/windows.js`(틀), `w-self.js`(인물 쪽), `w-map.js`(지도), `w-realm.js`(성·거점·공성), `w-town.js`(상점·창고·용병·객잔·우호 세력), `w-quest.js`(임무·도감), `w-set.js`(설정·단축키·자동 사냥 설정), `w-event.js`(죽음·유해·자리 비움), `w-tower.js`(비무대). 함께 쓰는 조각은 `w-common.js` |
 | 그림 아이콘 / 툴팁 / 단축키 | `src/ui/glyph.js` / `tip.js` / `src/core/keys.js` |
 | 모양과 배치 | `css/style.css` (휴대폰 배치는 파일 끝부분) |
 
@@ -151,6 +154,7 @@ node tools/test/all.mjs              # 전체 회귀 시험
 - **보이는 것과 막힌 것**: 화면의 수면과 길 막힘 판정이 따로 계산된다. 수면은 `SEA` 하나로 맞춘다. 지형이나 소품을 바꾸면 `stuck`을 돌린다.
 - **맵은 고정된 난수로 만든다**: `field()` 중간에서 난수를 더 쓰거나 걸을 수 있는 칸을 바꾸면 나무와 적 무리의 배치가 모두 달라진다. 손보는 일은 맨 끝의 `tidy()`에서 한다.
 - **적이 수천이다**: 들판에는 적이 약 2,700명 있다. 가까운 적은 `grid.js`의 `near(x, z, r)`로 찾고 `G.ents`를 직접 돌지 않는다. 전체를 꼭 봐야 하면 거리부터 보고 `foe`·`isFriend`는 나중에 부른다.
+- **불러오기**: 파일끼리 돌고 도는 불러오기를 만들지 않는다(회귀 시험이 걸린다). 두 파일이 서로 필요하면 함께 쓰는 부분을 아래쪽 파일(`act.js`, `bag.js` 등)로 옮기거나 `emit`을 쓴다. 새 창 파일은 `main.js`에서 불러와야 등록된다.
 - **자동 사냥 상태**: `G.auto`, `G.spot`, `G.back`, `G.sup`, `G.postGoal`은 읽기만 하고, 바꿀 때는 `auto.js`의 `setAuto`, `setGoal`, `forget` 등을 쓴다. 다른 파일에서 직접 바꾸면 회귀 시험이 걸린다. 끄고 켤 때 자리와 심부름은 저절로 잊는다.
 - **자리를 옮길 때**: `e.x`, `e.z`를 직접 바꾸지 말고 `moveBy`나 `place(e, x, z)`를 쓴다. 직접 바꾸면 다음 갱신까지 `near`가 못 찾을 수 있다. 개체를 만들고 지우는 것은 `add`와 `drop`이다. 시험에서도 `M.place`를 쓴다.
 - **화면에는 둘레만 있다**: 땅, 소품, 던전 벽은 화면 둘레의 조각만 만들어져 있다. `G.map.props` 전체가 늘 그려진다고 생각하지 않는다.
@@ -192,6 +196,12 @@ node tools/test/all.mjs              # 전체 회귀 시험
 ## 변경 기록
 
 새 기록을 맨 위에 더한다. 자세한 내용은 [닫힌 이슈](https://github.com/steves460ng/wuxia/issues?q=is%3Aissue+is%3Aclosed)와 커밋에 있다.
+
+### 2026-12-25 · 맵 생성과 창 파일 나누기 (#100)
+- `map.js`를 여섯 파일로, `w-world.js`를 일곱 파일로 나누고 긴 줄을 풀었다. 창의 문구가 든 긴 줄은 남아 있다. 가방, 기본 동작, 메인 루프를 떼어 돌고 도는 불러오기 두 묶음을 없앴다. 동작은 바꾸지 않았다.
+- 컴퓨터가 바쁠 때 헛걸리던 `pinch` 시험을 고쳤다.
+- 확인: 같은 난수로 예전 코드와 견줘 맵 42곳(지형, 물건, 적 무리, 길), 창과 버튼 85가지, 전투 12가지가 같음을 보았다. 전체 회귀 시험.
+- 남은 것: `w-self.js`(인물·가방·무공 창)와 `combat.js`, `ents.js`, `hud.js`의 긴 줄은 그대로다. 고칠 일이 있을 때 조금씩 푼다. 파일이 14개 늘어 처음 여는 시간이 휴대폰에서 달라졌는지는 확인하지 못했다.
 
 ### 2026-12-25 · 장비 드랍과 내구도, 처음 화면의 유해, 자동 사냥 정리 (#96, #97, #98)
 - 사냥에서 떨어지는 장비를 1/8로 줄였다(졸개·정예·우두머리 모두). 뽑기와 상점, 약, 주문서는 그대로다. 장비가 닳는 속도는 절반이다(`LIFE` 3.5 → 7시간). 시험에서 한 시간 사냥에 장비 11~27개가 떨어지고 무기 내구도가 약 14 닳았다.

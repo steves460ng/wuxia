@@ -1,48 +1,33 @@
 // 플레이어 조작 · 성장 · 전리품. 자동 사냥은 hunt.js와 auto.js에 있다
-import { place } from './grid.js'; import { setAuto, dropSpot, forget } from './auto.js'; import { autoPot, watchdog, autoSkill, autoHunt, autoTarget, turnTo, leavePost, postFar, SIGHT } from './hunt.js';
-import { G, on, emit, log, toast } from '../core/g.js';
-import { dist, dist2, rnd, rint, R, chance, TAU, fmt, josa } from '../core/util.js';
+import { G, emit, log, toast, on } from '../core/g.js';
 import { CLASSES, SK, skillsOf, SECT_REQ } from '../data/skills.js';
-import { FAC, isDemon } from '../data/factions.js';
-import { ST, HEALS, RAR, makeItem, rollRarity, rollStack, itemPrice, itemScore } from '../data/items.js';
+import { SLOW, REWARD, GEAR, HERB } from './tempo.js';
+import { setSt, after, alive, shoot, damage, haven, updStatus, stunned, cast, foe } from './combat.js';
+import { sfx } from '../core/audio.js';
+import { ranged, warpFx, inTown, atkRange } from './act.js';
+import { R, dist, rnd, josa, TAU, chance, rint, fmt, dist2 } from '../core/util.js';
+import { burst, slash, levelUpFx, part, pillar } from '../gfx/fx.js';
+import { place } from './grid.js';
+import { stepTo, spdOf, glide, mkAlly, playerLook } from './ents.js';
+import { pickProf, attackers } from './prof.js';
+import { autoPot, leavePost, watchdog, autoTarget, SIGHT, postFar, turnTo, autoSkill, autoHunt } from './hunt.js';
+import { dropSpot, setAuto } from './auto.js';
 import { MAXLV, xpNeed, mobXp } from '../data/world.js';
 import { calc } from './stats.js';
-import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, buff, cast, after } from './combat.js';
-import { stepTo, glide, spdOf, mkAlly, playerLook } from './ents.js';
-import { killRep, maxSects, leave } from './faction.js';
-import { slash, decal, levelUpFx, pillar, burst, part, ring } from '../gfx/fx.js';
+import { save, mine } from './save.js';
+import { maxSects, leave, killRep } from './faction.js';
+import { FAC, isDemon } from '../data/factions.js';
+import { makeItem, rollRarity, RAR, rollStack, ST } from '../data/items.js';
 import { num } from '../gfx/overlay.js';
-import { sfx } from '../core/audio.js';
-import { save, mine } from './save.js'; 
+import { addItem } from './bag.js';
 import { perish } from './corpse.js';
-import { SLOW, POTCD, REWARD, HERB, GEAR } from './tempo.js';
-import { pickProf, attackers } from './prof.js';
 import { DEATHXP } from '../data/rules.js';
 const CEL = { paeng: 'gold', dang: 'poison', jegal: 'fire', namgung: 'sword', moyong: 'nature' }, CSH = { dang: 'dagger', jegal: 'orb', moyong: 'orb' };
-export const ranged = () => ['dang', 'jegal', 'moyong'].includes(G.s.cls) && !G.p.buffs.form;
-export const atkRange = () => ranged() ? G.d.range : 2;
 function basic(p, t) {
   const cls = G.s.cls, el = CEL[cls], iv = CLASSES[cls].as * SLOW / G.d.aspd, D = Math.min(.55, iv * .8); p.dir = Math.atan2(t.x - p.x, t.z - p.z); p.atkCd = iv; p.m.combo = (p.m.combo || 0) + 1; const cb = p.m.combo; setSt(p, 'atk', D); p.inCombat = G.time; sfx('swing');
   after(D * .42, () => { if (!alive(p) || !alive(t)) return; if (ranged()) shoot(p, { dir: Math.atan2(t.x - p.x, t.z - p.z), shape: CSH[cls], el, spd: 18, range: G.d.range + 4, homing: 1, tgt: t, only: 1, onHit: e => { damage(p, e, 1, { el }); sfx('hit'); if (cls === 'dang' && R() < .2) burst(e.x, G.map.h(e.x, e.z) + 1, e.z, 5, 'poison'); } }); else if (dist(p, t) < 3.4 + t.rad) { slash(p.x, G.map.h(p.x, p.z) + .95, p.z, p.dir, 2.1, 2.1, el, { flip: cb % 3 === 1, roll: cb % 3 === 2 ? 1.2 : rnd(-.5, .5), dur: Math.min(.28, D) }); damage(p, t, 1, { el }); sfx('hit'); } });
 }
-export function useItem(k, quiet) {
-  const s = G.s, p = G.p, it = ST[k]; if (!s.bag[k] || !alive(p)) return false; if (p.cds['i' + k] > 0) return false;
-  if (it.heal) { if (p.hp >= p.maxhp) return false; heal(p, p.maxhp * it.heal[0] + it.heal[1]); HEALS.forEach(h => p.cds['i' + h] = POTCD); part(p.x, G.map.h(p.x, p.z) + 1, p.z, 0, 1, 0, .5, .8, '#ff8a70', 1); }
-  else if (it.mana) { p.mp = Math.min(p.maxmp, p.mp + p.maxmp * it.mana); num(p, '+' + fmt(p.maxmp * it.mana), 'mana'); p.cds['i' + k] = POTCD; }
-  else if (it.buff) { buff(p, k, it.buff, it.dur, { n: it.n, h: it.h, c: it.c }); ring(p.x, p.z, 1.6, it.c); num(p, it.n, 'name'); sfx('buff'); }
-  else if (k === 'ret') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } s.bag[k]--; emit('used', k); emit('go', 'r' + G.map.reg, 'town'); return true; }
-  else if (k === 'tele') { if (G.siege || G.trial) { toast('여기서는 사용할 수 없습니다', 'bad'); return false; } warp(...G.map.random(20, p.x, p.z, 60)); }
-  else if (k === 'manual') { s.sp++; toast('무공 점수 +1', 'good'); } else return false;
-  s.bag[k]--; emit('bag'); emit('used', k); return true;
-}
-export const inTown = () => { const t = G.map.town; return !!t && dist2(G.p.x, G.p.z, t.x, t.z) < t.r; };
-export function goTo(x, z, then) { const p = G.p; p.path = G.map.path(p.x, p.z, x, z, 9000); p.cmd = { t: 'move', then }; }
-// ── 순간이동(축지) ── 기를 모은 뒤 떠난다. 떠난 자리와 도착한 자리에 빛기둥이 선다
-export function warpFx(p, in_) { const y = G.map.h(p.x, p.z); pillar(p.x, p.z, in_ ? 1.5 : 1, '#8fd0ff', in_ ? 1.1 : .7, 9); ring(p.x, p.z, in_ ? 3.4 : 2, '#c8ecff', .7); burst(p.x, y + 1, p.z, in_ ? 34 : 20, ['#ffffff', '#8fd0ff', '#5a90ff'], { sp: in_ ? 5 : 3, up: 2, g: 0 }); if (in_) { sfx('port'); emit('warp'); } }
-export function warp(x, z, then, wait = .35) { const p = G.p; if (p.dead) return; p.warp = { x, z, t: wait, then }; p.cmd = null; p.path = null; p.target = null; setSt(p, 'cast', wait); warpFx(p); if (wait > 1) decal('bagua', p.x, p.z, 1.9, '#8fd0ff', wait, { spin: 4, follow: p }); num(p, '순간이동', 'warp'); }
 function arrive(p) { p.trek = 0; const w = p.warp; p.warp = null; place(p, w.x, w.z); p.autoT = .5; p.wd = null; for (const e of G.ents) if (e.kind === 'ally') { place(e, ...G.map.near(p.x, p.z, 2)); e.path = null; e.tgt = null; } else if (e.tgt === p && dist(e, p) > 20) { e.tgt = null; if (!e.side && !e.war) e.back = 1; } warpFx(p, 1); w.then?.(); }
-// 가고 싶은 곳으로: 들판과 던전은 순간이동, 공성전과 비무대는 걸어서
-export function travelTo(x, z, then) { forget(); if (G.siege || G.trial) { goTo(x, z, then); return true; } const hot = G.time - (G.p.hurtT ?? -9) < 3; warp(x, z, then, hot ? 1.5 : .35); return true; }
 function chase(p, e, r, dt) { const d = dist(p, e) - e.rad; if (d <= r && !(e.kind === 'mob' && haven(p) && !haven(e)) && (r < 3 || G.map.type !== 'dungeon' || G.map.los(p.x, p.z, e.x, e.z))) { p.path = null; return true; } if (!p.path || (p.rp -= dt) <= 0) { p.path = G.map.path(p.x, p.z, e.x, e.z, 5000); p.rp = .55; } walk(p, dt); return false; }
 function walk(p, dt) { let left = dt; while (p.path?.length) { const n = p.path[0]; if (stepTo(p, n[0], n[1], left)) { p.path.shift(); if (!p.path.length) return true; } if (p.stuck > .5) { p.stuck = 0; p.path = null; return true; } return false; } return true; }
 export function updPlayer(dt) {
@@ -64,23 +49,10 @@ export function gainXp(v) { const s = G.s; if (s.lv >= MAXLV) return; v *= G.d.x
 export function recommend() { const s = G.s, C = CLASSES[s.cls], sub = { paeng: 'con', dang: 'int', jegal: 'wis', namgung: 'wis', moyong: 'cha' }[s.cls]; let i = s.lv; while (s.pts > 0) { s.pts--; const o = i++ % 5; s.st[o < 3 ? C.main : o === 3 ? 'con' : sub]++; } }
 export function learnClass() { const s = G.s; for (const k of skillsOf(s.cls)) if (s.lv >= k.req && !s.sk[k.id]) { s.sk[k.id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = k.id; } log(`새로운 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 깨우쳤다!`, 'good'); toast(`무공 습득 — ${k.n}`, 'good'); } }
 export const sectCost = i => [800, 4000, 20000, 80000, 300000, 1200000][i];
-export { maxSects };
+
 export function learnSect(id) { const s = G.s, k = SK[id], f = k.own; if (s.sk[id]) return '이미 익힌 무공입니다'; if (!s.sects.includes(f) && s.sects.length >= maxSects()) return `문파는 최대 ${maxSects()}개까지만 익힐 수 있습니다`; if (s.rep[f] < SECT_REQ[k.i]) return `평판 ${SECT_REQ[k.i]} 이상이 필요합니다`; if (s.gold < sectCost(k.i)) return '금화가 부족합니다'; if (k.i && !s.sk[`${f}_${k.i - 1}`]) return '앞 단계 무공을 먼저 익혀야 합니다'; s.gold -= sectCost(k.i); if (!s.sects.includes(f)) s.sects.push(f); s.sk[id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = id; } calc(); sfx('rare'); log(`${FAC[f].n}의 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 전수받았다!`, 'good'); emit('sect'); return null; }
 export function quitSect(f) { const s = G.s; leave(f); s.rep[f] = Math.min(s.rep[f], 0) - 600; }
 // ── 전리품 ──
-export const INVMAX = 150;
-// 가방이 가득 차면 가장 쓸모없는 것을 팔아 자리를 만든다(잠금·강화·영웅 이상·더 좋은 장비는 제외)
-let fullT = -99; function overflow(it) {
-  const s = G.s, junk = s.inv.filter(i => i.r < 3 && !i.lock && !i.e && !betterThan(i)).sort((a, b) => a.r - b.r || itemPrice(a) - itemPrice(b))[0], better = it.r >= 3 || betterThan(it) || junk && (it.r > junk.r || it.r === junk.r && itemPrice(it) > itemPrice(junk));
-  const out = better && junk ? junk : it; if (G.time - fullT > 60) { fullT = G.time; toast('가방이 가득 차 낮은 장비부터 버립니다. 마을에서 정리하세요', 'bad'); }
-  if (out !== it) { s.inv = s.inv.filter(i => i !== out); s.inv.push(it); it.nw = 1; if (it.r >= 3) emit('rareitem', it); } else if (it.r >= 3) log(`가방에 자리가 없어 ${josa(String(it.n), '을/를')} 버렸습니다`, 'bad'); emit('bag'); return true;
-}
-export function addItem(it, quiet) { const s = G.s; if (s.inv.length >= INVMAX && !quiet) return overflow(it); if (s.inv.length >= INVMAX) { toast('가방이 가득 찼습니다', 'bad'); return false; } s.inv.push(it); it.nw = 1; if (it.r >= 3) { emit('rareitem', it); } emit('bag'); return true; }
-export const canEquip = it => it.k !== 'weapon' || it.wt === CLASSES[G.s.cls].wt;
-export function betterThan(it) { if (!canEquip(it)) return false; const s = G.s, sl = it.k === 'ring' ? ['ring', 'ring2'] : [it.k]; return sl.some(k => !s.eq[k] || itemScore(it) > itemScore(s.eq[k])); }
-export function equip(it) { const s = G.s; if (!canEquip(it)) { toast('다른 세가의 무기입니다', 'bad'); return; } let k = it.k; if (k === 'ring') k = !s.eq.ring ? 'ring' : !s.eq.ring2 ? 'ring2' : itemScore(s.eq.ring) <= itemScore(s.eq.ring2) ? 'ring' : 'ring2'; const o = s.eq[k]; s.inv = s.inv.filter(x => x !== it); if (o) s.inv.push(o); s.eq[k] = it; it.nw = 0; calc(); playerLook(); emit('bag'); emit('quest'); sfx('ui'); }
-export function unequip(k) { const s = G.s; if (!s.eq[k]) return; if (s.inv.length >= INVMAX) { toast('가방이 가득 차 벗을 수 없습니다', 'bad'); return; } s.inv.push(s.eq[k]); s.eq[k] = null; calc(); playerLook(); emit('bag'); }
-export function equipBest() { let n = 0; for (const it of [...G.s.inv].sort((a, b) => itemScore(b) - itemScore(a))) if (betterThan(it)) { equip(it); n++; } toast(n ? `더 좋은 장비 ${n}개를 착용했습니다` : '이미 최선의 장비입니다', n ? 'good' : ''); }
 function drop(x, z, o) { const a = R() * TAU, r = rnd(.4, 1.3); const [X, Z] = G.map.ok(x + Math.cos(a) * r, z + Math.sin(a) * r) ? [x + Math.cos(a) * r, z + Math.sin(a) * r] : [x, z]; G.loot.push({ x: X, z: Z, t: 0, ...o }); }
 export function dropLoot(e) {
   const s = G.s, L = e.lv, d = G.d, k = e.rank; const Q = d.drop * REWARD[k], cnt = v => Math.floor(v) + (chance(v % 1) ? 1 : 0), g = Math.round((4 + L * 2.2 + L * L * .09) * [1, 6, 40][k] * REWARD[k] * rnd(.7, 1.3) * d.gold); drop(e.x, e.z, { gold: g, c: '#ffd860', name: '' });
