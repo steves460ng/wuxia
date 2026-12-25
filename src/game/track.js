@@ -1,7 +1,7 @@
 // 길 찾기: 순간이동은 들판의 이정표(마을, 거점, 성, 던전 입구)로만 되고 부적을 한 장 쓴다. 나머지는 캐릭터 둘레의 화살표를 따라 걸어간다
 import { closest } from './grid.js';
 import { G, on, emit, toast } from '../core/g.js';
-import { dist2, josa } from '../core/util.js';
+import { dist2 } from '../core/util.js';
 import { REGIONS, DUNGEONS, DENS, NPCS, mapInfo } from '../data/world.js';
 import { SECTS, SECT_REQ } from '../data/skills.js';
 import { isDemon } from '../data/factions.js';
@@ -36,13 +36,13 @@ export function goal(q) {
     if (m.reg !== D.reg) return other(D.reg); return by(P => P.to === D.id + '_0') || by(P => P.up);
   } return null;
 }
-// 가까우면 걷고, 이정표면 부적을 쓰고, 아니면 화살표를 띄운다. 움직였으면 true
+// 가까우면 걷고, 지도에서 고른 이정표면(t.q === 'p') 부적을 쓰고, 아니면 화살표를 띄운다. 임무를 눌러서는 순간이동하지 않는다. 움직였으면 true
 export function fare(x, z, then, t, far) {
   const p = G.p, s = G.s; if (G.siege || G.trial) { travelTo(x, z, then); return true; }
   if (!far && dist2(p.x, p.z, x, z) < NEAR) { forget(); goTo(x, z, then); stop(); return true; }
-  const w = way(x, z), d = w && dist2(w.x, w.z, x, z), hit = w && !far && d < (t.q === 'p' ? 9 : 14), jump = hit || t.q !== 'p' && w && d + 20 < dist2(p.x, p.z, x, z);
-  if (jump && s.bag.tele > 0) { s.bag.tele--; emit('bag'); emit('used', 'tele'); if (hit) { stop(); travelTo(x, z, then); } else { start(t); travelTo(...G.map.near(w.x, w.z + (w.k === 'town' ? 5 : 3), 2)); toast(`${josa(w.n, '으로/로')} 이동합니다. 그다음은 화살표를 따라가세요`); } return true; }
-  toast(jump ? '순간이동 부적이 없습니다. 화살표를 따라가세요' : t.q === 'p' && w ? '이정표가 아닌 곳은 걸어가야 합니다. 화살표를 따라가세요' : '화살표를 따라가세요', jump ? 'bad' : ''); start(t); return false;
+  const w = way(x, z), d = w && dist2(w.x, w.z, x, z), map = t.q === 'p', hit = map && w && d < 9;
+  if (hit && s.bag.tele > 0) { s.bag.tele--; emit('bag'); emit('used', 'tele'); stop(); travelTo(x, z, then); return true; }
+  toast(hit ? '순간이동 부적이 없습니다. 화살표를 따라가세요' : map && w ? '이정표가 아닌 곳은 걸어가야 합니다. 화살표를 따라가세요' : '화살표를 따라가세요', hit ? 'bad' : ''); start(t); return false;
 }
 export function start(t) { G.track = { ...t, t: 0, aim: null }; upd(); emit('quest'); }
 // 마을에서 자동을 누르면 켜는 대신 가까운 사냥터를 알려 준다
