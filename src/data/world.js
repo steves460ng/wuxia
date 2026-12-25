@@ -1,7 +1,7 @@
 // 8개 지역 · 5대 던전(각 3층) · 4대 마굴(각 2층) · 공성 맵
 // 여기 적힌 레벨은 기본 배치다. 새 게임과 환생 때 setWorld가 지역끼리 바꿔 끼운다. 레벨은 늘 REGIONS에서 읽고 따로 적어 두지 않는다
 export const REGIONS = [
- { id:'r0', n:'하남 낙양평야', town:'낙양성', castle:'숭산관', lv:[1,12], loc:['gaebang','sorim'], dem:['bae','cheonma'], own:'cheonma', biome:'plain', at:[.57,.45], d:'중원의 한복판. 모든 강호인의 첫걸음이 시작되는 곳.' },
+ { id:'r0', n:'하남 낙양평야', town:'낙양성', castle:'숭산관', lv:[1,12], loc:['gaebang','sorim'], dem:['bae','cheonma'], own:'cheonma', biome:'plain', at:[.57,.45], d:'중원의 한복판. 온 강호의 소문이 모여드는 곳.' },
  { id:'r1', n:'안휘 황산', town:'합비', castle:'창궁성', lv:[11,23], loc:['namgung'], dem:['hyeol','bae'], own:'namgung', biome:'pine', at:[.74,.56], d:'기암괴석과 소나무, 운해가 어우러진 검의 고장.' },
  { id:'r2', n:'호북 동정호', town:'양양', castle:'형주성', lv:[22,34], loc:['mudang','jegal'], dem:['myeong','hyeol'], own:'jegal', biome:'lake', at:[.53,.66], d:'호수와 강줄기가 얽힌 책사와 도사의 땅.' },
  { id:'r3', n:'섬서 화산', town:'서안', castle:'동관', lv:[33,45], loc:['hwasan','jongnam'], dem:['cheonma','myeong'], own:'cheonma', biome:'plum', at:[.39,.36], d:'절벽마다 매화가 피는 검문의 요람.' },
