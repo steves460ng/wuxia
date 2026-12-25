@@ -1,4 +1,5 @@
 // 죽음과 유해(영생모드 제외): 쓰러진 인물은 저장에서 사라지고, 죽은 자리에 유품 일부가 남는다
+import { near as around } from './grid.js';
 import { G, on, emit, log } from '../core/g.js';
 import { chance } from '../core/util.js';
 import { REGIONS, mapInfo } from '../data/world.js';
@@ -25,7 +26,7 @@ export const place = c => { const i = mapInfo(c.map); return i.type === 'field' 
 export const kindTxt = c => `${FAC[c.cls].n} · 레벨 ${c.lv}${c.reb ? ` · 환생 ${c.reb}` : ''}`;
 on('map', m => { for (const c of corpses.get()) if (c.map === m.id && !G.ents.some(e => e.corpse === c.id)) put(c); });
 function put(c) {
-  const m = G.map, at = m.castle || m.spawn || m.portals[0], old = c.x != null && c.mv !== MAPV, k = m.type === 'field' ? WIDE / (WIDTHS[c.mv] || 1) : 0, /* 넓어지기 전의 유해: 들판은 같은 비율의 자리로, 던전은 입구로 옮긴다 */ X = old && k ? c.x * k : old ? at.x : c.x ?? at.x, Z = old && k ? c.z * k : old ? at.z + 4 : c.z ?? at.z + 7, near = (x, z) => G.ents.some(e => e.kind === 'npc' && Math.hypot(e.x - x, e.z - z) < 2.4); let [x, z] = m.near(X, Z, .6);
+  const m = G.map, at = m.castle || m.spawn || m.portals[0], old = c.x != null && c.mv !== MAPV, k = m.type === 'field' ? WIDE / (WIDTHS[c.mv] || 1) : 0, /* 넓어지기 전의 유해: 들판은 같은 비율의 자리로, 던전은 입구로 옮긴다 */ X = old && k ? c.x * k : old ? at.x : c.x ?? at.x, Z = old && k ? c.z * k : old ? at.z + 4 : c.z ?? at.z + 7, near = (x, z) => around(x, z, 2.4).some(e => e.kind === 'npc'); let [x, z] = m.near(X, Z, .6);
   for (let i = 0; i < 24 && near(x, z); i++) { const r = 2.6 + (i >> 3) * 2.4, a = i * Math.PI / 4, q = m.near(X + Math.cos(a) * r, Z + Math.sin(a) * r, .6); if (m.reachable(...q)) [x, z] = q; } // 다른 유해나 마을 사람과 겹치지 않게 떨어져 눕는다
   const e = mkNpc({ k: 'corpse', n: `${c.name}의 유해`, t: `레벨 ${c.lv}`, x, z, dir: 1, look: {}, say: '', c });
   e.spec = playerSpec(c.cls, c.g, { tier: c.ar >= 3 ? 2 : 1, enh: 0, rar: 0 }); e.st = 'die'; e.stT = 5; e.corpse = c.id; e.titleC = '#ff9a88'; e.nameC = '#ffd8c8';

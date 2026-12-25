@@ -1,0 +1,9 @@
+// 둘레 찾기(src/game/grid.js)가 전체를 훑은 것과 늘 같은지: 사냥, 순간이동, 맵 이동, 쟁탈전, 공성전, 용병
+import { prep, verdict } from './prep.mjs';
+export default async p => { await prep(p, 'namgung', 30); const L = await p.evaluate(async () => {
+  const { near } = await import('/src/game/grid.js'), o = [], bag = () => { G.s.bag.tele = G.s.bag.ret = 50; G.s.prof.forEach(q => q.flee = 'none'); };
+  const check = () => { let bad = 0; const spots = [[G.p.x, G.p.z], ...Array.from({ length: 6 }, () => { const e = G.ents[Math.random() * G.ents.length | 0]; return [e.x, e.z]; })]; for (const [x, z] of spots) for (const r of [2.2, 9, 46]) { const a = near(x, z, r), b = G.ents.filter(e => Math.hypot(e.x - x, e.z - z) <= r); if (a.length !== b.length || a.some((e, i) => e !== b[i])) bad++; } return bad; };
+  const run = (n, sec, f) => { bag(); f(); G.auto = true; let bad = check(), k = 0; for (let i = 0; i < sec * 20; i++) { M.update(.05); if (M.top()) M.close(); if (G.p.dead) { M.respawnHere(); G.auto = true; } if (i % 10 === 0) { bad += check(); k++; } } o.push([n, !bad, { 어긋남: bad, 확인: k, 개체: G.ents.length }]); };
+  const hunt = id => { M.go(id); const q = G.map.packs.find(q => !q.boss && q.ms?.length && q.ms.every(m => m.lv <= G.s.lv)) || G.map.packs[0]; M.place(G.p,...G.map.near(q.x + 3, q.z, 2)); M.update(.05); };
+  run('들판 사냥', 60, () => hunt('r1')); run('순간이동 부적', 20, () => M.useItem('tele')); run('귀환 부적', 20, () => M.useItem('ret')); run('용병과 함께', 40, () => { hunt('r0'); M.mkAlly('jegal8', { life: 20, tag: 'merc' }); M.mkAlly('paeng8', { life: 600, tag: 'merc' }); }); run('던전', 40, () => hunt('d0_1'));
+  run('쟁탈전', 60, () => { M.go('r0'); const P = G.map.posts[1]; M.place(G.p,...G.map.near(P.x, P.z, 2)); M.update(.05) /* 좌표를 직접 바꾸면 다음 갱신에서 칸이 맞는다 */; M.setPost(1, 'player'); M.startWar(1, 'hyeol'); }); run('공성전', 60, () => { M.go('r0'); G.s.gran = 1e12; G.s.castle[0].o = 'sorim'; M.startSiege(0, 'atk', 'sorim', 2); }); return o; }); for (const l of L) verdict(...l); };

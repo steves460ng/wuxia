@@ -1,4 +1,5 @@
 // 길 찾기: 순간이동은 들판의 이정표(마을, 거점, 성, 던전 입구)로만 되고 부적을 한 장 쓴다. 나머지는 캐릭터 둘레의 화살표를 따라 걸어간다
+import { closest } from './grid.js';
 import { G, on, emit, toast } from '../core/g.js';
 import { dist2, josa } from '../core/util.js';
 import { REGIONS, DUNGEONS, DENS, NPCS, mapInfo } from '../data/world.js';
@@ -10,7 +11,7 @@ import { goTo, travelTo, inTown, huntable, betterThan, INVMAX } from './player.j
 import { curQ, qDone } from './quest.js';
 const NEAR = 14;
 const close_ = l => { let b, bd = 1e9; for (const e of l) { const d = dist2(e.x, e.z, G.p.x, G.p.z); if (d < bd) { bd = d; b = e; } } return b; };
-const mob = (ok, n) => { const e = close_(G.ents.filter(e => e.kind === 'mob' && !e.side && e.post == null && alive(e) && foe(G.p, e) && G.map.reachable(e.x, e.z) && ok(e))); return e && { x: e.x, z: e.z, n: n || e.name, off: 6 }; };
+const mob = (ok, n) => { const e = closest(G.p.x, G.p.z, e => e.kind === 'mob' && !e.side && e.post == null && alive(e) && ok(e) && foe(G.p, e) && G.map.reachable(e.x, e.z)); return e && { x: e.x, z: e.z, n: n || e.name, off: 6 }; };
 const enemyPost = () => { const T = G.s.posts[G.map.reg], P = close_(G.map.posts.map((P, i) => ({ x: P.x, z: P.z, i })).filter(P => T[P.i].o !== 'player' && !isFriendFac(T[P.i].o))); return P && { x: P.x, z: P.z, n: '빼앗을 거점', off: 6, post: P.i }; };
 // 이정표
 export function waypoints() { const m = G.map; if (m.type !== 'field') return []; const T = m.town, C = m.castle; return [{ k: 'town', x: T.x, z: T.z, n: REGIONS[m.reg].town }, ...m.portals.map(q => ({ k: 'gate', x: q.x, z: q.z, n: q.n || mapInfo(q.to).n, q })), ...m.posts.map((P, i) => ({ k: 'post', x: P.x, z: P.z, n: POSTN[i] + ' 거점', i })), { k: 'castle', x: C.x, z: C.z + 14, n: REGIONS[m.reg].castle }]; }
@@ -62,9 +63,9 @@ function route(t, g) {
 }
 function upd() {
   const t = G.track, p = G.p, m = G.map; if (!t) return; let g = t.q === 'p' ? (t.m === m.id ? t : null) : goal(t.q);
-  const d = g && g.x != null ? dist2(p.x, p.z, g.x, g.z) : 0; if (!g || t.q === 'p' && d < 4 || t.q === 'h' && d < 9) { stop(); return; }
+  const d = g && g.x != null ? dist2(p.x, p.z, g.x, g.z) : 0; if (!g || t.q === 'p' && d < 4 || t.q === 'h' && d < 9 && !inTown()) { stop(); return; }
   const n = g.none ? '이 지역에 없음' : g.n; if (n !== t.label) { t.label = n; emit('quest'); }
-  if (g.x == null || d < (t.q === 'p' ? 4 : 7)) { t.aim = null; return; }
+  if (g.x == null || d < (t.q === 'p' ? 4 : t.q === 'h' ? 1 : 7) /* 사냥감이 마을 바로 밖에 있어도 나갈 때까지는 가리킨다 */) { t.aim = null; return; }
   let ax = g.x, az = g.z, left = 7, x = p.x, z = p.z, len = 0; const path = route(t, g); let done = 0;
   for (const [X, Z] of path) { const l = dist2(x, z, X, Z); if (!done && l >= left) { ax = x + (X - x) * left / l; az = z + (Z - z) * left / l; done = 1; } left -= l; len += l; x = X; z = Z; }
   t.aim = { x: ax, z: az, d: Math.round(Math.max(d, len)) };
