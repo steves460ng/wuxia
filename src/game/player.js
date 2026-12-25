@@ -12,7 +12,7 @@ import { stepTo, spdOf, glide, mkAlly, playerLook } from './ents.js';
 import { pickProf, attackers } from './prof.js';
 import { autoPot, leavePost, watchdog, autoTarget, SIGHT, postFar, turnTo, autoSkill, autoHunt } from './hunt.js';
 import { dropSpot, setAuto } from './auto.js';
-import { MAXLV, xpNeed, mobXp } from '../data/world.js';
+import { MAXLV, xpNeed, mobXp, byLv, DEEP } from '../data/world.js';
 import { calc } from './stats.js';
 import { save, mine } from './save.js';
 import { maxSects, leave, killRep } from './faction.js';
@@ -21,7 +21,7 @@ import { makeItem, rollRarity, RAR, rollStack, ST } from '../data/items.js';
 import { num } from '../gfx/overlay.js';
 import { addItem } from './bag.js';
 import { perish } from './corpse.js';
-import { DEATHXP } from '../data/rules.js';
+import { DEATHXP, DEEPLV } from '../data/rules.js';
 const CEL = { paeng: 'gold', dang: 'poison', jegal: 'fire', namgung: 'sword', moyong: 'nature' }, CSH = { dang: 'dagger', jegal: 'orb', moyong: 'orb' };
 function basic(p, t) {
   const cls = G.s.cls, el = CEL[cls], iv = CLASSES[cls].as * SLOW / G.d.aspd, D = Math.min(.55, iv * .8); p.dir = Math.atan2(t.x - p.x, t.z - p.z); p.atkCd = iv; p.m.combo = (p.m.combo || 0) + 1; const cb = p.m.combo; setSt(p, 'atk', D); p.inCombat = G.time; sfx('swing');
@@ -45,7 +45,7 @@ export function updPlayer(dt) {
   if (G.auto && G.time - (p.manual || 0) > .6) autoHunt(p, dt); else if (p.st === 'run') setSt(p, 'idle');
 }
 // ── 성장 ──
-export function gainXp(v) { const s = G.s; if (s.lv >= MAXLV) return; v *= G.d.xp; s.xp += v; let up = 0; while (s.lv < MAXLV && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; up++; s.pts += 3; s.sp++; } if (up) { learnClass(); if (s.set.autoStat !== false) recommend(); calc(); G.p.hp = G.p.maxhp; G.p.mp = G.p.maxmp; levelUpFx(G.p); sfx('level'); log(`레벨이 ${josa(String(s.lv), '이/가')} 되었다!`, 'good'); emit('level', s.lv); save(); } emit('xp'); }
+export function gainXp(v) { const s = G.s; if (s.lv >= MAXLV) return; v *= G.d.xp; s.xp += v; let up = 0; const was = s.lv; while (s.lv < MAXLV && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; up++; s.pts += 3; s.sp++; } if (up) { learnClass(); if (s.set.autoStat !== false) recommend(); calc(); G.p.hp = G.p.maxhp; G.p.mp = G.p.maxmp; levelUpFx(G.p); sfx('level'); log(`레벨이 ${josa(String(s.lv), '이/가')} 되었다!`, 'good'); emit('level', s.lv); byLv(r => { if (r.lv[0] > was && r.lv[0] <= s.lv) toast(`이제 ${r.n}(레벨 ${r.lv[0]}~${r.lv[1]})에 갈 만합니다`, 'good'); }); if (was < DEEPLV && s.lv >= DEEPLV) toast(`${josa(DEEP.n, '이/가')} 열렸습니다. 전송 술사가 보내 줍니다`, 'rare'); save(); } emit('xp'); }
 export function recommend() { const s = G.s, C = CLASSES[s.cls], sub = { paeng: 'con', dang: 'int', jegal: 'wis', namgung: 'wis', moyong: 'cha' }[s.cls]; let i = s.lv; while (s.pts > 0) { s.pts--; const o = i++ % 5; s.st[o < 3 ? C.main : o === 3 ? 'con' : sub]++; } }
 export function learnClass() { const s = G.s; for (const k of skillsOf(s.cls)) if (s.lv >= k.req && !s.sk[k.id]) { s.sk[k.id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') { const i = s.bar.indexOf(null); if (i >= 0) s.bar[i] = k.id; } log(`새로운 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 깨우쳤다!`, 'good'); toast(`무공 습득 — ${k.n}`, 'good'); } }
 export const sectCost = i => [800, 4000, 20000, 80000, 300000, 1200000][i];

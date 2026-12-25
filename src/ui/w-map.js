@@ -1,5 +1,5 @@
 // 지도 창: 현재 지역, 천하
-import { REGIONS, mapInfo, POSTN, DUNGEONS, DENS } from '../data/world.js';
+import { REGIONS, mapInfo, POSTN, DUNGEONS, DENS, DEEP, fitReg, setWorld } from '../data/world.js';
 import { G, toast, emit } from '../core/g.js';
 import { clamp, dist2, josa, fbm, fmt, esc } from '../core/util.js';
 import { alive } from '../game/combat.js';
@@ -14,7 +14,8 @@ import { sideTag, own, busy } from './w-common.js';
 import { corpses } from '../game/save.js';
 import { sfx } from '../core/audio.js';
 import { go } from '../game/game.js';
-const travel = r => Math.round((60 + REGIONS[r].lv[0] ** 2 * 2.5) * G.d.price);
+import { DEEPLV } from '../data/rules.js';
+const travel = r => Math.round((60 + (REGIONS[r] || DEEP).lv[0] ** 2 * 2.5) * G.d.price); // r이 8이면 천마 심마굴
 const lk = (W, H, m) => {
   const D = (m.W + m.H) / Math.SQRT2,
     k = Math.min(W / D, H / (D * 0.7)) * 0.98;
@@ -270,10 +271,12 @@ WIN.map = st => {
       b: `<div class="wm lo"><canvas id="lmap"></canvas></div><p class="dim">${G.siege || G.trial ? '누른 곳으로 걸어갑니다.' : m.type === 'field' ? `<span style="color:#7fe0ff">◎</span> <b>이정표</b>로만 순간이동합니다. 부적을 한 장 씁니다(${s.bag.tele || 0}장 남음). 다른 곳을 누르면 화살표로 길을 알려 줍니다.` : '던전에서는 순간이동할 수 없습니다. 누른 곳까지 화살표로 길을 알려 줍니다.'} <span style="color:#f65">●</span> 가까운 적 <span style="color:#fa3">●</span> 가까운 정예 <span style="color:#f3f">●</span> 우두머리 <span style="color:#8f8">●</span> 우호 <span style="color:#b080ff">●</span> 출입구</p>${m.posts.length ? `<p class="dim">거점 ${sideTag('player')} ${sideTag('x')}(빼앗을 수 있음) <span style="color:#7dff8a">⚑ 우호</span>(빼앗을 수 없음)${s.posts[m.reg].every(p => isFriendFac(p.o)) ? '<br>이 지역에는 빼앗을 거점이 없습니다. 전송 술사에게 다른 지역으로 보내 달라고 하세요.' : ''}</p>` : ''}`,
       after: n => drawLocal(n.querySelector('#lmap')),
     };
-  const sel = st.r ?? m.reg,
+  const sel = st.r ?? (m.D?.apart ? 8 : m.reg),
     R_ = REGIONS[sel],
     c = s.castle[sel],
-    D = [...DUNGEONS, ...DENS].filter(d => d.reg === sel),
+    fit = fitReg(s.lv),
+    shut = s.lv < DEEPLV,
+    D = R_ ? [...DUNGEONS, ...DENS].filter(d => d.reg === sel && !d.apart) : [DEEP],
     cost = travel(sel);
   return {
     h: '圖',
@@ -293,13 +296,13 @@ WIN.map = st => {
       k.height = b.height;
       k.getContext('2d').drawImage(b, 0, 0);
     },
-    b: `<div class="g2 wmg"><div class="wm"><canvas id="wmap"></canvas>${REGIONS.map((r, i) => `<button class="nd ${i === sel ? 'on' : ''} ${i === m.reg ? 'cur' : ''}" style="left:${r.at[0] * 100}%;top:${r.at[1] * 100}%;--fc:${FAC[s.castle[i].o].c[2]}" data-act="r" data-a="${i}">${r.town}<small>${r.lv[0]}~${r.lv[1]}</small></button>`).join('')}</div><div><h3>${R_.n} <span class="dim">레벨 ${R_.lv[0]}~${R_.lv[1]}</span></h3><p>${R_.d}</p><div class="kv"><span>${R_.castle} 성주</span><b>${own(c.o)}</b>${POSTN.map((n, i) => `<span>${n} 거점</span><b>${own(s.posts[sel][i].o)} ${sideTag(s.posts[sel][i].o, sel)}</b>`).join('')}<span>토착 세력</span><b>${R_.loc.map(own).join(', ')}</b><span>침입 세력</span><b>${R_.dem.map(own).join(', ')}</b></div>${st.npc ? `<div class="row" style="margin-top:9px">${btn(`${R_.town} 이동 <span class="gd">${fmt(cost)}냥</span>`, 'tp', sel, 'pri', s.gold < cost)}</div>` : '<p class="dim">다른 지역으로는 마을의 <b>전송 술사</b>가 보내 줍니다.</p>'}${corpses
+    b: `<div class="g2 wmg"><div class="wm"><canvas id="wmap"></canvas>${REGIONS.map((r, i) => `<button class="nd ${i === sel ? 'on' : ''} ${i === m.reg && !m.D?.apart ? 'cur' : ''} ${i === fit ? 'fit' : ''}" style="left:${r.at[0] * 100}%;top:${r.at[1] * 100}%;--fc:${FAC[s.castle[i].o].c[2]}" data-act="r" data-a="${i}">${r.town}<small>${r.lv[0]}~${r.lv[1]}</small></button>`).join('')}<button class="nd deep ${sel === 8 ? 'on' : ''} ${m.D?.apart ? 'cur' : ''}" data-act="r" data-a="8">심마굴<small>${shut ? `${DEEPLV}부터` : DEEP.lv.join('~')}</small></button></div><div>${R_ ? `<h3>${R_.n} <span class="dim">레벨 ${R_.lv[0]}~${R_.lv[1]}</span></h3>${sel === fit ? '<p class="good">지금 내 레벨에 맞는 지역입니다.</p>' : ''}<p>${R_.d}</p><div class="kv"><span>${R_.castle} 성주</span><b>${own(c.o)}</b>${POSTN.map((n, i) => `<span>${n} 거점</span><b>${own(s.posts[sel][i].o)} ${sideTag(s.posts[sel][i].o, sel)}</b>`).join('')}<span>토착 세력</span><b>${R_.loc.map(own).join(', ')}</b><span>침입 세력</span><b>${R_.dem.map(own).join(', ')}</b></div>${st.npc ? `<div class="row" style="margin-top:9px">${btn(`${R_.town} 이동 <span class="gd">${fmt(cost)}냥</span>`, 'tp', sel, 'pri', s.gold < cost)}</div>` : '<p class="dim">다른 지역으로는 마을의 <b>전송 술사</b>가 보내 줍니다.</p>'}` : `<h3>${DEEP.n} <span class="dim">레벨 ${DEEP.lv[0]}~${DEEP.lv[1]}</span></h3><p>어느 지역에도 없는 곳입니다. 지역의 레벨이 섞여도 이곳의 레벨은 늘 같습니다.</p>${shut ? `<p class="bad">레벨 ${DEEPLV}부터 들어갈 수 있습니다. 지금은 레벨 ${s.lv}입니다.</p>` : st.npc ? '<p class="dim">나오면 이 마을로 돌아옵니다.</p>' : '<p class="dim">마을의 <b>전송 술사</b>가 보내 줍니다.</p>'}`}${corpses
       .get()
-      .filter(c => mapInfo(c.map).reg === sel)
+      .filter(c => (mapInfo(c.map).apart ? 8 : mapInfo(c.map).reg) === sel)
       .map(c => `<p class="bad">${esc(c.name)}의 유해가 ${mapInfo(c.map).n}에 있습니다. <span class="dim">레벨 ${c.lv}</span></p>`)
       .join(
         '',
-      )}<h3>던전</h3><div class="stack">${D.map(d => `<div class="li"><div class="m"><b style="color:${d.id[0] === 'm' ? '#ff8a78' : '#ffe2a0'}">${d.n}</b> ${s.clears[d.id] ? `<span class="good">정복 ${s.clears[d.id]}회</span>` : ''}<div>레벨 ${d.lv[0]}~${d.lv[1]} · ${d.id[0] === 'm' ? '마굴 2층' : '3층'} · ${d.d}</div></div>${st.npc ? btn(`입장<br><span class="gd">${fmt(cost)}냥</span>`, 'dg', d.id, 's', s.gold < cost) : ''}</div>`).join('')}</div></div></div>`,
+      )}<h3>던전</h3><div class="stack">${D.map(d => `<div class="li"><div class="m"><b style="color:${d.id[0] === 'm' ? '#ff8a78' : '#ffe2a0'}">${d.n}</b> ${s.clears[d.id] ? `<span class="good">정복 ${s.clears[d.id]}회</span>` : ''}<div>레벨 ${d.lv[0]}~${d.lv[1]} · ${d.id[0] === 'm' ? '마굴 2층' : '3층'} · ${d.d}</div></div>${st.npc ? btn(`입장<br><span class="gd">${fmt(cost)}냥</span>`, 'dg', d.id, 's', s.gold < cost || (d.apart && shut)) : ''}</div>`).join('')}</div></div></div>`,
   };
 };
 Object.assign(ACT, {
@@ -320,9 +323,11 @@ Object.assign(ACT, {
   'map.dg': id => {
     if (busy()) return;
     const d = [...DUNGEONS, ...DENS].find(x => x.id === id),
-      c = travel(d.reg);
+      c = travel(d.apart ? 8 : d.reg);
+    if (d.apart && G.s.lv < DEEPLV) return;
     const f = () => {
       if (G.s.gold < c) return;
+      if (d.apart) setWorld(G.s.ord, (G.s.den = G.map.reg));
       G.s.gold -= c;
       close();
       sfx('port');

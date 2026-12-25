@@ -33,7 +33,7 @@ export function goal(q) {
   if (Q.t === 'dungeon') {
     const D = [...DUNGEONS, ...DENS].find(d => d.id === Q.k), by = f => { const P = m.portals.find(f); return P && { x: P.x, z: P.z, n: P.n, off: 2.4, por: P }; };
     if (m.id.split('_')[0] === D.id) return by(P => !P.up) || mob(e => e.rank === 2) || { none: 1 };
-    if (m.reg !== D.reg) return other(D.reg); return by(P => P.to === D.id + '_0') || by(P => P.up);
+    if (D.apart) { const g = npc('tele'); return g && { ...g, n: `${g.n} (${D.n}행)`, reg: 8 }; } if (m.reg !== D.reg) return other(D.reg); return by(P => P.to === D.id + '_0') || by(P => P.up);
   } return null;
 }
 // 가까우면 걷고, 지도에서 고른 이정표면(t.q === 'p') 부적을 쓰고, 아니면 화살표를 띄운다. 임무를 눌러서는 순간이동하지 않는다. 움직였으면 true

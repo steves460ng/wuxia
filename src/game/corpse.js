@@ -22,7 +22,7 @@ export function perish(by) {
   const c = { id: Date.now().toString(36) + (Math.random() * 1e4 | 0), name: s.name, cls: s.cls, g: s.gender, lv: s.lv, reb: s.reb, map, mv: MAPV, x, z, by: by?.name || '', ar: s.eq.armor?.r ?? 0, t: Math.round(s.t), kill: s.cnt.kill, ...relics(s) };
   G.noSave = true; G.over = c; erase(G.slot); corpses.set([c, ...corpses.get()].slice(0, MAXC)); log(`${s.name}의 강호행이 끝났다…`, 'bad'); return c;
 }
-export const place = c => { const i = mapInfo(c.map); return i.type === 'field' ? `${REGIONS[i.reg].n}` : `${REGIONS[i.reg].n} · ${i.n}`; };
+export const place = c => { const i = mapInfo(c.map); return i.type === 'field' ? `${REGIONS[i.reg].n}` : i.apart ? i.n : `${REGIONS[i.reg].n} · ${i.n}`; };
 export const kindTxt = c => `${FAC[c.cls].n} · 레벨 ${c.lv}${c.reb ? ` · 환생 ${c.reb}` : ''}`;
 on('map', m => { for (const c of corpses.get()) if (c.map === m.id && !G.ents.some(e => e.corpse === c.id)) put(c); });
 function put(c) {

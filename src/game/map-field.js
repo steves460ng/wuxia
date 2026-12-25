@@ -79,7 +79,7 @@ export function field(id) {
   m.town = { x: tx, z: tz, r: 17 };
   m.castle = { x: kx, z: kz };
   m.start = { x: tx, z: tz + 5 };
-  const caves = [...DUNGEONS, ...DENS].filter(d => d.reg === m.reg),
+  const caves = [...DUNGEONS, ...DENS].filter(d => (d.apart ? 7 : d.reg) === m.reg), // 심마굴의 reg는 들어온 지역이라 바뀐다. 옛 입구가 있던 곤륜의 배치만 그대로 지킨다
     poi = [[tx, tz, 19], [kx, kz - 1, 17], ...L.posts.map(p => [...p, 8]), ...caves.map((c, i) => [...L.caves[i], 5])];
   m.wet = new Uint8Array(S * S); // 1 물, 2 지도 가장자리
   // 길
@@ -249,8 +249,13 @@ export function field(id) {
   });
   caves.forEach((c, i) => {
     const [x, z] = L.caves[i];
-    m.add('cave', x, z - 1.4, { r: 0, s: 1.15 });
     m.rect(x - 4.4, z - 4.6, x + 4.4, z - 0.2);
+    if (c.apart) {
+      // 심마굴은 전송 술사만 보내 준다. 입구가 있던 자리는 눈 덮인 소나무로 막아 맵 배치를 지킨다. 난수를 쓰면 뒤의 배치가 모두 밀리므로 v와 r을 적어 준다
+      for (const k of [-3, 0, 3]) m.add('snowpine', x + k, z - 2.4, { v: 0, r: k, s: 1.5, lc: B.leaf[0] });
+      return;
+    }
+    m.add('cave', x, z - 1.4, { r: 0, s: 1.15 });
     m.portals.push({ x, z: z + 1, to: c.id + '_0', n: c.n, lv: c.lv, den: c.id[0] === 'm' });
     for (const s of [1, -1]) m.lights.push({ x: x + s * 2.07, z: z - 0.4, y: 2, c: '#ff8a30', i: 10, fire: 1 });
   });

@@ -77,7 +77,7 @@ export const garCost = reg => 300 + REGIONS[reg].lv[0] ** 2 * 6; // 수비 강�
 export const siegeNeed = (reg, sq = 0) => { const v = 3500 * REGIONS[reg].lv[1] ** 2 * (1 + sq * .35), k = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / k) * k; };
 // 공성전 난이도: 수비군 능력(뒤 지역일수록 세다), 성주 생명력·공격, 증원 간격(초)과 인원
 export const SGD = { mul: 2.2, hp: 3.5, atk: 1.3, n: 7 };
-const sgMul = reg => SGD.mul * (1 + reg * .04 + (reg / 7) ** 2 * .9);
+const sgMul = (reg, k = REGIONS[reg].tier) => SGD.mul * (1 + k * .04 + (k / 7) ** 2 * .9);
 export const siegeLv = (reg, mode) => { const l = REGIONS[reg].lv; return mode === 'atk' ? l[1] : Math.round((l[0] + l[1]) / 2); };
 export function startSiege(reg, mode, foeFac, squads = 0) {
   const s = G.s, R_ = REGIONS[reg], own = mode === 'atk' ? s.castle[reg].o : foeFac; let cost = 0; if (mode === 'atk') { const c = siegeNeed(reg, squads); if (s.gran < c) { toast('군량이 부족합니다', 'bad'); return; } s.gran -= cost = c; if (!isDemon(own)) addRep(own, -400); }

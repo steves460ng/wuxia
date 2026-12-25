@@ -1,6 +1,6 @@
 // 세력 창: 성·거점·평판, 공성전 신청과 군량, 공성 중의 사건
 import { garCost, siegeNeed, setupPost, siegeLv, startSiege, endSiege, leaveSiege, autoDefend } from '../game/game.js';
-import { REGIONS, POSTN } from '../data/world.js';
+import { REGIONS, POSTN, byLv } from '../data/world.js';
 import { WIN, btn, ACT, push, close, open, top } from './windows.js';
 import { G, toast, emit, on } from '../core/g.js';
 import { fmt, esc, josa } from '../core/util.js';
@@ -22,7 +22,7 @@ WIN.realm = st => {
   const my = s.castle.filter(c => c.o === 'player'),
     tr = my.reduce((a, c) => a + c.tr, 0);
   if (tab === 'castle')
-    b = `<p class="dim">모은 군량 <b class="gd">${fmt(s.gran)}</b>. 공성전은 마을의 <b>공성 모집관</b>에게 신청합니다.</p><div class="stack">${REGIONS.map(
+    b = `<p class="dim">모은 군량 <b class="gd">${fmt(s.gran)}</b>. 공성전은 마을의 <b>공성 모집관</b>에게 신청합니다.</p><div class="stack">${byLv(
       (r, i) => {
         const c = s.castle[i],
           me = c.o === 'player';
@@ -30,7 +30,7 @@ WIN.realm = st => {
       },
     ).join('')}</div>`;
   else if (tab === 'post')
-    b = `<p class="dim">거점마다 경험치 +${pc(LAND.post.xp)}, 금화 +${pc(LAND.post.gold)}와 매분 수입이 생깁니다. 수비를 한 단계 강화할 때마다 수비병이 ${pc(POST.up)}씩 강해지고, ${POST.more}단계까지는 한 명씩 늘어납니다.</p><div class="stack">${REGIONS.map((r, i) => `<div class="li"><div class="m"><b>${r.n}</b>${s.posts[i].map((p, k) => `<div class="row sp" style="min-height:34px"><span>${POSTN[k]} · ${own(p.o)} ${sideTag(p.o, i)}${p.o === 'player' ? ` · 수비 ${p.g}단계` : ''}</span>${p.o === 'player' && p.g < 5 ? btn(`강화 ${fmt(pCost(i, p.g))}냥`, 'pg', `${i}_${k}`, 's', s.gold < pCost(i, p.g)) : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
+    b = `<p class="dim">거점마다 경험치 +${pc(LAND.post.xp)}, 금화 +${pc(LAND.post.gold)}와 매분 수입이 생깁니다. 수비를 한 단계 강화할 때마다 수비병이 ${pc(POST.up)}씩 강해지고, ${POST.more}단계까지는 한 명씩 늘어납니다.</p><div class="stack">${byLv((r, i) => `<div class="li"><div class="m"><b>${r.n}</b> <span class="dim">레벨 ${r.lv[0]}~${r.lv[1]}</span>${s.posts[i].map((p, k) => `<div class="row sp" style="min-height:34px"><span>${POSTN[k]} · ${own(p.o)} ${sideTag(p.o, i)}${p.o === 'player' ? ` · 수비 ${p.g}단계` : ''}</span>${p.o === 'player' && p.g < 5 ? btn(`강화 ${fmt(pCost(i, p.g))}냥`, 'pg', `${i}_${k}`, 's', s.gold < pCost(i, p.g)) : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   else
     b =
       ['세가', '구파일방', '마교']
@@ -142,7 +142,7 @@ WIN.camp = st => {
     tab = st.tab || 's';
   let b;
   if (tab === 's')
-    b = `<p class="say">“${esc(st.say || '')}”</p><p>군량을 모아 성을 칩니다. 신청하면 이기든 지든 군량이 줄어듭니다.</p><div class="stack">${REGIONS.map(
+    b = `<p class="say">“${esc(st.say || '')}”</p><p>군량을 모아 성을 칩니다. 신청하면 이기든 지든 군량이 줄어듭니다.</p><div class="stack">${byLv(
       (r, i) => {
         const c = s.castle[i],
           me = c.o === 'player',
