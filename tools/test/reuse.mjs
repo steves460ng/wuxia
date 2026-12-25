@@ -1,6 +1,6 @@
 // 강화 재활용: 계승과 주문서 회수를 화면의 단추로 해 보고, 이득이 나는 꼼수가 없는지 확인한다
 import { prep, verdict } from './prep.mjs';
-export default async p => { await prep(p, 'paeng', 40, 1); const L = await p.evaluate(async () => {
+export default async p => { await p.emulateMedia({ reducedMotion: 'reduce' }); /* 연출 없이 바로 결과. 연출은 craft가 본다 */ await prep(p, 'paeng', 40, 1); const L = await p.evaluate(async () => {
   const O = await import('/src/game/ops.js'), I = await import('/src/data/items.js'), { HEIR, RECLAIM } = await import('/src/data/rules.js'), out = [], ok = (n, c, x) => out.push([n, !!c, x ?? '']), s = G.s, W = () => document.querySelector('#win'), clk = q => { const b = W().querySelector(q); if (!b || b.disabled) return false; b.click(); return true; };
   const mk = (k, il, r, e, o = {}) => { const it = I.makeItem(il, r, { kind: k, wt: 'dao' }); Object.assign(it, { il, e, lock: 0 }, o); s.inv.push(it); return it; };
   M.go('r0', 'town'); M.setAuto(false); s.inv = []; s.gold = 1e7;
