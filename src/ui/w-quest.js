@@ -3,7 +3,8 @@ import { WIN, btn, ACT } from './windows.js';
 import { G, emit } from '../core/g.js';
 import { curQ, qProg, rwText, qDone, claimQ, newBounty, claimBounty } from '../game/quest.js';
 import { QUESTS, REGIONS, DUNGEONS, DENS } from '../data/world.js';
-import { FAC, attOf, SPECIES, FACTIONS, RANK_NAME } from '../data/factions.js';
+import { relOf } from '../game/faction.js';
+import { FAC, SPECIES, FACTIONS, RANK_NAME } from '../data/factions.js';
 WIN.quest = st => {
   const s = G.s,
     tab = st.tab || 'm',
@@ -54,7 +55,7 @@ WIN.book = st => {
   const s = G.s,
     tab = st.tab || G.map.r?.loc?.[0] || 'gaebang',
     F = FAC[tab],
-    a = attOf(s.rep[tab]),
+    a = relOf(tab),
     tot = Object.keys(SPECIES).filter(k => s.kills[k]).length,
     where = REGIONS.filter(r => r.loc.includes(tab) || r.dem.includes(tab))
       .map(r => r.n)

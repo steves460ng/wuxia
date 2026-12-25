@@ -4,11 +4,11 @@ import { REGIONS, POSTN } from '../data/world.js';
 import { WIN, btn, ACT, push, close, open, top } from './windows.js';
 import { G, toast, emit, on } from '../core/g.js';
 import { fmt, esc, josa } from '../core/util.js';
-import { FAC, FACTIONS, attOf, isDemon } from '../data/factions.js';
+import { FAC, FACTIONS, isDemon } from '../data/factions.js';
 import { own, sideTag, busy, away } from './w-common.js';
 import { pc, LAND, mins, SIEGE } from '../data/rules.js';
 import { sfx } from '../core/audio.js';
-import { expelMsg, att } from '../game/faction.js';
+import { expelMsg, att, relOf } from '../game/faction.js';
 import { betterThan } from '../game/bag.js';
 import { itemGrain, GEM_GRAIN, RAR, itemName } from '../data/items.js';
 import { itemBox } from './icons.js';
@@ -38,14 +38,13 @@ WIN.realm = st => {
           const l = FACTIONS.filter(f => f.grp === g || (g === '구파일방' && !['세가', '마교'].includes(f.grp)));
           return `<h3>${{ 세가: '오대세가', 구파일방: '구파일방', 마교: '사대마교' }[g]}</h3><div class="fac">${l
             .map(f => {
-              const v = s.rep[f.id],
-                a = attOf(v);
-              return `<button class="fc" style="--fc:${f.c[2]}" data-act="bk" data-a="${f.id}"><span class="hj">${f.h}</span><span><b>${f.n}</b><small style="color:${a.c}">${a.n} ${Math.round(v)}</small></span></button>`;
+              const a = relOf(f.id);
+              return `<button class="fc" style="--fc:${f.c[2]}" data-act="bk" data-a="${f.id}"><span class="hj">${f.h}</span><span><b>${f.n}</b><small style="color:${a.c}">${a.n} ${a.v}${a.b ? ` (+${a.b})` : ''}</small></span></button>`;
             })
             .join('')}</div>`;
         })
         .join('') +
-      '<p class="dim">평판은 문파 연락관에게 공헌패를 바쳐 올립니다. 500 이상이면 우호, 3000 이상이면 동맹입니다. 성을 차지하면 그 지역 토착 세력의 평판이 600, 거점은 하나당 150 오른 것으로 칩니다.</p>';
+      '<p class="dim">평판은 문파 연락관에게 공헌패를 바쳐 올립니다. 500 이상이면 우호, 3000 이상이면 동맹입니다. 성을 차지하면 그 지역 토착 세력의 평판이 600, 거점은 하나당 150 오른 것으로 칩니다. 입문한 문파는 평판이 낮아도 우호로 대합니다.</p>';
   return {
     h: '城',
     t: `성 ${my.length}/8`,
