@@ -79,7 +79,7 @@ export function leaveTrial() { const S = G.trial; if (!S) return; G.trial = null
 // ── 환골탈태 ──
 export const canRebirth = () => G.s.lv >= MAXLV && !G.siege && !G.trial && !G.p.dead;
 export function rebirth() {
-  if (!canRebirth()) return false; const s = G.s; s.reb++; s.lv = 1; s.xp = 0; s.lost = 0; s.pts = 0; for (const k in s.st) s.st[k] = 0; setAuto(false); calc(); go('r0'); const p = G.p; p.buffs = {}; p.cds = {}; calc(); p.hp = p.maxhp; p.mp = p.maxmp;
+  if (!canRebirth()) return false; const s = G.s; s.reb++; s.lv = 1; s.xp = 0; s.lost = 0; s.pts = 0; for (const k in s.st) s.st[k] = 0; setAuto(false); /* 변신, 보호막, 독은 맵을 옮겨도 따라가므로 먼저 지운다 */ Object.assign(G.p, { buffs: {}, cds: {}, shield: 0, dots: null }); calc(); go('r0'); const p = G.p; calc(); p.hp = p.maxhp; p.mp = p.maxmp;
   for (let i = 0; i < 6; i++) after(i * .25, () => { pillar(p.x, p.z, 1 + i * .25, i % 2 ? '#ffffff' : '#ffd970', 1.4, 8); burst(p.x, 1.5, p.z, 36, i % 2 ? 'gold' : 'holy', { sp: 6, size: 1.4, life: 1.4 }); ring(p.x, p.z, 2 + i, '#ffe08a', .7); }); sfx('gong'); sfx('level'); G.gfx.shake(.4);
   give({ gem: 1000, prot: 3, manual: 5 }); toast(`환골탈태! ${s.reb}번째 새 삶이 시작됩니다`, 'good'); log(`낡은 껍질을 벗고 다시 태어났다! (환골탈태 ${s.reb}회)`, 'rare'); emit('world', `${s.name}님이 환골탈태에 성공했습니다!`); emit('stats'); emit('quest'); save(); return true;
 }

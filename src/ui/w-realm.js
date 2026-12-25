@@ -8,7 +8,7 @@ import { FAC, FACTIONS, attOf, isDemon } from '../data/factions.js';
 import { own, sideTag, busy, away } from './w-common.js';
 import { pc, LAND, mins, SIEGE } from '../data/rules.js';
 import { sfx } from '../core/audio.js';
-import { expelMsg } from '../game/faction.js';
+import { expelMsg, att } from '../game/faction.js';
 import { betterThan } from '../game/bag.js';
 import { itemGrain, GEM_GRAIN, RAR, itemName } from '../data/items.js';
 import { itemBox } from './icons.js';
@@ -108,7 +108,7 @@ WIN.siege = st => {
     h: '攻',
     t: `${R_.castle} 공성전`,
     sm: 1,
-    b: `<div class="kv"><span>성주</span><b>${own(c.o)}</b><span>모은 군량</span><b class="${s.gran < cost ? 'bad' : 'gd'}">${fmt(s.gran)}</b><span>적 수준</span><b class="${L > s.lv ? 'bad' : ''}">레벨 ${L}</b><span>제한 시간</span><b>${mins(SIEGE.atk)}</b><span>원군</span><b>${fr.length ? fr.map(f => f.n).join(', ') : '없음'}</b></div><p>외성문과 내성문을 부수고 성주를 쓰러뜨린 뒤, 옥좌 위에서 ${SIEGE.hold}초를 버티면 성을 차지합니다. 수비군은 사냥터의 적보다 훨씬 강하고, 성주가 살아 있는 동안 ${mins(SIEGE.more)}마다 증원이 나옵니다.${s.hard ? ' <b class="bad">공성전에서 죽어도 끝입니다.</b>' : ''}${isDemon(c.o) ? '' : ` <span class="bad">${FAC[c.o].n} 평판이 400 떨어집니다.</span>`}</p><h3>용병대</h3><div class="stack">${[0, 1, 2, 3].map(n => `<button class="li ${n === q ? 'on' : ''}" data-act="q" data-a="${n}"><div class="m"><b>${['내 방파만', '용병 한 부대', '용병 두 부대', '용병 세 부대'][n]}</b><div>${SIEGE.aid}초마다 ${4 + n * 2}명 합류${n ? ` · 능력 +${n * 15}%` : ''}</div></div><b class="gd">군량<br>${fmt(siegeNeed(st.r, n))}</b></button>`).join('')}</div>`,
+    b: `<div class="kv"><span>성주</span><b>${own(c.o)}</b><span>모은 군량</span><b class="${s.gran < cost ? 'bad' : 'gd'}">${fmt(s.gran)}</b><span>적 수준</span><b class="${L > s.lv ? 'bad' : ''}">레벨 ${L}</b><span>제한 시간</span><b>${mins(SIEGE.atk)}</b><span>원군</span><b>${fr.length ? fr.map(f => f.n).join(', ') : '없음'}</b></div><p>외성문과 내성문을 부수고 성주를 쓰러뜨린 뒤, 옥좌 위에서 ${SIEGE.hold}초를 버티면 성을 차지합니다. 수비군은 사냥터의 적보다 훨씬 강하고, 성주가 살아 있는 동안 ${mins(SIEGE.more)}마다 증원이 나옵니다.${s.hard ? ' <b class="bad">공성전에서 죽어도 끝입니다.</b>' : ''}${isDemon(c.o) ? '' : ` <span class="bad">${FAC[c.o].n} 평판이 400 떨어${s.sects.includes(c.o) || att(c.o, st.r) - 400 >= 500 ? '집니다' : '지고, 수비군을 쓰러뜨릴 때마다 더 떨어집니다'}.</span>`}</p><h3>용병대</h3><div class="stack">${[0, 1, 2, 3].map(n => `<button class="li ${n === q ? 'on' : ''}" data-act="q" data-a="${n}"><div class="m"><b>${['내 방파만', '용병 한 부대', '용병 두 부대', '용병 세 부대'][n]}</b><div>${SIEGE.aid}초마다 ${4 + n * 2}명 합류${n ? ` · 능력 +${n * 15}%` : ''}</div></div><b class="gd">군량<br>${fmt(siegeNeed(st.r, n))}</b></button>`).join('')}</div>`,
     f: btn(s.gran < cost ? `군량 ${fmt(cost - s.gran)} 부족` : `군량 ${fmt(cost)} 쓰고 선전포고`, 'go', '', 'red', s.gran < cost),
   };
 };
@@ -342,6 +342,10 @@ Object.assign(ACT, {
     st.ok = 1;
     close();
     if (G.siege) return false;
+    if (G.p.dead) {
+      autoDefend(st.reg, st.f); // 창이 떠 있는 사이 쓰러졌으면 지휘할 수 없다
+      return false;
+    }
     emit('fade');
     startSiege(st.reg, 'def', st.f);
     return false;
