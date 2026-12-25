@@ -45,10 +45,10 @@ export const detachFar = () => { const p = G.p; for (const e of G.ents) if (e.m 
 // ── 거점 ──
 const postLv = () => { const l = G.map.lv; return Math.round(l[0] + (l[1] - l[0]) * .55); };
 const troopFac = o => o === 'player' ? G.s.cls : o;
-const troops = d => 4 + (d.o === 'player' ? Math.min(4, d.g) : 0); // 거점 수비병의 수
+const troops = d => 4 + (d.o === 'player' ? Math.min(POST.more, d.g) : 0); // 거점 수비병의 수
 export function setupPost(i) {
   const m = G.map, P = m.posts[i], d = G.s.posts[m.reg][i]; flags[i]?.remove(); flags[i] = G.gfx.flag(P.x, P.z, d.o); for (const e of G.ents.filter(e => e.post === i)) removeEnt(e); const f = troopFac(d.o), L = postLv(), my = d.o === 'player';
-  for (let k = 0; k < troops(d); k++) { const a = k / 4 * 6.28 + .8, [x, z] = m.near(P.x + Math.sin(a) * 3.2, P.z + Math.cos(a) * 3.2, .5), cap = k === 0; const e = mkMob(f + (cap ? 8 + (i % 3) : [0, 3, 5, 6][k % 4]), L + (cap ? 1 : 0), x, z, { post: i, still: 1, side: my ? 'P' : undefined, ...(my ? { fac: 'player', title: '방파 수비병', mul: 1.5 } : {}) }); e.dir = a; if (cap) e.cap = 1; }
+  for (let k = 0; k < troops(d); k++) { const a = k / 4 * 6.28 + .8, [x, z] = m.near(P.x + Math.sin(a) * 3.2, P.z + Math.cos(a) * 3.2, .5), cap = k === 0; const e = mkMob(f + (cap ? 8 + (i % 3) : [0, 3, 5, 6][k % 4]), L + (cap ? 1 : 0), x, z, { post: i, still: 1, side: my ? 'P' : undefined, ...(my ? { fac: 'player', title: '방파 수비병', mul: 1.5 * (1 + POST.up * d.g) } : {}) }); e.dir = a; if (cap) e.cap = 1; }
 }
 export function setPost(i, o, reg = G.map.reg) { const d = G.s.posts[reg][i], old = d.o; d.o = o; d.g = 0; if (o === 'player') { step('post'); if (!isDemon(old)) addRep(old, -60); else log(`마교의 거점을 되찾아 ${give({ herb: 1 })}를 받았다.`, 'good'); toast(`${REGIONS[reg].n} ${POSTN[i]} 거점 점령!`, 'good'); sfx('gong'); } else if (old === 'player') toast(`${josa(FAC[o].n, '이/가')} ${REGIONS[reg].n} ${POSTN[i]} 거점을 빼앗았습니다!`, 'bad'); if (G.map.reg === reg && G.map.type === 'field') { setupPost(i); G.ents.forEach(label); } calc(); emit('terr'); }
 export function updPosts(dt) {
