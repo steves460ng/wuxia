@@ -71,7 +71,7 @@ export function updMob(e, dt) {
   if ((e.think -= dt) <= 0) { e.think = rnd(.25, .45); if (e.tgt && (!alive(e.tgt) || !foe(e, e.tgt) || e.tgt.gone)) e.tgt = null; if (e.kind === 'mob' && e.tgt && haven(e.tgt)) { e.tgt = null; if (!e.side && !e.war) e.back = 1; }
     if (mine) { const t = p.target; if (alive(t) && foe(p, t) && (G.time - p.inCombat < 4 || p.cmd?.t === 'atk')) e.tgt = t; else if (!e.tgt) e.tgt = nearest(e, 9, t => t.tgt?.side === 'P'); if (dp > 13) e.tgt = null; }
     else if (e.troop) { const t = nearest(e, e.tgt ? 5 : 10); if (t) e.tgt = t; }
-    else if (e.side === 'P') { if (!e.tgt) e.tgt = nearest(e, 11); if (dist2(e.x, e.z, e.home.x, e.home.z) > 14) e.tgt = null; }
+    else if (e.side === 'P') { if (!e.tgt) e.tgt = nearest(e, 11, e.post == null ? null : t => t.tgt === e || dist2(t.x, t.z, e.home.x, e.home.z) < 8); /* 거점 수비병은 제자리 둘레만 지킨다. 옆 사냥터의 적에게 끌려가 눌러앉지 않는다 */ if (dist2(e.x, e.z, e.home.x, e.home.z) > 14) e.tgt = null; }
     else if (e.war || e.side === 'E') { const t = nearest(e, 11); if (t && (!e.tgt || dist(e, t) < dist(e, e.tgt) - 2)) e.tgt = t; }
     else if (e.friendly) { if (!e.tgt && dp < (att(e.fac) >= 3000 ? 17 : 11) && G.time - p.inCombat < 3) { const t = alive(p.target) && foe(p, p.target) ? p.target : nearest(e, 10, t => t.tgt?.side === 'P'); if (t) { e.tgt = t; if (R() < .25) say(e, pick([`${G.s.name} 대협, 돕겠소!`, '우리 벗을 건드리다니!', '협공합시다!', '물러서지 마시오!'])); } } }
     else if (!e.tgt) { const v = att(e.fac), ag = e.rank || v <= -500 && e.lv > 4 || e.i % 3 === 0; if (ag && dp < (e.rank === 2 ? 8 : 6.2) && alive(p) && p.lv < e.lv + 14 && !(p.safe)) e.tgt = p; else if (ag) { const t = nearest(e, 6, t => t.kind === 'ally' || t.side === 'P'); if (t) e.tgt = t; } if (e.tgt) aggroPack(e, e.tgt); }
@@ -88,6 +88,7 @@ export function updMob(e, dt) {
   if (e.goal) { if (dist2(e.x, e.z, e.goal.x, e.goal.z) > (e.goal.r || 1.5)) follow(e, e.goal.x + (e.id % 5 - 2) * .9, e.goal.z + (e.id % 3 - 1) * .8, dt); else if (e.st === 'run') setSt(e, 'idle'); sep(e, dt); return; }
   if (e.back) { e.bkT = (e.bkT || 0) + dt; if (e.bkT > 12) place(e, e.home.x, e.home.z); if (dist2(e.x, e.z, e.home.x, e.home.z) < .6) { e.back = e.bkT = e.stuck = 0; e.path = null; setSt(e, 'idle'); } else follow(e, e.home.x, e.home.z, dt, 1.6); e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .25 * dt); return; }
   if (e.hp < e.maxhp && G.time - (e.lastHit || 0) > 6) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * .08 * dt);
+  if (e.post != null && dist2(e.x, e.z, e.home.x, e.home.z) > 1) { follow(e, e.home.x, e.home.z, dt); return; } // 거점 수비병은 싸움이 끝나면 깃발 곁으로 돌아온다
   if (e.wander) { if (stepTo(e, e.wander[0], e.wander[1], dt, .45) || e.stuck > .4) { e.wander = null; e.stuck = 0; setSt(e, 'idle'); } } else if (R() < dt * .14 && !e.still) { const a = R() * TAU, r = rnd(1, 3.5); e.wander = [e.home.x + Math.cos(a) * r, e.home.z + Math.sin(a) * r]; }
 }
 function sep(e, dt) { for (const o of near(e.x, e.z, 2.2)) { const dx = e.x - o.x; if (dx > 1.5 || dx < -1.5) continue; const dz = e.z - o.z; if (dz > 1.5 || dz < -1.5 || o === e || o.dead || o.kind === 'npc' || o.kind === 'gate') continue; const d = Math.hypot(dx, dz) || .01, m = (e.rad + o.rad) * .95; if (d < m) moveBy(e, dx / d * (m - d) * dt * 5, dz / d * (m - d) * dt * 5); } }

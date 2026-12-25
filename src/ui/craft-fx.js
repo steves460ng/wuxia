@@ -29,5 +29,10 @@ function finish() {
   if (top()?.st === st) render(); // 창은 결과로 바꿔 두고, 확인을 누르면 보인다
   el.onclick = null; at(350, () => { k.disabled = false; k.focus({ preventScroll: true }); }); // 건너뛰려고 거듭 누르다 결과까지 닫지 않도록 잠깐 뒤에 눌린다
 }
+// 단축키: 연출이 떠 있는 동안에는 뒤의 게임과 창으로 넘기지 않는다. 스페이스와 엔터는 화면을 누른 것, Esc는 닫기다(결과 전이면 없던 일)
+addEventListener('keydown', e => {
+  if (!now || e.ctrlKey || e.metaKey || e.altKey || e.code === 'Tab' || /^F\d/.test(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return;
+  const ok = /^(Space|(Numpad)?Enter)$/.test(e.code); if (!now.end) { if (ok) finish(); else if (e.code === 'Escape') stop(); } else if ((ok || e.code === 'Escape') && !now.el.querySelector('.btn').disabled) stop();
+}, { capture: true });
 on('win', stop);
 export const crafting = () => !!now;
