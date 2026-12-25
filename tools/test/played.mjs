@@ -14,4 +14,13 @@ export default async p => {
   await run('공성전 동안에는 다음 침공 시간이 흐르지 않는다', async () => { const { on } = await import('/src/core/g.js'), W = await import('/src/game/game.js'); let n = 0; on('castleAtk', () => n++); M.go('r0'); for (let i = 0; i < 25; i++) { G.s.castle.forEach(c => c.o = 'player'); G.siege = { done: 1 }; W.world(1e4); G.siege = null; W.world(1); M.close(); } return { 직후: n }; }, r => r.직후 <= 1 /* 제때가 된 침공 하나까지. 고치기 전에는 열 번쯤 왔다 */);
   await run('공성 창의 평판 안내', () => { G.s.castle[0].o = 'sorim'; G.s.rep.sorim = 0; const f = () => { M.open('siege', { r: 0 }); const t = document.querySelector('#win').textContent; M.close(); return /쓰러뜨릴 때마다 더/.test(t); }; const a = f(); G.s.rep.sorim = 2000; return { a, b: f() }; }, r => r.a && !r.b);
   await run('쓰러진 채 닫으면 마을에서 이어 한다', async () => { const S = await import('/src/game/save.js'), old = G.noSave; M.go('d0_0'); G.noSave = false; G.slot = 2; S.claim(); G.p.dead = true; S.save(); const s = S.peek(2); G.p.dead = false; S.erase(2); G.noSave = old; return { map: s.map, pos: s.pos }; }, r => r.map === 'r0' && r.pos === null);
+  // 페이지를 실제로 새로 열어 본다. 화면이 새로 뜨므로 맨 뒤에 둔다
+  const reopen = async (n, act, ok) => {
+    const a = await p.evaluate(act); await p.reload(); await p.waitForFunction('window.__ok', null, { timeout: 60000 }); await p.click('[data-go="2"]');
+    const r = await p.evaluate(async () => { const { G } = await import('/src/core/g.js'); G.paused = true; window.G = G; const s = G.s; return { gran: s.gran, 주인: s.castle[0].o, 표시: s.sg, 맵: G.map.id, 알림: [...document.querySelectorAll('#toasts > *')].map(e => e.textContent).join(' / ') }; }); verdict(n, ok(a, r), { a, ...r });
+  };
+  const begin = `const S = await import('/src/game/save.js'), W = await import('/src/game/game.js'), s = G.s; G.siege = null; G.noSave = false; G.slot = 2; S.claim(); W.go('r0'); s.gran = 1e7; s.castle[0].g = 0;`;
+  await reopen('공격하다 닫히면 군량을 돌려받는다', `(async () => { ${begin} s.castle[0].o = 'cheonma'; W.startSiege(0, 'atk', null, 1); return { gran: s.gran, 표시: s.sg }; })()`, (a, r) => a.gran < 1e7 && a.표시 && r.gran === 1e7 && r.주인 === 'cheonma' && r.표시 === null && r.맵 === 'r0' && /군량 .*돌려받았/.test(r.알림));
+  await reopen('지키다 닫히면 수비대가 결판낸다', `(async () => { ${begin} s.castle[0].o = 'player'; W.startSiege(0, 'def', 'hyeol', 0); return { 표시: s.sg }; })()`, (a, r) => a.표시 && r.gran === 1e7 && r.표시 === null && (r.주인 === 'player' ? /지켜냈/ : /함락/).test(r.알림) && ['player', 'hyeol'].includes(r.주인));
+  await reopen('끝난 공성전은 다시 결판내지 않는다', `(async () => { ${begin} s.castle[0].o = 'cheonma'; W.startSiege(0, 'atk', null, 0); W.endSiege(false, 1); return { gran: s.gran, 표시: s.sg }; })()`, (a, r) => a.표시 === null && r.gran === a.gran && r.주인 === 'cheonma' && !/군량|지켜냈|함락/.test(r.알림));
 };

@@ -1,7 +1,7 @@
 // 맵 전환 · 거점 쟁탈 · 공성전 · 사건. 메인 루프는 loop.js에 있다
 import { G, log, emit, toast, on } from '../core/g.js';
 import { CARD } from '../data/items.js';
-import { rint, clamp, rnd, josa, dist2, R, chance, pick } from '../core/util.js';
+import { fmt, rint, clamp, rnd, josa, dist2, R, chance, pick } from '../core/util.js';
 import { mkMob, removeEnt, mkPlayer, playerLook, mkNpc, mkAlly, label, aggroPack } from './ents.js';
 import { clearCombat, guards, alive, after, foe, setSt } from './combat.js';
 import { clear, near, add } from './grid.js';
@@ -77,8 +77,8 @@ export const SGD = { mul: 2.2, hp: 3.5, atk: 1.3, n: 7 };
 const sgMul = reg => SGD.mul * (1 + reg * .04 + (reg / 7) ** 2 * .9);
 export const siegeLv = (reg, mode) => { const l = REGIONS[reg].lv; return mode === 'atk' ? l[1] : Math.round((l[0] + l[1]) / 2); };
 export function startSiege(reg, mode, foeFac, squads = 0) {
-  const s = G.s, R_ = REGIONS[reg], own = mode === 'atk' ? s.castle[reg].o : foeFac; if (mode === 'atk') { const c = siegeNeed(reg, squads); if (s.gran < c) { toast('군량이 부족합니다', 'bad'); return; } s.gran -= c; if (!isDemon(own)) addRep(own, -400); }
-  save(); const back = [G.map.id[0] === 's' ? 'r' + reg : G.map.id, [G.p.x, G.p.z]]; const friends = Object.keys(FAC).filter(f => f !== 'player' && f !== own && s.rep[f] >= 500); G.siege = { reg, mode, f: own, t: SIEGE[mode], wave: 0, next: 3, squads, friends, back, cap: 0, phase: 0, kills: 0 }; go('s' + reg);
+  const s = G.s, R_ = REGIONS[reg], own = mode === 'atk' ? s.castle[reg].o : foeFac; let cost = 0; if (mode === 'atk') { const c = siegeNeed(reg, squads); if (s.gran < c) { toast('군량이 부족합니다', 'bad'); return; } s.gran -= cost = c; if (!isDemon(own)) addRep(own, -400); }
+  s.sg = { m: mode, r: reg, f: own, g: cost }; /* 도중에 게임이 닫히면 settleSiege가 마무리한다 */ save(); const back = [G.map.id[0] === 's' ? 'r' + reg : G.map.id, [G.p.x, G.p.z]]; const friends = Object.keys(FAC).filter(f => f !== 'player' && f !== own && s.rep[f] >= 500); G.siege = { reg, mode, f: own, t: SIEGE[mode], wave: 0, next: 3, squads, friends, back, cap: 0, phase: 0, kills: 0 }; go('s' + reg);
   const m = G.map, S = G.siege, C = m.cx, L = siegeLv(reg, mode), E = mode === 'atk'; const gate = (z, i) => { const o = G.gfx.mesh('gatedoor', C, z), e = { id: 9e5 + i, kind: 'gate', name: i ? '내성문' : '외성문', fac: E ? own : 'player', side: E ? 'E' : 'P', x: C, z, dir: 0, lv: L, hp: 1, rad: 1.5, atk: 0, def: 8 * L, st: 'idle', stT: 0, stD: 1, rank: 0, nameC: '#ffd0a0', obj: o }; e.maxhp = e.hp = (30 + 14 * L + 1.3 * L * L) * (E ? 44 : 34); e.m = { root: { visible: true }, height: 3.4, mesh: {}, type: 'gate', dispose() { o.removeFromParent(); }, bones: [] }; e.noAnim = 1; m.rect(C - 2, z - 1, C + 2, z + 1, 0); add(e); return e; }; S.gates = [gate(m.g1, 0), gate(m.g2, 1)];
   const D = (sp, x, z, o = {}) => { const [X, Z] = m.near(x, z, 1.2), e = mkMob(sp, L + (o.dl || 0), X, Z, { side: E ? 'E' : 'P', noRespawn: 1, still: 1, mul: E ? sgMul(reg) : 1, ...o }); if (!E) { e.fac = 'player'; e.title = '수성군'; } label(e); return e; }; const df = E ? own : s.cls, nG = E ? 0 : s.castle[reg].g;
   for (let i = 0; i < 8; i++) D(df + rint(0, 7), C + (i % 2 ? 1 : -1) * rnd(3, 13), m.g1 + (E ? -rnd(5, 13) : rnd(4, 9))); for (let i = 0; i < 4; i++) D(df + rint(1, 7), C + (i - 1.5) * 5, m.g1 + 5); D(df + 8, C, m.g1 - 8); D(df + 9, C - 6, m.g2 + 6); for (let i = 0; i < 9; i++) D(df + rint(0, 7), C + rnd(-13, 13), m.g2 + rnd(5, 18)); for (let i = 0; i < 6; i++) D(df + rint(3, 7), C + rnd(-8, 8), m.throne.z + rnd(6, 14)); D(df + 10, C - 4, m.throne.z + 6); D(df + 11, C + 4, m.throne.z + 6); if (!E) for (let i = 0; i < nG * 2; i++) D(df + rint(4, 9), C + rnd(-8, 8), m.g1 - rnd(5, 9));
@@ -94,8 +94,15 @@ export function updSiege(dt) {
   emit('siegeTick', S); if (S.cap >= 1) endSiege(E); else if (S.t <= 0) endSiege(!E); else if (!E && S.wave >= 5 && !G.ents.some(e => e.side === 'E' && alive(e))) endSiege(true);
 }
 export function endSiege(win, quit) {
-  const S = G.siege; if (!S || S.done) return; S.done = 1; const s = G.s, c = s.castle[S.reg], R_ = REGIONS[S.reg]; emit('cap', null); let msg = [];
+  const S = G.siege; if (!S || S.done) return; S.done = 1; G.s.sg = null; const s = G.s, c = s.castle[S.reg], R_ = REGIONS[S.reg]; emit('cap', null); let msg = [];
   if (win) { if (S.mode === 'atk') { c.o = 'player'; c.g = 0; c.tr = 0; s.cnt.siege++; } const L = R_.lv[1]; msg.push(give({ gold: L * L * 30 + 5000, gem: S.mode === 'atk' ? 300 : 200, bwen: 1, prot: 1, herb: 5 })); sfx('gong'); G.gfx.shake(.4); for (let i = 0; i < 9; i++) after(i * .3, () => { const x = G.p.x + rnd(-7, 7), z = G.p.z + rnd(-7, 7); burst(x, 5, z, 40, pick(['gold', 'fire', 'petal', 'holy']), { sp: 7, size: 1.6, life: 1.6 }); sfx('boom'); }); } else if (S.mode === 'def') { c.o = S.f; c.g = 0; c.tr = 0; } calc(); save(); emit('siegeEnd', win, S, msg, quit); emit('terr'); emit('quest');
+}
+// 공성전 도중에 닫힌 게임을 다시 열었을 때: 공격이면 군량을 돌려주고, 수비면 수비대가 결판낸다
+export function settleSiege() {
+  const s = G.s, q = s.sg; if (!q) return; s.sg = null; const n = REGIONS[q.r].castle; let t;
+  if (q.m === 'atk') { s.gran += q.g; t = `공성전이 중단되어 군량 ${josa(fmt(q.g), '을/를')} 돌려받았습니다`; }
+  else if (s.castle[q.r].o !== 'player') return; else if (autoDefend(q.r, q.f)) t = `자리를 비운 사이 수비대가 ${josa(n, '을/를')} 지켜냈습니다`; else return; // 빼앗긴 것은 autoDefend가 알린다
+  toast(t, 'good'); log(t, 'good');
 }
 export function leaveSiege() { const S = G.siege; if (!S) return; G.siege = null; go(...S.back); G.p.dots = null; G.p.hp = G.p.maxhp; }
 // ── 사건 ──
