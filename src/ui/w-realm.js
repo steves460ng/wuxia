@@ -14,7 +14,7 @@ import { itemGrain, GEM_GRAIN, RAR, itemName } from '../data/items.js';
 import { itemBox } from './icons.js';
 import { save } from '../game/save.js';
 const gCost = (r, g) => Math.round(garCost(r) * 0.5 * (g + 1)),
-  pCost = (r, g) => Math.round((120 + REGIONS[r].lv[0] ** 2 * 1.6) * (g + 1));
+  pCost = (r, g) => Math.round((120 + REGIONS[r].lv[0] ** 2 * 1.6) * (g + 1) * POST.cost);
 WIN.realm = st => {
   const s = G.s,
     tab = st.tab || 'castle';
