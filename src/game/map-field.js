@@ -61,10 +61,15 @@ const LAY = [
   const k = p => p.map(v => v * WIDE);
   return { town: k(l.town), castle: k(l.castle), posts: l.posts.map(k), caves: l.caves.map(k) };
 });
+// 건물이 막은 자리. 뒤에 길 위의 칸을 다시 열 때 건물 속까지 열리지 않게 적어 둔다
+function shut(m, ...a) {
+  m.rect(...a);
+  (m.shut ||= []).push(a);
+}
 function building(m, k, x, z, w, d, rot = 0) {
   m.add(k, x, z, { r: rot ? Math.PI / 2 : 0, v: 0 });
   const [a, b] = rot ? [d, w] : [w, d];
-  m.rect(x - a / 2 - 0.6, z - b / 2 - 0.6, x + a / 2 + 0.6, z + b / 2 + 0.6);
+  shut(m, x - a / 2 - 0.6, z - b / 2 - 0.6, x + a / 2 + 0.6, z + b / 2 + 0.6);
 }
 export function field(id) {
   const S = 134 * WIDE,
@@ -154,7 +159,7 @@ export function field(id) {
   building(m, 'hall2', tx - 12.5, tz + 8, 4, 3.6, 1);
   building(m, 'hall0', tx + 13.5, tz - 1.5, 5, 4);
   m.add('pagoda', tx - 16.5, tz - 14, { r: 0, v: 0 });
-  m.rect(tx - 19, tz - 16.5, tx - 14, tz - 11.5);
+  shut(m, tx - 19, tz - 16.5, tx - 14, tz - 11.5);
   m.add('well', tx + 4.5, tz + 1.5, { r: 0, br: 1 });
   for (const [x, z, r] of [
     [-5.6, -4.3, 0],
@@ -186,7 +191,7 @@ export function field(id) {
   ])
     m.add(k, tx + x, tz + z, { r: 0, br: 0.6 });
   m.add('paifang', tx, tz + 15, { r: 0 });
-  for (const x of [-2.6, -1.35, 1.35, 2.6]) m.block(tx + x, tz + 15, 0.2);
+  for (const x of [-2.6, -1.35, 1.35, 2.6]) m.block(tx + x, tz + 15, 0.5);
   const NP = {
     potion: [-5.6, -3],
     gear: [5.6, -3.3],
@@ -311,6 +316,7 @@ export function field(id) {
     });
   }
   for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) if (kept(x, z) && m.hh[z * (S + 1) + x] > -0.3 && far(x, z, 0.8)) m.set(x, z, 1);
+  for (const a of m.shut) m.rect(...a);
   m.flood(m.start.x, m.start.z);
   // 무리 배치: 세력 근거지(보로노이)
   const F = [];

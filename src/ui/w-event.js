@@ -4,9 +4,9 @@ import { G, on, toast } from '../core/g.js';
 import { esc, fmt, josa } from '../core/util.js';
 import { respawnHere } from '../game/game.js';
 import { itemBox } from './icons.js';
-import { KEEP, kindTxt, place, loot } from '../game/corpse.js';
+import { KEEP, kindTxt, place, loot, graves } from '../game/corpse.js';
 import { ST } from '../data/items.js';
-import { corpses, save } from '../game/save.js';
+import { save } from '../game/save.js';
 import { sfx } from '../core/audio.js';
 import { AWAY, VAULT } from '../data/rules.js';
 import { mobXp, xpNeed, REGIONS, MAXLV } from '../data/world.js';
@@ -74,7 +74,7 @@ ACT['perish.x'] = () => {
 };
 ACT['perish.item'] = () => false;
 WIN.corpse = st => {
-  const c = corpses.get().find(c => c.id === st.id);
+  const c = graves().find(c => c.id === st.id);
   if (!c) return { h: '骸', t: '유해', sm: 1, b: '<p>이미 거둔 유해입니다.</p>' };
   return {
     h: '骸',
