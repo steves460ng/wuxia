@@ -7,7 +7,7 @@
 - 브라우저에서 바로 되는 **싱글플레이 무협 RPG**. 서버, 결제, 로그인이 없다.
 - 핵심은 자동 사냥, 성장(인물·무공), 장비 뽑기와 강화, 공성전, 거점 쟁탈전이다.
 - 게임: https://steves460ng.github.io/wuxia/ · 저장소: https://github.com/steves460ng/wuxia
-- 현재 상태: 모든 기능이 게시되어 있다. 열린 이슈는 없다(2026-12-26 기준, 1~172번 모두 닫힘).
+- 현재 상태: 모든 기능이 게시되어 있다. 열린 이슈는 없다(2026-12-26 기준, 1~182번 모두 닫힘).
 
 ## 확정된 기획
 
@@ -129,7 +129,7 @@
 | 길 안내와 이정표 | `src/game/track.js` |
 | 내구도 / 비무대·환골탈태 / 죽음과 유해 | `src/game/wear.js` / `tower.js` / `corpse.js` |
 | 저장 | `src/game/save.js`, 옛 저장을 지금 모양으로 바꾸기와 없어진 것 거르기는 `src/game/migrate.js` |
-| 게임 화면, 서랍, 전체 화면 | `src/ui/hud.js`(`drawers`, `dwSet`), `src/ui/full.js`, `src/ui/dark.js`(절전 화면) |
+| 게임 화면, 서랍, 전체 화면 | `src/ui/hud.js`(`drawers`, `dwSet`), `src/ui/full.js` |
 | 창 | `src/ui/windows.js`(틀), `w-self.js`(인물 쪽), `w-map.js`(지도), `w-realm.js`(성·거점·공성), `w-town.js`(상점·창고·용병·객잔·우호 세력), `w-quest.js`(임무·도감), `w-set.js`(설정·단축키·자동 사냥 설정), `w-event.js`(죽음·유해·자리 비움), `w-tower.js`(비무대). 함께 쓰는 조각은 `w-common.js` |
 | 장비 승급 / 제작 / 상점 물량 | `src/game/ops.js`(`fuseOk`, `fuseChance`, `fuse`) / `ops.js`(`canMake`, `make`), 조각은 `player.js`의 `dropLoot` / `src/ui/w-town.js`(`getStock`, 저장의 `shop`). 숫자는 `rules.js`의 `FUSE`, `SHARD`, `MAKE`, `SHOP` |
 | 장비 능력치와 레벨 | `src/data/items.js`(`itemStats`, `axVal`. `calc`가 `setGearLv`로 레벨을 알려 준다), 옛 장비 바꾸기는 `fixItem` |
@@ -279,6 +279,10 @@ node tools/test/all.mjs              # 전체 회귀 시험
 ## 변경 기록
 
 새 기록을 맨 위에 더한다. 자세한 내용은 [닫힌 이슈](https://github.com/steves460ng/wuxia/issues?q=is%3Aissue+is%3Aclosed)와 커밋에 있다.
+
+### 2026-12-26 · 절전 화면을 뺌 (#182)
+- 사용자 결정: 절전 화면(#170~#172)을 모두 빼고 넣기 전으로 되돌렸다. 메뉴 버튼, 화면, 화면 켜 두기, 도움말과 설명서 글, `dark` 시험을 뺐다. 저장에 남긴 항목은 없다. 그 뒤의 리팩토링(#173~#181)은 그대로 둔다. #170~#172 기록은 지난 일로만 남긴다.
+- 확인: 절전을 넣은 네 커밋의 변경만 거꾸로 적용했고 남은 글이나 코드가 없는지 찾아봤다. 빠른 회귀 시험, 메뉴 사진.
 
 ### 2026-12-26 · 임무를 더하면 `saves`가 괜히 걸리던 것 (#181)
 - 옛 임무 번호를 맞대는 두 시험이 지금 순서 대신 번호로 적던 때의 순서를 쓴다. 게임은 바뀌지 않았다.
