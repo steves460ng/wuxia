@@ -118,7 +118,7 @@
 | 평판, 공헌패, 강제 파문 | `src/game/faction.js` (`tribute`, `expel`, `expelMsg`, `kin`) |
 | 길 안내와 이정표 | `src/game/track.js` |
 | 내구도 / 비무대·환골탈태 / 죽음과 유해 | `src/game/wear.js` / `tower.js` / `corpse.js` |
-| 저장 | `src/game/save.js` |
+| 저장 | `src/game/save.js`, 옛 저장을 지금 모양으로 바꾸기와 없어진 것 거르기는 `src/game/migrate.js` |
 | 게임 화면, 서랍, 전체 화면 | `src/ui/hud.js`(`drawers`, `dwSet`), `src/ui/full.js`, `src/ui/dark.js`(절전 화면) |
 | 창 | `src/ui/windows.js`(틀), `w-self.js`(인물 쪽), `w-map.js`(지도), `w-realm.js`(성·거점·공성), `w-town.js`(상점·창고·용병·객잔·우호 세력), `w-quest.js`(임무·도감), `w-set.js`(설정·단축키·자동 사냥 설정), `w-event.js`(죽음·유해·자리 비움), `w-tower.js`(비무대). 함께 쓰는 조각은 `w-common.js` |
 | 장비 승급 / 제작 / 상점 물량 | `src/game/ops.js`(`fuseOk`, `fuseChance`, `fuse`) / `ops.js`(`canMake`, `make`), 조각은 `player.js`의 `dropLoot` / `src/ui/w-town.js`(`getStock`, 저장의 `shop`). 숫자는 `rules.js`의 `FUSE`, `SHARD`, `MAKE`, `SHOP` |
@@ -251,6 +251,11 @@ node tools/test/all.mjs              # 전체 회귀 시험
 ## 변경 기록
 
 새 기록을 맨 위에 더한다. 자세한 내용은 [닫힌 이슈](https://github.com/steves460ng/wuxia/issues?q=is%3Aissue+is%3Aclosed)와 커밋에 있다.
+
+### 2026-12-26 · 리팩토링 2: 저장 변환 단계 (#174)
+- 옛 저장을 바꾸는 일을 `migrate.js`에 모았다. `upgrade`(옛 모양 → 지금 모양), 기본값 채우기, `tidy`(없어진 무공·카드·물건·세력을 빼고 모자란 성·거점·배치를 채움) 순서다. 저장의 뜻을 바꿀 때는 `STEPS`에 하나를 더한다.
+- 함정: 없어진 무공은 돌려주는 것 없이 빠진다. 실제로 무공을 뺄 때는 점수나 금화를 돌려줄지 먼저 정한다.
+- 확인: `saves`(어긋난 저장 셋 추가), `world`, `wide`, `guild`.
 
 ### 2026-12-26 · 리팩토링 1: 안전망 (#173)
 - 사용자 결정: 콘텐츠 확장, 디버깅, 최적화를 하나로 보고 구조를 다듬는다. 순서는 안전망 → 저장 변환 → 고정 id → 규칙 숫자 → 모드 성질 표 → `game.js` 나누기 → 종류별 동작 표 → 콘텐츠 정보 모으기. 지역·던전 수의 일반화는 새 지역을 만들 때까지 미룬다. 게임 동작과 옛 저장은 그대로 둔다.
