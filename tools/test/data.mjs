@@ -19,10 +19,11 @@ export default async p => {
     bad('지역', W.REGIONS.flatMap((r, i) => [W.BIOME[r.biome] ? '' : i + ' 지형', ...[...r.loc, ...r.dem, r.own].map(f => FAC[f] ? '' : `${i} ${f}`)]).filter(Boolean));
     bad('던전', D.flatMap(d => [W.THEME[d.theme] ? '' : d.id + ' 테마', W.REGIONS[d.reg] ? '' : d.id + ' 지역', d.lord && !SPECIES[d.lord] ? d.id + ' 주인' : '', ...d.fac.map(f => FAC[f] ? '' : `${d.id} ${f}`)]).filter(Boolean));
     M.go('r0'); bad('마을 사람: 자리', W.NPCS.filter(n => !G.map.npcs.some(m => m.k === n.k && Number.isFinite(m.x + m.z))).map(n => n.k));
-    const s = G.s, q0 = s.q, err = []; W.QUESTS.forEach((q, i) => { s.q = { i, c: 0 }; try { const [a, b] = Q.qProg(); if (!Number.isFinite(a + b) || !q.n || !q.d || /undefined/.test(q.n + q.d)) err.push(i + ' ' + q.n); } catch (e) { err.push(i + ' ' + e.message); } }); s.q = q0; bad('임무: 진행과 글', err);
+    const s = G.s, q0 = s.q, err = []; W.QUESTS.forEach((q, i) => { s.q = { id: q.id, c: 0 }; try { const [a, b] = Q.qProg(); if (!Number.isFinite(a + b) || !q.n || !q.d || /undefined/.test(q.n + q.d)) err.push(i + ' ' + q.n); } catch (e) { err.push(i + ' ' + e.message); } }); s.q = q0; bad('임무: 진행과 글', err);
+    bad('임무: 이름이 겹침', dup(W.QUESTS.map(q => q.id)));
     bad('비무대: 상대와 특성', Array.from({ length: 100 }, (_, i) => T.floorInfo(i + 1)).filter(x => !SPECIES[x.sp] || x.tr.some(t => !T.TRAITS[t])).map(x => x.f));
     // 저장에 남는 이름과, 순서나 개수에서 나오는 구성
-    const ids = { 무공: Object.fromEntries(SKILLS.map(k => [k.id, k.n])), 카드: Object.fromEntries(Object.values(CARD).map(c => [c.id, c.n])), 물건: Object.fromEntries(Object.entries(ST).map(([k, t]) => [k, t.n])), 적: Object.fromEntries(Object.values(SPECIES).map(x => [x.id, x.n])), 던전: Object.fromEntries(D.map(d => [d.id, d.n])), 비무대: Object.fromEntries(Array.from({ length: 100 }, (_, i) => { const x = T.floorInfo(i + 1); return [x.f, [x.sp, ...x.tr].join(' ')]; })) };
+    const ids = { 무공: Object.fromEntries(SKILLS.map(k => [k.id, k.n])), 카드: Object.fromEntries(Object.values(CARD).map(c => [c.id, c.n])), 물건: Object.fromEntries(Object.entries(ST).map(([k, t]) => [k, t.n])), 적: Object.fromEntries(Object.values(SPECIES).map(x => [x.id, x.n])), 던전: Object.fromEntries(D.map(d => [d.id, d.n])), 임무: Object.fromEntries(W.QUESTS.map(q => [q.id, q.t])), 비무대: Object.fromEntries(Array.from({ length: 100 }, (_, i) => { const x = T.floorInfo(i + 1); return [x.f, [x.sp, ...x.tr].join(' ')]; })) };
     return { L, ids };
   });
   for (const l of L) verdict(...l);

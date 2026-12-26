@@ -1,7 +1,7 @@
 // 천하비무대(끝없는 1대1 결투) · 환골탈태(환생)
 import { G, on, emit, log, toast } from '../core/g.js';
 import { dist2, pick } from '../core/util.js';
-import { SPECIES } from '../data/factions.js';
+import { FAC, SPECIES } from '../data/factions.js';
 import { MAXLV, mobXp, newWorld, setWorld } from '../data/world.js';
 import { mkMob } from './ents.js';
 import { alive, damage, heal, buff, after } from './combat.js';
@@ -26,7 +26,8 @@ export const TRAITS = {
   storm: { h: '雷', n: '천벌', d: '머리 위로 벼락을 떨어뜨린다', c: '#8ab8ff' },
   aegis: { h: '罡', n: '호신강기', d: '주기적으로 보호막을 두른다', c: '#ffe08a' },
 };
-const TK = Object.keys(TRAITS), BOSS = Object.keys(SPECIES).filter(k => SPECIES[k].rank === 2);
+// 비무대에 나오는 특성과 세력. 층의 구성이 이 차례와 개수에서 나오므로, 새로 더하면 모든 층이 바뀐다. 일부러 바꿀 때만 고친다
+const TK = 'iron thorn clone mist rage vamp swift storm aegis'.split(' '), BOSS = 'paeng dang jegal namgung moyong sorim mudang hwasan ami gonryun jeomchang gongdong jongnam cheongseong gaebang cheonma hyeol bae myeong'.split(' ').flatMap(f => FAC[f].sp.filter(x => x.rank === 2).map(x => x.id));
 export function floorInfo(f) {
   const lord = f % 10 === 0, i = (f * 7) % BOSS.length, sp = lord ? BOSS[i - i % 3 + 2] : BOSS[i], n = f < 3 ? 0 : f <= 25 ? 1 : f <= 60 ? 2 : 3, tr = [];
   for (let k = 0; tr.length < n; k++) { const t = TK[(f * 5 + k * 4 + (f / 9 | 0)) % TK.length]; if (!tr.includes(t)) tr.push(t); }
