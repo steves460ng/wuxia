@@ -6,8 +6,8 @@ import { isOpen, close } from './windows.js';
 const TICK = 1, TWICE = 600; // 숫자를 고치는 간격(초), 두 번 누른 것으로 치는 사이(밀리초)
 let el = null, tm = 0, last = 0;
 export function darkOff() { if (!el) return; clearInterval(tm); removeEventListener('keydown', key, true); el.remove(); el = null; }
-// 스치기만 해도 풀리지 않게 두 번 잇달아 눌러야 푼다
-function tap() { const t = performance.now(); if (t - last < TWICE) darkOff(); else last = t; }
+// 스치기만 해도 풀리지 않게 두 번 잇달아 눌러야 푼다. 화면이 느려도 맞게 세도록 실제로 누른 때로 잰다
+function tap(e) { const t = e.timeStamp; if (t - last < TWICE) darkOff(); else last = t; }
 // 풀려고 누른 키가 약이나 무공까지 쓰지 않게 한다
 function key(e) { e.preventDefault(); e.stopImmediatePropagation(); darkOff(); }
 function draw() {
