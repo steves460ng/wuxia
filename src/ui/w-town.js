@@ -220,6 +220,9 @@ const LINE = [
   '함께 싸울 수 있어 영광이오.',
   '필요한 것이 있으면 말만 하시오.',
 ];
+// 거점을 넘겨받지 못하는 까닭. 창을 연 뒤에 주인이 바뀌거나 쟁탈전이 벌어질 수 있다
+const noYield = e =>
+  G.war?.i === e.post ? '쟁탈전이 끝난 뒤에 넘겨받을 수 있습니다' : G.s.posts[G.map.reg][e.post].o !== e.fac ? '이제 이 세력의 거점이 아닙니다' : '';
 WIN.friend = st => {
   const e = st.e,
     F = FAC[e.fac],
@@ -234,7 +237,7 @@ WIN.friend = st => {
     t: e.name,
     cu: 1,
     sm: 1,
-    b: `<div class="li"><div class="th" style="width:72px;height:84px" data-th="${e.sp}"></div><div class="m"><b class="good">${F.n} · ${ally ? '동맹' : '우호'}</b><div>${beast ? '낮게 울며 곁을 맴돈다.' : `“${(st.l ||= pick(LINE))}”`}</div></div></div><div class="stack" style="margin-top:9px">${beast ? '' : `<button class="li" data-act="tr"><div class="m"><b>거래</b><div>${F.n} 물자를 25% 싸게 삽니다.</div></div></button>`}<button class="li" data-act="jo" ${hf || (s.gold < c && !ally) ? 'disabled' : ''}><div class="m"><b>동행 부탁 ${ally ? '<span class="good">무료</span>' : `<span class="gd">${fmt(c)}냥</span>`}</b><div>${hf ? '이미 동행이 있습니다.' : mins(ALLY.friend) + ' 동안 함께 싸웁니다.'}</div></div></button><button class="li" data-act="gi" ${s.bag.herb ? '' : 'disabled'}><div class="m"><b>공헌패 바치기 <span class="gd">보유 ${s.bag.herb || 0}</span></b><div>${F.n} 평판 +${Math.round(herbRep())} · ${FAC[RIVAL[e.fac]].n} 평판 하락</div></div></button>${e.post != null && ally ? `<button class="li" data-act="po"><div class="m"><b>거점 양도 요청</b><div>평판 ${REP.give}을 쓰고 이 거점을 넘겨받습니다.</div></div></button>` : ''}</div>`,
+    b: `<div class="li"><div class="th" style="width:72px;height:84px" data-th="${e.sp}"></div><div class="m"><b class="good">${F.n} · ${ally ? '동맹' : '우호'}</b><div>${beast ? '낮게 울며 곁을 맴돈다.' : `“${(st.l ||= pick(LINE))}”`}</div></div></div><div class="stack" style="margin-top:9px">${beast ? '' : `<button class="li" data-act="tr"><div class="m"><b>거래</b><div>${F.n} 물자를 25% 싸게 삽니다.</div></div></button>`}<button class="li" data-act="jo" ${hf || (s.gold < c && !ally) ? 'disabled' : ''}><div class="m"><b>동행 부탁 ${ally ? '<span class="good">무료</span>' : `<span class="gd">${fmt(c)}냥</span>`}</b><div>${hf ? '이미 동행이 있습니다.' : mins(ALLY.friend) + ' 동안 함께 싸웁니다.'}</div></div></button><button class="li" data-act="gi" ${s.bag.herb ? '' : 'disabled'}><div class="m"><b>공헌패 바치기 <span class="gd">보유 ${s.bag.herb || 0}</span></b><div>${F.n} 평판 +${Math.round(herbRep())} · ${FAC[RIVAL[e.fac]].n} 평판 하락</div></div></button>${e.post != null && ally ? `<button class="li" data-act="po" ${noYield(e) ? 'disabled' : ''}><div class="m"><b>거점 양도 요청</b><div>${noYield(e) || `평판 ${REP.give}을 쓰고 이 거점을 넘겨받습니다.`}</div></div></button>` : ''}</div>`,
   };
 };
 Object.assign(ACT, {
@@ -273,7 +276,9 @@ Object.assign(ACT, {
   'friend.po': (_, st) => {
     const f = st.e.fac,
       i = st.e.post,
+      no = noYield(st.e),
       w = expelMsg(f, REP.give);
+    if (no) return toast(no, 'bad');
     if (w && !st.ok) {
       push('ask', {
         t: '거점을 넘겨받을까요?',

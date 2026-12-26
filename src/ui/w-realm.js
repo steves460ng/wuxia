@@ -78,7 +78,10 @@ Object.assign(ACT, {
     if (G.s.gold >= c) {
       G.s.gold -= c;
       p.g++;
-      if (G.map.reg === i && G.map.type === 'field' && G.war?.i !== k) setupPost(k);
+      if (G.map.reg === i && G.map.type === 'field') {
+        if (G.war?.i === k) G.war.up = 1; // 싸우는 중에 새로 세우면 쓰러진 수비병이 되살아난다. 끝난 뒤에 적용한다
+        else setupPost(k);
+      }
     }
   },
   'realm.tax': () => {
