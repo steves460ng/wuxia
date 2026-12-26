@@ -1,7 +1,7 @@
 import { near, place, MAXRAD } from './grid.js';
 import { G, emit, log, toast } from '../core/g.js';
 import { clamp, dist, dist2, rnd, R, chance, TAU, angDiff, fmt, pick } from '../core/util.js';
-import { SK, EL, skillPow, skillCap, MAX_SK, CLASSES } from '../data/skills.js';
+import { SK, SKIND, onSelf, EL, skillPow, skillCap } from '../data/skills.js';
 import { SPECIES } from '../data/factions.js';
 import { calc } from './stats.js';
 import { isFriend, isFriendFac } from './faction.js';
@@ -92,16 +92,16 @@ const face = (p, t) => { if (t) p.dir = Math.atan2(t.x - p.x, t.z - p.z); };
 export function canCast(id) { const p = G.p, i = skillInfo(id); return alive(p) && !stunned(p) && !(p.cds[id] > 0) && p.mp >= i.cost && !(p.lock > 0) && i.k.t !== 'passive'; }
 export function cast(id, aim) {
   const p = G.p, i = skillInfo(id), k = i.k; if (!alive(p) || k.t === 'passive') return false; if (p.cds[id] > 0 || p.lock > 0 || stunned(p)) return false; if (p.mp < i.cost) { if (!aim?.auto) toast('내력이 부족합니다', 'bad'); return false; }
-  let t = alive(p.target) && foe(p, p.target) ? p.target : null; const self = ['buff', 'heal', 'nova', 'summon'].includes(k.t) || (k.t === 'aoe' && k.r === 0); const rng_ = k.t === 'proj' || k.t === 'chain' || k.t === 'aoe' || k.t === 'cone' || k.t === 'hit' || k.t === 'dash' || k.t === 'blink' ? Math.max(k.r || 2, k.t === 'hit' ? 2.2 : 0) : 0;
-  if (!self && !t) { let b = null, bd = Math.max(rng_, 6) + 2; for (const e of near(p.x, p.z, bd)) if (e.kind !== 'gate') { const d = dist(p, e); if (d < bd && foe(p, e)) { bd = d; b = e; } } t = b; if (b) p.target = b; if (!t && k.t !== 'blink') { if (!aim?.auto) toast('대상이 없습니다', 'bad'); return false; } }
-  if (!self && t && k.t !== 'blink') { const d = dist(p, t) - t.rad; if (d > rng_ + .35) { if (!aim?.auto) p.cmd = { t: 'skill', id, e: t }; return false; } }
-  face(p, self && k.t !== 'nova' ? null : t); p.mp -= i.cost; p.cds[id] = i.cd; const melee = ['hit', 'cone', 'nova', 'dash'].includes(k.t), D = melee ? .46 : .55; p.lock = D * .85; p.m.combo = (p.m.combo || 0) + 1; setSt(p, melee ? 'atk' : 'cast', D); p.atkCd = Math.max(p.atkCd, D); gainSkill(id, SLOW); emit('cast', id); num(p, k.n, 'name'); sfx(melee ? 'swing' : k.el === 'thunder' ? 'bolt' : k.t === 'buff' || k.t === 'heal' ? 'buff' : 'cast');
+  let t = alive(p.target) && foe(p, p.target) ? p.target : null; const K = SKIND[k.t], self = onSelf(k), rng_ = self ? 0 : Math.max(k.r || 2, K.min || 0);
+  if (!self && !t) { let b = null, bd = Math.max(rng_, 6) + 2; for (const e of near(p.x, p.z, bd)) if (e.kind !== 'gate') { const d = dist(p, e); if (d < bd && foe(p, e)) { bd = d; b = e; } } t = b; if (b) p.target = b; if (!t && !K.free) { if (!aim?.auto) toast('대상이 없습니다', 'bad'); return false; } }
+  if (!self && t && !K.free) { const d = dist(p, t) - t.rad; if (d > rng_ + .35) { if (!aim?.auto) p.cmd = { t: 'skill', id, e: t }; return false; } }
+  face(p, self && k.t !== 'nova' ? null : t); p.mp -= i.cost; p.cds[id] = i.cd; const melee = K.melee, D = melee ? .46 : .55; p.lock = D * .85; p.m.combo = (p.m.combo || 0) + 1; setSt(p, melee ? 'atk' : 'cast', D); p.atkCd = Math.max(p.atkCd, D); gainSkill(id, SLOW); emit('cast', id); num(p, k.n, 'name'); sfx(melee ? 'swing' : k.el === 'thunder' ? 'bolt' : K.snd || 'cast');
   const tx = t ? t.x : p.x + Math.sin(p.dir) * 5, tz = t ? t.z : p.z + Math.cos(p.dir) * 5; if (!melee && k.cd > 8) decal(k.el === 'nature' || k.el === 'poison' ? 'talisman' : 'bagua', p.x, p.z, 1.7, EL[k.el][1], .8, { spin: 2.5, follow: p });
-  after(D * .42, () => { if (alive(p)) RUN[k.t]?.(p, k, i, t, tx, tz); }); return true;
+  after(D * .42, () => { if (alive(p)) RUN[k.t](p, k, i, t, tx, tz); }); return true;
 }
 const apply = (p, k, e) => { if (k.stun) cc(e, 'stun', k.stun); if (k.freeze) cc(e, 'freeze', k.freeze); if (k.slow) cc(e, 'slow', 3); if (k.root) cc(e, 'root', k.root); if (k.poison) addDot(p, e, k.poison, 5, 'poison'); if (k.burn) addDot(p, e, k.burn, 4, 'fire'); if (k.bleed) addDot(p, e, k.bleed, 5, 'blood'); };
 const strike = (p, k, i, e, m = k.m) => { const v = damage(p, e, m * i.pow, { el: k.el, skill: 1, crit: k.crit }); if (v) apply(p, k, e); return v; };
-const RUN = {
+export const RUN = {
   hit(p, k, i, t) { const n = k.hits || 1; for (let j = 0; j < n; j++) after(j * Math.min(.11, .7 / n), () => { if (!alive(t) || dist(p, t) > 5) return; const y = G.map.h(p.x, p.z) + 1; slash(p.x, y, p.z, p.dir, 2.1 + (n < 3 ? .5 : 0), 2.3, k.el, { flip: j % 2, roll: rnd(-.8, .8), dur: .26 }); strike(p, k, i, t); if (n < 3) ring(t.x, t.z, 1.6, EL[k.el][1], .3); if (k.el === 'petal') burst(t.x, y, t.z, 6, 'petal', { tex: 3, solid: 1, g: -1, life: 2, size: .8 }); sfx('hit'); }); if (k.selfdmg) { p.hp = Math.max(1, p.hp - p.maxhp * k.selfdmg); } },
   cone(p, k, i) { const n = k.hits || 1; for (let j = 0; j < n; j++) after(j * .13, () => { const y = G.map.h(p.x, p.z) + .9; slash(p.x, y, p.z, p.dir, k.r, k.a, k.el, { flip: j % 2, roll: rnd(-.25, .25), dur: .32 }); for (let q = 0; q < 14; q++) { const a = p.dir + rnd(-k.a / 2, k.a / 2); part(p.x, y, p.z, Math.sin(a) * k.r * 3, rnd(0, 1), Math.cos(a) * k.r * 3, .35, .3, pick(EL[k.el]), k.el === 'petal' ? 3 : 0); } for (const e of targets(p, p.x, p.z, k.r)) if (Math.abs(angDiff(p.dir, Math.atan2(e.x - p.x, e.z - p.z))) < k.a / 2 + .25) strike(p, k, i, e); sfx('hit'); }); },
   nova(p, k, i) { const n = k.hits || 1; for (let j = 0; j < n; j++) after(j * .16, () => { const y = G.map.h(p.x, p.z) + .9; for (let q = 0; q < 2; q++) slash(p.x, y + q * .25, p.z, R() * TAU, k.a * .92, 5.2, k.el, { roll: rnd(-.12, .12), dur: .38 }); ring(p.x, p.z, k.a, EL[k.el][1], .4); burst(p.x, y, p.z, 26, k.el, { sp: k.a * 2.2, size: 1.3 }); for (const e of targets(p, p.x, p.z, k.a)) strike(p, k, i, e); G.gfx.shake(.13); sfx('boom'); }); if (k.selfheal) heal(p, p.maxhp * k.selfheal * HEALK * G.d.heal); },

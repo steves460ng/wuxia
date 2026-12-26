@@ -2,7 +2,7 @@
 import { prep, verdict } from './prep.mjs';
 export default async p => {
   await prep(p, 'dang', 20, 1);
-  const begin = `const S = await import('/src/game/save.js'), W = M; G.noSave = false; G.slot = 2; S.claim(); W.go('r1'); W.go('r0'); /* 앞에서 데리고 있던 이를 떠나보낸다 */`;
+  const begin = `const S = await import('/src/game/save.js'), W = await import('/src/game/travel.js'); G.noSave = false; G.slot = 2; S.claim(); W.go('r1'); W.go('r0'); /* 앞에서 데리고 있던 이를 떠나보낸다 */`;
   const crew = async (n, act, ok) => { await p.evaluate(`(async () => { ${begin} const E = await import('/src/game/ents.js'), L = await import('/src/game/loop.js'), T = await import('/src/game/tower.js'); const m = (tag, life, k) => { const e = E.mkAlly('paeng5', { life, tag, name: '창병', title: '용병', pow: .3, hpk: 1 }); e.hp = e.maxhp * k; return e; }; ${act} })()`); await p.reload(); await p.waitForFunction('window.__ok', null, { timeout: 60000 }); await p.click('[data-go="2"]'); const r = await p.evaluate(async () => { const { G } = await import('/src/core/g.js'); G.paused = true; window.G = G; return { 맵: G.map.id, l: G.ents.filter(e => ['merc', 'friend'].includes(e.tag)).map(e => [e.tag, Math.round(e.life), +(e.hp / e.maxhp).toFixed(1), e.name, e.side]) }; }); verdict(n, ok(r.l, r), r); };
   const near = (a, b) => a <= b && a > b - 6; // 화면이 뜨고 멈추기까지 몇 초가 흐른다
   await crew('새로 고쳐도 용병과 동행이 남는다', `m('merc', 500, .5); m('friend', 200, 1);`, l => l.length === 2 && l[0][0] === 'merc' && near(l[0][1], 500) && l[0][2] >= .5 && l[0][2] < .8 && l[1][0] === 'friend' && near(l[1][1], 200) && l.every(x => x[3] === '창병' && x[4] === 'P'));

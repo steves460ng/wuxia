@@ -1,7 +1,7 @@
 // 툴팁. data-tip="종류:이름"을 붙인 곳에 뜬다. PC는 마우스를 올리면, 휴대폰은 길게 누르면 나온다
 import { G, on } from '../core/g.js';
 import { fmt, esc } from '../core/util.js';
-import { SK, STATS, skillPow, modText, EL } from '../data/skills.js';
+import { SK, SKIND, STATS, modText, EL } from '../data/skills.js';
 import { ST, HEALS } from '../data/items.js';
 import { FAC } from '../data/factions.js';
 import { skillInfo } from '../game/combat.js';
@@ -9,7 +9,6 @@ import { POTCD, HEALK } from '../game/tempo.js';
 import { COND, skCond, profI } from '../game/prof.js';
 import { ACTS, keyName } from '../core/keys.js';
 import { skGlyph, stGlyph } from './glyph.js';
-export const TY = { hit: '단일 근접', cone: '전방 부채꼴', nova: '주위 광역', proj: '투사체', aoe: '지정 광역', chain: '연쇄', dash: '돌진', blink: '회피 이동', buff: '강화', heal: '치유', summon: '소환', passive: '상시' };
 const sec = v => `${+v.toFixed(1)}초`, EX = [['stun', v => `기절 ${sec(v)}`], ['freeze', v => `빙결 ${sec(v)}`], ['root', v => `속박 ${sec(v)}`], ['slow', () => '둔화 3초'], ['poison', () => '중독'], ['bleed', () => '출혈'], ['burn', () => '화상'], ['pierce', () => '관통'], ['selfheal', () => '생명력 회복'], ['selfdmg', () => '자신도 피해'], ['taunt', () => '적의 시선을 끎'], ['party', () => '동료에게도 적용']];
 export function skInfo(id) { // 무공 수치. 툴팁과 무공 창이 함께 쓴다
   const k = SK[id], h = G.s.sk[id], i = skillInfo(id), n = k.hits || k.ticks || k.n_ || 1, r = [['성취', h ? `${i.lv}성 (최대 ${i.cap}성)` : '미습득']];
@@ -21,7 +20,7 @@ export const kvs = r => `<div class="kv">${r.map(x => `<span>${x[0]}</span><b>${
 const head = (g, c, n, s) => `<div class="th_"><div class="sk el" style="--e1:${c[0]};--e2:${c[1]}">${g}</div><div><b>${n}</b><small>${s}</small></div></div>`, key = (a, m) => m ? '' : `<p class="ky"><kbd>${esc(keyName(a))}</kbd>`;
 export const TIP = {
   s(id, el, tch) { const k = SK[id]; if (!k) return ''; const b = G.s.bar.indexOf(id), au = skCond(id), c = EL[k.el || 'holy'];
-    return `${head(skGlyph(id), c, k.n, `${FAC[k.own].n} · ${TY[k.t]} · ${STATS[k.st][0]}`)}<p>${k.d}</p>${kvs(skInfo(id))}${b < 0 || !G.s.sk[id] ? '' : `<p class="au_">자동 사냥 ${profI() + 1}번 설정: <b>${COND[au]}</b></p>${tch ? `<button class="btn s" data-tog="${b}">자동 사용 ${au === 'off' ? '켜기' : '끄기'}</button>` : `${key('s' + (b + 1))} 사용 · 오른쪽 클릭 자동 사용 ${au === 'off' ? '켜기' : '끄기'}</p>`}`}`; },
+    return `${head(skGlyph(id), c, k.n, `${FAC[k.own].n} · ${SKIND[k.t].n} · ${STATS[k.st][0]}`)}<p>${k.d}</p>${kvs(skInfo(id))}${b < 0 || !G.s.sk[id] ? '' : `<p class="au_">자동 사냥 ${profI() + 1}번 설정: <b>${COND[au]}</b></p>${tch ? `<button class="btn s" data-tog="${b}">자동 사용 ${au === 'off' ? '켜기' : '끄기'}</button>` : `${key('s' + (b + 1))} 사용 · 오른쪽 클릭 자동 사용 ${au === 'off' ? '켜기' : '끄기'}</p>`}`}`; },
   i(k, el, tch) { const slot = k; if (k === 'hp') k = [...HEALS].reverse().find(h => G.s.bag[h] > 0) || 'hp1'; const t = ST[k], r = [['보유', `${fmt(G.s.bag[k] || 0)}개`]]; if (!t) return ''; if (t.heal) r.push(['회복량', `약 ${fmt(G.p.maxhp * t.heal[0] + t.heal[1])}`]); if (t.mana) r.push(['회복량', `약 ${fmt(G.p.maxmp * t.mana)}`]); if (t.heal || t.mana) r.push(['재사용', `${POTCD}초`]);
     const a = el.closest('#hud') ? slot : ''; return `${head(stGlyph(k), [t.c, t.c], t.n, '소모품')}<p>${t.d}</p>${kvs(r)}${a === 'hp' ? '<p class="au_">가진 회복약 가운데 가장 좋은 것부터 씁니다.</p>' : ''}${a && !tch ? `${key(a)} 사용</p>` : ''}`; },
   b(id) { if (id === 'venom') { const d = G.p.dots?.poison; return d ? `<b class="bad">중독</b><p>생명력이 조금씩 줄어듭니다. 마을에 가도 풀릴 때까지 이어집니다.</p><p class="au_">남은 시간 ${Math.ceil(d.t)}초</p>` : ''; } const b = G.p.buffs[id]; if (!b) return ''; const n = Object.keys(b.mods || {}).length ? modText(b.mods) : ''; return `<b>${esc(b.n || '강화 효과')}</b>${n ? `<p>${n}</p>` : ''}<p class="au_">남은 시간 ${b.t > 99 ? Math.ceil(b.t / 60) + '분' : Math.ceil(b.t) + '초'}</p>`; },

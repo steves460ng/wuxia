@@ -5,6 +5,7 @@ import { canFull, isFull, setFull } from './full.js';
 import { G, on, emit, toast } from '../core/g.js';
 import { fmt, esc, clamp, mmss, dist2, R, pick, josa } from '../core/util.js';
 import { SK, EL } from '../data/skills.js';
+import { QKIND } from '../game/quest-kind.js';
 import { ST, HEALS } from '../data/items.js';
 import { darkOn } from './dark.js';
 import { REGIONS, xpNeed, MAXLV, BIOME, THEME } from '../data/world.js';
@@ -67,7 +68,7 @@ export function quests() {
 }
 // 임무의 장소를 화살표로 안내한다
 function go_(q) { if (!mode().roam) return false; return questGo(q); }
-function questTap(k) { if (k === 'stop') { untrack(); return; } if (k === 'x' || k === 'g') { go_(k); return; } if (k === 'w' && G.war) { const P = G.map.posts[G.war.i]; fare(...G.map.near(P.x + 6, P.z + 6, 3), null, { q: 'w' }); return; } if (k === 'b') { const g = go_('b'); if (!g) open('quest', { tab: 'b' }); else if (g.here && !g.npc && !G.auto) toggleAuto(); return; } if (qDone()) { claimQ(); return; } const t = curQ()?.t; if (go_('m')) { if ((t === 'demon' || t === 'elite') && G.track == null && !G.auto) toggleAuto(); return; } if (['kill', 'demon', 'elite', 'level'].includes(t)) { if (!G.auto) toggleAuto(); } else open({ equip: 'bag', tower: 'tower', reb: 'reborn' }[t] || 'quest'); }
+function questTap(k) { if (k === 'stop') { untrack(); return; } if (k === 'x' || k === 'g') { go_(k); return; } if (k === 'w' && G.war) { const P = G.map.posts[G.war.i]; fare(...G.map.near(P.x + 6, P.z + 6, 3), null, { q: 'w' }); return; } if (k === 'b') { const g = go_('b'); if (!g) open('quest', { tab: 'b' }); else if (g.here && !g.npc && !G.auto) toggleAuto(); return; } if (qDone()) { claimQ(); return; } const K = QKIND[curQ()?.t] || {}; if (go_('m')) { if (K.hunt && G.track == null && !G.auto) toggleAuto(); return; } if (K.hunt) { if (!G.auto) toggleAuto(); } else open(K.open || 'quest'); }
 on('quest', quests); on('wear', quests); on('eq', quests); on('war', quests); on('level', quests); on('terr', quests); on('sect', () => { quests(); drawSkills(); }); let full = false; on('bag', () => { if (!hud.hidden) { const f = G.s.inv.length >= INVMAX; if (f !== full) { full = f; quests(); } drawItems(); dots(); } }); on('stats', () => { hs = 0; });
 const dots = () => { const s = G.s, D = { bag: s.inv.some(betterThan), char: s.pts > 0, skill: s.sp > 0, quest: qDone(), reborn: s.lv >= MAXLV }; for (const k in D) hud.querySelector(`#menu [data-open=${k}]`)?.classList.toggle('dot', !!D[k]); $('#mtog')?.classList.toggle('dot', Object.values(D).some(Boolean)); };
 function joystick() { const j = $('#joy'), k = j.firstElementChild; let id = null; const mv = e => { const r = j.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width * .38), y = (e.clientY - r.top - r.height / 2) / (r.height * .38); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } k.style.transform = `translate(${x * r.width * .33}px,${y * r.height * .33}px)`; G.input.x = x; G.input.y = y; }; const up = e => { if (e.pointerId !== id) return; id = null; k.style.transform = ''; G.input.x = G.input.y = 0; }; j.onpointerdown = e => { id = e.pointerId; j.setPointerCapture(id); mv(e); }; j.onpointermove = e => { if (e.pointerId === id) mv(e); }; j.onpointerup = up; j.onpointercancel = up; }

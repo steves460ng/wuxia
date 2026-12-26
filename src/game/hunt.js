@@ -4,7 +4,7 @@ import { near } from './grid.js';
 import { setAuto, setSpot, dropSpot, setGoal, setBack, setErrand } from './auto.js';
 import { G, emit, log, toast } from '../core/g.js';
 import { dist, dist2, rnd, R, TAU, fmt } from '../core/util.js';
-import { SK } from '../data/skills.js';
+import { SK, SKIND, onSelf } from '../data/skills.js';
 import { ST, HEALS } from '../data/items.js'; import { RESPAWN } from '../data/rules.js';
 import { guards, alive, foe, setSt, cast, canCast } from './combat.js';
 import { isFriend, isFriendFac } from './faction.js';
@@ -42,7 +42,15 @@ export function watchdog(p, dt) {
   const t = p.cmd?.t === 'atk' ? p.cmd.e : null, w = p.wd ||= { x: p.x, z: p.z, idle: 0, on: 0, e: null }; if (dist2(p.x, p.z, w.x, w.z) > 1 || G.time - (p.dealt ?? -9) < 1) { w.x = p.x; w.z = p.z; w.idle = 0; } else if (!t && G.postGoal != null) w.idle = 0; else w.idle += dt;
   if (w.e !== t) { w.e = t; w.on = 0; } else if (t) w.on += dt; if (w.idle > 6 || (w.on > 90 && t.rank < 2 && t.kind !== 'gate')) { if (t) t.skip = G.time + 20; w.idle = w.on = 0; p.cmd = null; p.path = null; p.target = null; if (!G.siege) goTo(...G.map.near(p.x + rnd(-6, 6), p.z + rnd(-6, 6), 2)); }
 }
-export function autoSkill(p, t) { const s = G.s, dd = dist(p, t) - t.rad; for (const id of s.bar) { if (!id || !s.sk[id]) continue; const k = SK[id]; if (!canCast(id) || !condOk(id, p, t)) continue; if (k.t === 'buff') { if (p.buffs[k.form ? 'form' : id] || dd > 9) continue; } else if (k.t === 'heal') { if (p.hp > p.maxhp * .6) continue; } else if (k.t === 'summon') { if (G.ents.some(e => e.tag === id)) continue; } else if (k.t === 'nova' || (k.t === 'aoe' && !k.r)) { if (dd > k.a * .75) continue; } else if (k.t === 'blink') { if (dd > 2.5 || t.rank === 2 || G.postGoal != null) continue; /* 우두머리를 제 구역 밖으로 끌어내면 되살아난다 */ } else if (dd > (k.r || 2)) continue; if (t.kind === 'gate' && k.t !== 'hit' && k.t !== 'cone') continue; if (cast(id, { auto: 1 })) return true; } return false; }
+// 자동 사냥이 무공을 아끼는 때. 적지 않은 종류는 사거리만 본다(제 둘레에 쓰는 무공은 그 범위)
+const far = (p, t, k, dd) => dd > (k.r || 2), wide = (p, t, k, dd) => dd > k.a * .75;
+const HOLD = {
+  buff: (p, t, k, dd, id) => p.buffs[k.form ? 'form' : id] || dd > 9,
+  heal: p => p.hp > p.maxhp * .6,
+  summon: (p, t, k, dd, id) => G.ents.some(e => e.tag === id),
+  blink: (p, t, k, dd) => dd > 2.5 || t.rank === 2 || G.postGoal != null, // 우두머리를 제 구역 밖으로 끌어내면 되살아난다
+};
+export function autoSkill(p, t) { const s = G.s, dd = dist(p, t) - t.rad; for (const id of s.bar) { if (!id || !s.sk[id]) continue; const k = SK[id]; if (!canCast(id) || !condOk(id, p, t)) continue; if ((HOLD[k.t] || (onSelf(k) ? wide : far))(p, t, k, dd, id)) continue; if (t.kind === 'gate' && !SKIND[k.t].gate) continue; if (cast(id, { auto: 1 })) return true; } return false; }
 // 자동 사냥이 덤빌 만한 상한: 초반일수록 조심스럽게, 정예는 세 단계 높게 친다
 // '정예·우두머리부터'일 때 먼저 칠 적: 2 우두머리, 1 정예, 0 해당 없음. 너무 높은 적은 고르지 않는다
 const want = (e, p) => prof().pri === 'strong' && e.lv <= p.lv + 3 ? e.rank || 0 : 0;

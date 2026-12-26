@@ -3,12 +3,11 @@ import { mode } from './mode.js';
 import { closest } from './grid.js';
 import { G, on, emit, toast } from '../core/g.js';
 import { dist2 } from '../core/util.js';
-import { REGIONS, DUNGEONS, DENS, NPCS, mapInfo } from '../data/world.js';
-import { teachers, SECT_REQ } from '../data/skills.js';
-import { isDemon } from '../data/factions.js';
+import { REGIONS, NPCS, mapInfo } from '../data/world.js';
+import { QKIND } from './quest-kind.js';
 import { alive, foe } from './combat.js';
-import { POSTN } from '../data/world.js'; import { isFriendFac, herbRep } from './faction.js';
-import { setAuto, setGoal, forget } from './auto.js'; import { huntable } from './hunt.js'; import { goTo, travelTo, inTown } from './act.js'; import { betterThan, INVMAX } from './bag.js';
+import { POSTN } from '../data/world.js'; import { isFriendFac } from './faction.js';
+import { setAuto, setGoal, forget } from './auto.js'; import { huntable } from './hunt.js'; import { goTo, travelTo, inTown } from './act.js'; import { INVMAX } from './bag.js';
 import { curQ, qDone } from './quest.js';
 const NEAR = 14;
 const close_ = l => { let b, bd = 1e9; for (const e of l) { const d = dist2(e.x, e.z, G.p.x, G.p.z); if (d < bd) { bd = d; b = e; } } return b; };
@@ -19,23 +18,21 @@ export function waypoints() { const m = G.map; if (m.type !== 'field') return []
 const way = (x, z) => waypoints().sort((a, b) => dist2(a.x, a.z, x, z) - dist2(b.x, b.z, x, z))[0];
 // 마을 사람. 던전에 있으면 나가는 길부터 알려 준다
 const npc = k => { const m = G.map, N = NPCS.find(n => n.k === k), n = `${N.t} ${N.n}`; if (m.type !== 'field') { const P = m.portals.find(P => P.up); return P && { x: P.x, z: P.z, n: `${P.n} → ${n}`, off: 2.4, por: P }; } const e = G.ents.find(e => e.kind === 'npc' && e.npc.k === k); return e && { x: e.x, z: e.z, n, npc: e }; };
-const WHO = { x: 'smith', enh: 'smith', gacha: 'gacha', sect: 'envoy', castle: 'siege', castles: 'siege' };
 const other = r => { const g = npc('tele'); return g && { ...g, n: `${g.n} (${REGIONS[r].n}행)`, reg: r }; };
+// 던전과 마굴: 안이면 다음 층이나 우두머리에게, 밖이면 입구나 전송 술사에게
+const dungeon = D => {
+  const m = G.map, by = f => { const P = m.portals.find(f); return P && { x: P.x, z: P.z, n: P.n, off: 2.4, por: P }; };
+  if (m.id.split('_')[0] === D.id) return by(P => !P.up) || find(e => e.rank === 2);
+  if (D.apart) { const g = npc('tele'); return g && { ...g, n: `${g.n} (${D.n}행)`, reg: 8 }; } if (m.reg !== D.reg) return other(D.reg); return by(P => P.to === D.id + '_0') || by(P => P.up);
+};
+const find = f => mob(f) || { none: 1 };
+const TO = { npc, find, dungeon, post: enemyPost, get field() { return G.map.type === 'field'; } }; // quest-kind.js에 주는 길 찾기 도구
 // 임무의 목적지. 다른 지역이면 전송 술사에게 보낸다. 갈 곳이 없는 임무면 null
 export function goal(q) {
-  const m = G.map, field = m.type === 'field'; if (!mode().roam) return null; if (q === 'x') return npc('smith'); if (q === 'h') { const e = huntable(); return e && { x: e.x, z: e.z, n: '가까운 사냥터' }; } if (q === 'g') return G.s.inv.length >= INVMAX ? npc('gear') : null;
+  const m = G.map; if (!mode().roam) return null; if (q === 'x') return npc('smith'); if (q === 'h') { const e = huntable(); return e && { x: e.x, z: e.z, n: '가까운 사냥터' }; } if (q === 'g') return G.s.inv.length >= INVMAX ? npc('gear') : null;
   if (q === 'w') { const P = G.war && m.posts[G.war.i]; return P ? { x: P.x, z: P.z, n: G.war.o === 'player' ? '내 거점 지키기' : '쟁탈전', off: 6 } : null; }
   if (q === 'b') { const b = G.s.bounty; if (!b) return null; if (b.n >= b.c) return npc('bounty'); if (m.reg !== b.reg) return other(b.reg); return mob(e => e.fac === b.f && (!b.elite || e.rank === 1)) || { none: 1 }; }
-  const Q = curQ(); if (!Q || qDone()) return null; if (Q.t === 'equip') return G.s.inv.some(betterThan) ? null : npc('gear'); if (Q.t === 'sect' && !teachers(G.s.cls).some(f => G.s.rep[f] + (G.s.bag.herb || 0) * herbRep() >= SECT_REQ[0])) return mob(e => isDemon(e.fac) && e.rank < 2) || { none: 1 }; if (WHO[Q.t]) return npc(WHO[Q.t]);
-  if (Q.t === 'demon') return mob(e => isDemon(e.fac) && e.rank < 2) || { none: 1 };
-  if (Q.t === 'elite') return mob(e => e.rank === 1) || { none: 1 };
-  if (Q.t === 'boss') return mob(e => e.rank === 2) || { none: 1 };
-  if (Q.t === 'post') return field ? enemyPost() || { none: 1 } : npc('tele') && { ...npc('tele'), n: '바깥으로' };
-  if (Q.t === 'dungeon') {
-    const D = [...DUNGEONS, ...DENS].find(d => d.id === Q.k), by = f => { const P = m.portals.find(f); return P && { x: P.x, z: P.z, n: P.n, off: 2.4, por: P }; };
-    if (m.id.split('_')[0] === D.id) return by(P => !P.up) || mob(e => e.rank === 2) || { none: 1 };
-    if (D.apart) { const g = npc('tele'); return g && { ...g, n: `${g.n} (${D.n}행)`, reg: 8 }; } if (m.reg !== D.reg) return other(D.reg); return by(P => P.to === D.id + '_0') || by(P => P.up);
-  } return null;
+  const Q = curQ(); if (!Q || qDone()) return null; return QKIND[Q.t].to?.(TO, Q) || null;
 }
 // 가까우면 걷고, 지도에서 고른 이정표면(t.q === 'p') 부적을 쓰고, 아니면 화살표를 띄운다. 임무를 눌러서는 순간이동하지 않는다. 움직였으면 true
 export function fare(x, z, then, t, far) {

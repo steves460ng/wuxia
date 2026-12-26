@@ -3,7 +3,7 @@ import { writeFileSync, readdirSync, readFileSync } from 'node:fs';
 import { DEEPLV, AWAY, DEATHXP, STOREMAX, FUSE, SYNTH, pc } from '../src/data/rules.js';
 import { REGIONS, DUNGEONS, DENS, NPCS, QUESTS, BASE, nth, hold } from '../src/data/world.js';
 import { FACTIONS, FAC, SPECIES, ATT, isDemon, RIVAL } from '../src/data/factions.js';
-import { CLASSES, STATS, SK, SECT_REQ, SECTS, HOUSE, taught, tierOf, EL, modText, MAX_SK } from '../src/data/skills.js';
+import { CLASSES, STATS, SK, SKIND, SECT_REQ, SECTS, HOUSE, taught, tierOf, EL, modText, MAX_SK } from '../src/data/skills.js';
 import { skGlyph, stGlyph } from '../src/ui/glyph.js';
 import { ACTS, keyName } from '../src/core/keys.js';
 import { ST, RAR, GACHA, FORMS, PETS, PITY, enhChance, MAX_ENH } from '../src/data/items.js';
@@ -17,11 +17,10 @@ const tbl = (h, r) => `<div class="tb"><table><thead><tr>${h.map(x => `<th>${x}<
 const kv = a => `<dl>${a.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const ul = (...a) => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`, ol = (...a) => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`, tip = x => `<p class="tip">${x}</p>`;
 const fac = f => `<span class="fc${isDemon(f) ? ' dm' : ''}">${FAC[f].n}</span>`, facs = a => a.map(fac).join(' ');
-const T = { hit: '단일 근접', cone: '전방 부채꼴', buff: '강화', dash: '돌진', nova: '주위 광역', aoe: '지정 광역', passive: '상시', proj: '투사체', chain: '연쇄', blink: '이동', heal: '치유', summon: '소환' };
 // 밸런스를 맞추느라 자주 바뀌는 수치는 설명서에 적지 않는다. 이름만 남긴다
 const names = m => modText(m).split(', ').filter(x => !/ -[\d.]/.test(x)).map(x => x.replace(/ \+[\d.]+%?/g, '')).join(', ');
 function skill(k, out) {
-  const a = [T[k.t], STATS[k.st][0], out ? `평판 ${F(SECT_REQ[tierOf(k)])}` : `레벨 ${k.req}`], up = k.mods ? names(k.mods) : '';
+  const a = [SKIND[k.t].n, STATS[k.st][0], out ? `평판 ${F(SECT_REQ[tierOf(k)])}` : `레벨 ${k.req}`], up = k.mods ? names(k.mods) : '';
   const c = (EL[k.el] || ['#e8dcb8', '#8a7a5a']); return `<li><span class="hj" style="--e1:${c[0]};--a:${c[0]};--b:${c[1]}">${skGlyph(k.id)}</span><div><b>${k.n}</b><small>${a.join(' · ')}</small><p>${k.d}</p>${up ? `<em>오르는 능력: ${up}</em>` : ''}</div></li>`;
 }
 const skills = (f, out) => `<ul class="sk">${(out ? taught(f) : Object.values(SK).filter(k => k.own === f)).map(k => skill(k, out)).join('')}</ul>`;

@@ -15,17 +15,26 @@ import { areaFx, burst, decal, pillar, ring } from '../gfx/fx.js';
 import { say } from '../gfx/overlay.js';
 import { TRIAL } from '../data/rules.js';
 
+// 상대의 특성. 새 특성은 여기에 한 줄로 더한다. start는 시작할 때, tick은 매 순간, beat는 9초마다 부른다(e 상대, S 비무, p 나). 층에 나오게 하려면 아래 TK에도 더한다
 export const TRAITS = {
-  iron: { h: '鐵', n: '철벽', d: '받는 피해가 35% 줄어든다', c: '#c0c8d8' },
-  thorn: { h: '反', n: '반탄', d: '때릴 때마다 피해를 되돌려준다', c: '#ffb060' },
-  clone: { h: '分', n: '분신', d: '생명력이 줄면 분신을 부른다', c: '#c0a0ff' },
-  mist: { h: '毒', n: '독안개', d: '발밑에 독안개를 피운다. 벗어나야 한다', c: '#a0ff50' },
-  rage: { h: '狂', n: '광폭', d: '시간이 갈수록 강해진다', c: '#ff5a40' },
-  vamp: { h: '血', n: '흡혈', d: '때릴 때마다 생명력을 되찾는다', c: '#ff4a6a' },
-  swift: { h: '疾', n: '질풍', d: '움직임과 공격이 빠르다', c: '#9affd8' },
-  storm: { h: '雷', n: '천벌', d: '머리 위로 벼락을 떨어뜨린다', c: '#8ab8ff' },
-  aegis: { h: '罡', n: '호신강기', d: '주기적으로 보호막을 두른다', c: '#ffe08a' },
+  iron: { h: '鐵', n: '철벽', d: '받는 피해가 35% 줄어든다', c: '#c0c8d8', start: e => { e.guard = .65; } },
+  swift: { h: '疾', n: '질풍', d: '움직임과 공격이 빠르다', c: '#9affd8', start: e => buff(e, 'swift', { spd: .45, aspd: .4 }, 999) },
+  thorn: { h: '反', n: '반탄', d: '때릴 때마다 피해를 되돌려준다', c: '#ffb060', start: e => { e.onHurt = a => { if (a.kind === 'player' && !(e.thT > G.time)) { e.thT = G.time + .5; damage(e, a, .3, { refl: 1 }); } }; } },
+  vamp: { h: '血', n: '흡혈', d: '때릴 때마다 생명력을 되찾는다', c: '#ff4a6a', start: e => { e.onHit = () => { if (!(e.vpT > G.time)) { e.vpT = G.time + 1; heal(e, e.maxhp * .0012); } }; } },
+  clone: {
+    h: '分', n: '분신', d: '생명력이 줄면 분신을 부른다', c: '#c0a0ff',
+    tick(e, S, p) {
+      if (!(e.hp < e.maxhp * [.7, .35, -1][S.step])) return; S.step++; say(e, '어느 쪽이 진짜일까?'); const I = S.I;
+      for (let i = 0; i < 2; i++) { const [x, z] = G.map.near(e.x, e.z, 2.5), c = mkMob(I.sp, I.lv, x, z, { side: 'E', noRespawn: 1, still: 1, trial: 2, scale: .82 }); c.name = '분신'; c.hp = c.maxhp = e.maxhp * .06; c.atk = c.base.atk = e.base.atk * .35; c.add = 1; c.skT = 99; c.tgt = p; burst(x, 1, z, 24, 'dark', { sp: 4 }); }
+    },
+  },
+  rage: { h: '狂', n: '광폭', d: '시간이 갈수록 강해진다', c: '#ff5a40', beat(e, S) { const k = Math.min(12, S.n); buff(e, 'rage', { atk: k * .08, aspd: k * .04 }, 999); ring(e.x, e.z, 2, '#ff4a30', .5); } },
+  mist: { h: '毒', n: '독안개', d: '발밑에 독안개를 피운다. 벗어나야 한다', c: '#a0ff50', beat(e, S, p) { const q = { x: p.x, z: p.z, r: 2.7, t: 7, w: .9 }; S.pools.push(q); decal('soft', q.x, q.z, q.r, '#6ac820', 7.5, { a: .55, out: .6 }); decal('target', q.x, q.z, q.r, '#a0ff50', .9, { a: .7, out: .05 }); } },
+  storm: { h: '雷', n: '천벌', d: '머리 위로 벼락을 떨어뜨린다', c: '#8ab8ff', beat(e, S, p) { const x = p.x, z = p.z; decal('target', x, z, 2.3, '#8ab8ff', 1.1, { a: .8, out: .05 }); after(1.1, () => { if (!alive(e) || G.trial !== S) return; areaFx('storm', x, z, 2.3, 'thunder'); sfx('boom'); if (dist2(p.x, p.z, x, z) < 2.6) damage(e, p, 1.6, { el: 'thunder' }); }); } },
+  aegis: { h: '罡', n: '호신강기', d: '주기적으로 보호막을 두른다', c: '#ffe08a', beat(e, S) { if (S.n % 2) return; e.shield = e.maxhp * .014; pillar(e.x, e.z, 1.2, '#ffe08a', .8, 4); } },
 };
+// 상대가 가진 특성의 일을 표에 적은 차례로 부른다
+const fire = (when, S, e, p) => { for (const k in TRAITS) if (TRAITS[k][when] && S.I.tr.includes(k)) TRAITS[k][when](e, S, p); };
 // 비무대에 나오는 특성과 세력. 층의 구성이 이 차례와 개수에서 나오므로, 새로 더하면 모든 층이 바뀐다. 일부러 바꿀 때만 고친다
 const TK = 'iron thorn clone mist rage vamp swift storm aegis'.split(' '), BOSS = 'paeng dang jegal namgung moyong sorim mudang hwasan ami gonryun jeomchang gongdong jongnam cheongseong gaebang cheonma hyeol bae myeong'.split(' ').flatMap(f => FAC[f].sp.filter(x => x.rank === 2).map(x => x.id));
 export function floorInfo(f) {
@@ -43,29 +52,17 @@ export function startTrial() {
   go('a' + f); const p = G.p, S = G.trial; p.cds = {}; p.hp = p.maxhp; p.mp = p.maxmp; p.target = null; if (G.auto !== on_) { setAuto(on_); }
   const e = S.boss = mkMob(I.sp, I.lv, G.map.cx, G.map.cz - 5.5, { side: 'E', noRespawn: 1, still: 1, trial: 1, mul: I.mul, scale: I.lord ? 1.25 : 1 });
   e.hp = e.maxhp *= Math.pow(SPECIES[I.sp].hp, -.65); // 종족별 생명력 차이를 줄여 층 난이도를 고르게
-  e.dir = 0; e.add = 1; e.think = 1.6; const has = k => I.tr.includes(k);
-  if (has('iron')) e.guard = .65; if (has('swift')) buff(e, 'swift', { spd: .45, aspd: .4 }, 999);
-  if (has('thorn')) e.onHurt = a => { if (a.kind === 'player' && !(e.thT > G.time)) { e.thT = G.time + .5; damage(e, a, .3, { refl: 1 }); } };
-  if (has('vamp')) e.onHit = () => { if (!(e.vpT > G.time)) { e.vpT = G.time + 1; heal(e, e.maxhp * .0012); } };
+  e.dir = 0; e.add = 1; e.think = 1.6; fire('start', S, e, p);
   for (const [x, z] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) G.gfx.flag(G.map.cx + x, G.map.cz + z, z < 0 ? SPECIES[I.sp].fac : 'player');
   setMood('war'); sfx('gong'); say(e, I.lord ? '여기까지 온 자는 오랜만이군. 오너라!' : pick(['한 수 가르침을 청하오!', '비무대에 오른 이상 봐주지 않겠다.', '네 무공을 보여라!'])); emit('trial', S);
 }
-const push = (S, t) => S.pools.push(t);
 export function updTrial(dt) {
-  const S = G.trial; if (!S) return; const p = G.p, e = S.boss, I = S.I;
+  const S = G.trial; if (!S) return; const p = G.p, e = S.boss;
   if (S.done) { if (S.wait != null && (S.wait -= dt) <= 0) { S.wait = null; if (S.win && tw().go) startTrial(); else emit('trialEnd', S); } return; }
   if (!p.dead) S.fa = G.auto; S.t -= dt; if ((S.hud = (S.hud || 0) - dt) <= 0) { S.hud = .25; emit('trialTick', S); }
   if (p.dead) return end(false); if (S.t <= 0) return end(false, 1); if (!alive(e)) return;
   if (!e.tgt && S.t < TRIAL.t - 1.5) e.tgt = p;
-  const has = k => I.tr.includes(k);
-  if (has('clone') && e.hp < e.maxhp * [.7, .35, -1][S.step]) { S.step++; say(e, '어느 쪽이 진짜일까?'); for (let i = 0; i < 2; i++) { const [x, z] = G.map.near(e.x, e.z, 2.5), c = mkMob(I.sp, I.lv, x, z, { side: 'E', noRespawn: 1, still: 1, trial: 2, scale: .82 }); c.name = '분신'; c.hp = c.maxhp = e.maxhp * .06; c.atk = c.base.atk = e.base.atk * .35; c.add = 1; c.skT = 99; c.tgt = p; burst(x, 1, z, 24, 'dark', { sp: 4 }); } }
-  if ((S.next -= dt) <= 0) {
-    S.next = 9; S.n = (S.n || 0) + 1;
-    if (has('rage')) { const k = Math.min(12, S.n); buff(e, 'rage', { atk: k * .08, aspd: k * .04 }, 999); ring(e.x, e.z, 2, '#ff4a30', .5); }
-    if (has('mist')) { const q = { x: p.x, z: p.z, r: 2.7, t: 7, w: .9 }; push(S, q); decal('soft', q.x, q.z, q.r, '#6ac820', 7.5, { a: .55, out: .6 }); decal('target', q.x, q.z, q.r, '#a0ff50', .9, { a: .7, out: .05 }); }
-    if (has('storm')) { const x = p.x, z = p.z; decal('target', x, z, 2.3, '#8ab8ff', 1.1, { a: .8, out: .05 }); after(1.1, () => { if (!alive(e) || G.trial !== S) return; areaFx('storm', x, z, 2.3, 'thunder'); sfx('boom'); if (dist2(p.x, p.z, x, z) < 2.6) damage(e, p, 1.6, { el: 'thunder' }); }); }
-    if (has('aegis') && S.n % 2 === 0) { e.shield = e.maxhp * .014; pillar(e.x, e.z, 1.2, '#ffe08a', .8, 4); }
-  }
+  fire('tick', S, e, p); if ((S.next -= dt) <= 0) { S.next = 9; S.n = (S.n || 0) + 1; fire('beat', S, e, p); }
   for (let i = S.pools.length - 1; i >= 0; i--) { const q = S.pools[i]; q.t -= dt; if (q.w > 0) { q.w -= dt; continue; } if (q.t <= 0) { S.pools.splice(i, 1); continue; } if ((q.k = (q.k || 0) - dt) <= 0 && dist2(p.x, p.z, q.x, q.z) < q.r) { q.k = .5; damage(e, p, .22, { el: 'poison', refl: 1 }); } }
 }
 function end(win, late) {
