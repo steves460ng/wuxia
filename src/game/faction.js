@@ -38,7 +38,12 @@ export function leave(f) { const s = G.s; s.sects = s.sects.filter(x => x !== f)
 export function expel() { for (const f of G.s.sects.filter(f => G.s.rep[f] < 0)) { leave(f); toast(`${FAC[f].n}에서 파문당했습니다`, 'bad'); log(`평판이 0보다 낮아져 ${FAC[f].n}에서 파문당했다. 그 문파의 무공을 모두 잃었다.`, 'bad'); } }
 // 평판이 v만큼 떨어지면 파문당하는지 미리 알린다. 괜찮으면 null
 export function expelMsg(f, v) { const s = G.s; if (!s.sects.includes(f) || s.rep[f] - v >= 0) return null; return `${FAC[f].n} 평판이 0보다 낮아져 <b class="bad">파문당합니다.</b> 배운 무공을 모두 잃고, 쓴 금화와 무공 점수는 돌려받지 못합니다.</p><p>잃는 무공: ${Object.keys(s.sk).filter(id => SK[id].own === f).map(id => `<b>${SK[id].n}</b> ${s.sk[id].lv}성`).join(', ')}`; }
-export const tributeMsg = (f, n) => RIVAL[f] ? expelMsg(RIVAL[f], Math.min(Math.min(n, herbMax(f)) * herbRep(), 9999 - G.s.rep[f])) : null;
+// 평판이 v만큼 떨어지면 내 세가와의 우호가 깨지는지 미리 알린다. 이미 깨졌으면 다시 묻지 않는다
+export function homeMsg(f, v) {
+  const s = G.s, a = s.rep[f], b = Math.max(-5000, a - v), n = FAC[f].n, foe = attOf(b).n === '적대'; if (f !== s.cls || a < 500 || b >= 500) return null;
+  return `내 세가인 <b>${n}</b>${josa(n, '과/와').slice(n.length)}의 <b class="bad">우호가 깨집니다.</b> 평판 ${a} → <b class="bad">${b} (${attOf(b).n})</b></p><p>${foe ? `${n} 사람들이 나를 보면 덤벼듭니다.` : `자동 사냥이 ${n} 사람도 사냥합니다.`} 거래와 동행도 할 수 없습니다. 내 세가의 무공은 잃지 않습니다.`;
+}
+export const tributeMsg = (f, n) => { const r = RIVAL[f], v = Math.min(Math.min(n, herbMax(f)) * herbRep(), 9999 - G.s.rep[f]); return r ? expelMsg(r, v) || homeMsg(r, v) : null; };
 export function killRep(e) { // 처치하면 그 세력의 평판이 떨어진다. 오르는 쪽은 없다
   const f = e.fac, w = [1, 5, 25][e.rank] * REWARD[e.rank]; if (f === 'player') return; if (!isFriendFac(f)) addRep(f, -w * (isDemon(f) ? 1 : 2), true);
 }
