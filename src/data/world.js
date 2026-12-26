@@ -18,7 +18,7 @@ export const DUNGEONS = [
  { id:'d4', n:'북해빙궁', reg:7, lv:[78,94], fac:['gonryun','moyong','myeong'], lord:'myeong12', q:'얼어붙은 궁전', theme:'ice', d:'얼음 속에 잠든 고대 무림의 궁전.' },
 ];
 export const DENS = [
- { id:'m0', n:'배교 고독마굴', reg:1, lv:[18,30], fac:['bae'], q:'고독마굴 토벌', theme:'poison', d:'살아있는 자를 제물로 고독을 키우는 굴.' },
+ { id:'m0', n:'배교 고독마굴', reg:1, lv:[18,30], fac:['bae'], tough:2, q:'고독마굴 토벌', theme:'poison', d:'살아있는 자를 제물로 고독을 키우는 굴.' },
  { id:'m1', n:'혈교 혈마굴', reg:4, lv:[46,60], fac:['hyeol'], q:'혈마굴의 피', theme:'blood', d:'피가 강을 이룬 강시의 산실.' },
  { id:'m2', n:'명교 성화마굴', reg:6, lv:[68,82], fac:['myeong'], q:'꺼지지 않는 성화', theme:'fire', d:'꺼지지 않는 성화가 용암으로 흐른다.' },
  { id:'m3', n:'천마 심마굴', reg:7, lv:[88,99], fac:['cheonma'], apart:1, q:'천마를 베다', theme:'demon', d:'천마가 태어난 곳. 이곳을 살아 나온 자는 없다.' },
@@ -30,6 +30,8 @@ export const BASE = REGIONS.map((_, i) => i), DEEP = DENS.find(d => d.apart);
 const HOLD = REGIONS.map((_, i) => [...DUNGEONS, ...DENS].find(d => d.reg === i && !d.apart)), RLV = REGIONS.map(r => r.lv), HLV = HOLD.map(d => d.lv);
 let cur = BASE; const okOrd = o => Array.isArray(o) && o.length === 8 && BASE.every(i => o.includes(i));
 export function setWorld(ord, gate = 7) { cur = okOrd(ord) ? ord : BASE; cur.forEach((r, k) => { REGIONS[r].lv = RLV[k]; REGIONS[r].tier = k; HOLD[r].lv = HLV[k]; }); DEEP.reg = REGIONS[gate] ? gate : 7; }
+// 주인을 혼자 상대해 이길 만한 레벨(직접 싸워 보고 정했다). tough는 그 레벨로도 모자라는 던전에 더한다
+export const wantLv = d => d.lv[1] - 2 + (d.tough || 0);
 export const nth = k => REGIONS[cur[k]], hold = k => HOLD[cur[k]], byLv = f => cur.map(i => f(REGIONS[i], i));
 export const fitReg = lv => cur[Math.max(0, RLV.filter(l => l[0] <= lv).length - 1)]; // 이 레벨에 맞는 지역의 번호
 export const newWorld = not => { let o; do { o = [...BASE]; for (let i = 7; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } } while (o[0] === not); return o; };
@@ -77,7 +79,7 @@ export const NPCS = [
  { k:'inn', n:'월향', t:'객잔 주인', look:{ body:'robe', c:['#a05a6a','#4a2830','#ffe0b0'], hat:'hair', female:1 }, say:'한숨 자고 가세요. 잃은 기억도 돌아온답니다.' },
 ];
 // 주 임무. 지역과 던전이 나오는 임무는 지금 배치에서 그 차례인 곳을 가리킨다
-const land = k => nth(k).n.split(' ').at(-1), dun = (k, rw, D = () => hold(k)) => ({ get n() { return D().q; }, get d() { const d = D(); return `${d.n} 최하층의 ${d.id[0] === 'm' ? '주인을' : '우두머리를'} 처치하자.`; }, t: 'dungeon', get k() { return D().id; }, c: 1, rw });
+const land = k => nth(k).n.split(' ').at(-1), dun = (k, rw, D = () => hold(k)) => ({ get n() { return D().q; }, get d() { const d = D(); return `${d.n} 최하층의 ${d.id[0] === 'm' ? '주인을' : '우두머리를'} 처치하자. 권장 레벨은 ${wantLv(d)} 이상이다.`; }, t: 'dungeon', get k() { return D().id; }, c: 1, rw });
 export const QUESTS = [
  { n:'강호의 첫걸음', get d() { return `${nth(0).town} 밖으로 나가 적을 쓰러뜨리자. 밖에서 [전투]를 켜면 알아서 싸운다.`; }, t:'kill', c:4, rw:{ gold:300, gem:60, hp1:20 } },
  { n:'쓸 만한 무기', d:'객점 앞 상인이나 전리품으로 장비를 3개 이상 착용하자.', t:'equip', c:3, rw:{ gold:500, wen:3, aen:6 } },
@@ -88,8 +90,8 @@ export const QUESTS = [
  { n:'정예 사냥', d:'이름 앞에 ◆가 붙은 정예 적을 3명 처치하자.', t:'elite', c:3, rw:{ gem:150, brave:3 } },
  { n:'깃발을 꽂아라', d:'지도에서 붉은 깃발의 거점을 골라 수비병을 모두 쓰러뜨리고 점령하자.', t:'post', c:1, rw:{ gold:8000, gem:200 } },
  { n:'우두머리의 목', d:'지역 우두머리를 1명 처치하자.', t:'boss', c:1, rw:{ gem:250, bwen:1, baen:2 } },
+ { get n() { return `${land(1)} 가는 길`; }, get d() { return `레벨 14를 달성하자. 이쯤이면 ${nth(1).n}에서도 싸울 만하다.`; }, t:'level', c:14, rw:{ gold:15000, wen:3, hp2:20 } },
  dun(0, { gem:300, prot:1 }),
- { get n() { return `${land(1)} 가는 길`; }, get d() { return `레벨 14를 달성하자. 다음에 갈 곳은 ${nth(1).n}이다.`; }, t:'level', c:14, rw:{ gold:15000, wen:3, hp2:20 } },
  dun(1, { gem:350, manual:3 }),
  { n:'성주의 꿈', d:'마을의 공성 모집관에게 군량을 모아 주고, 공성전에서 이겨 성을 하나 차지하자.', t:'castle', c:1, rw:{ gem:600, prot:2, gold:50000 } },
  { get n() { return `${land(2)} 가는 길`; }, get d() { return `레벨 25를 달성하자. 다음에 갈 곳은 ${nth(2).n}이다.`; }, t:'level', c:25, rw:{ gem:200, hp2:30 } },

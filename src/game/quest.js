@@ -4,7 +4,9 @@ import { FAC, SPECIES, isDemon } from '../data/factions.js';
 import { ST } from '../data/items.js';
 import { pick, rint } from '../core/util.js';
 import { att, addRep, isFriendFac } from './faction.js';
-export const curQ = () => QUESTS[G.s.q.i];
+// 첫 던전과 레벨 14는 순서가 바뀌었다(#166). 바뀔 때 그 둘을 하던 인물(qold)은 옛 순서대로 마저 한다
+export const QSWAP = [9, 10], questAt = i => QUESTS[G.s.qold && QSWAP.includes(i) ? 19 - i : i];
+export const curQ = () => questAt(G.s.q.i);
 export function qProg() { const q = curQ(), s = G.s; if (!q) return [0, 1]; const v = { level: () => s.lv, tower: () => s.tw.f, reb: () => s.reb, equip: () => Object.values(s.eq).filter(Boolean).length, castle: () => s.castle.filter(c => c.o === 'player').length, castles: () => s.castle.filter(c => c.o === 'player').length, friend: () => Object.keys(s.rep).filter(f => s.rep[f] >= 500).length, sect: () => Math.max(s.q.c, s.sects.length), dungeon: () => s.clears[q.k] ? 1 : 0, post: () => Math.max(s.q.c, s.posts.flat().some(p => p.o === 'player') ? 1 : 0) }[q.t]; return [Math.min(q.c, v ? v() : s.q.c), q.c]; }
 export const qDone = () => { const [a, b] = qProg(); return curQ() && a >= b; };
 export function give(rw) { const s = G.s, t = []; for (const k in rw) { if (k === 'gold') { s.gold += rw[k]; t.push(`금화 ${rw[k].toLocaleString()}`); } else if (k === 'gem') { s.gem += rw[k]; t.push(`원보 ${rw[k]}`); } else { s.bag[k] = (s.bag[k] || 0) + rw[k]; t.push(`${ST[k].n} ${rw[k]}개`); } } emit('bag'); return t.join(', '); }

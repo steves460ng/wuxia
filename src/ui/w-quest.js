@@ -1,8 +1,8 @@
 // 임무 창과 도감
 import { WIN, btn, ACT } from './windows.js';
 import { G, emit } from '../core/g.js';
-import { curQ, qProg, rwText, qDone, claimQ, newBounty, claimBounty } from '../game/quest.js';
-import { QUESTS, REGIONS, DUNGEONS, DENS } from '../data/world.js';
+import { curQ, questAt, qProg, rwText, qDone, claimQ, newBounty, claimBounty } from '../game/quest.js';
+import { REGIONS, DUNGEONS, DENS } from '../data/world.js';
 import { relOf } from '../game/faction.js';
 import { FAC, SPECIES, FACTIONS, RANK_NAME } from '../data/factions.js';
 WIN.quest = st => {
@@ -13,7 +13,7 @@ WIN.quest = st => {
   if (tab === 'm') {
     b = q
       ? `<div class="card"><b class="gd" style="font-size:18px">${s.q.i + 1}. ${q.n}</b><p>${q.d}</p><p>진행 <b>${qProg()[0]} / ${qProg()[1]}</b></p><p class="gm">${rwText(q.rw)}</p>${btn('보상 받기', 'cl', '', 'pri', !qDone())}</div><h3>다음 임무</h3>${
-          QUESTS.slice(s.q.i + 1, s.q.i + 6)
+          [1, 2, 3, 4, 5].map(k => questAt(s.q.i + k)).filter(Boolean)
             .map(x => `<p class="dim">${x.n} — ${x.d}</p>`)
             .join('') || '<p class="dim">마지막 임무입니다.</p>'
         }`
