@@ -1,4 +1,5 @@
 // 새 버전 알림: 열어 둔 게임보다 새 판이 게시되면 알리고, 누르면 새 파일을 받아 다시 연다
+import { mode } from '../game/mode.js';
 import { VER } from '../version.js';
 import { G } from '../core/g.js';
 import { save } from '../game/save.js';
@@ -10,7 +11,7 @@ async function check() {
   if (!v || v === 'dev') return; if (v === VER) { el?.remove(); el = null; } else if (v !== no && !el) show(v);
 }
 // 공성전, 비무, 쓰러진 화면에서는 끝날 때까지 감춘다
-const hush = () => { if (!el) return; el.hidden = !!(G.siege || G.trial || G.over || G.p?.dead); el.classList.toggle('ti', !G.p); /* 처음 화면에서는 제목을 가리지 않게 맨 위로 */ };
+const hush = () => { if (!el) return; el.hidden = !!(!mode().roam || G.over || G.p?.dead); el.classList.toggle('ti', !G.p); /* 처음 화면에서는 제목을 가리지 않게 맨 위로 */ };
 function show(v) {
   el = document.createElement('div'); el.id = 'upd'; el.setAttribute('role', 'status');
   el.innerHTML = '<button class="go"><b>새 버전이 있습니다</b><small>눌러서 새로고침 · 진행은 저장됩니다</small></button><button class="x" aria-label="나중에">✕</button>';

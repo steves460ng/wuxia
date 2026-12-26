@@ -1,4 +1,5 @@
 // 지도 창: 현재 지역, 천하
+import { mode } from '../game/mode.js';
 import { REGIONS, mapInfo, POSTN, DUNGEONS, DENS, DEEP, fitReg, setWorld } from '../data/world.js';
 import { G, toast, emit } from '../core/g.js';
 import { clamp, dist2, josa, fbm, fmt, esc } from '../core/util.js';
@@ -268,7 +269,7 @@ WIN.map = st => {
         ['world', '천하'],
       ],
       tab,
-      b: `<div class="wm lo"><canvas id="lmap"></canvas></div><p class="dim">${G.siege || G.trial ? '누른 곳으로 걸어갑니다.' : m.type === 'field' ? `<span style="color:#7fe0ff">◎</span> <b>이정표</b>로만 순간이동합니다. 부적을 한 장 씁니다(${s.bag.tele || 0}장 남음). 다른 곳을 누르면 화살표로 길을 알려 줍니다.` : '던전에서는 순간이동할 수 없습니다. 누른 곳까지 화살표로 길을 알려 줍니다.'} <span style="color:#f65">●</span> 가까운 적 <span style="color:#fa3">●</span> 가까운 정예 <span style="color:#f3f">●</span> 우두머리 <span style="color:#8f8">●</span> 우호 <span style="color:#b080ff">●</span> 출입구</p>${m.posts.length ? `${flagKey()}${s.posts[m.reg].every(p => isFriendFac(p.o)) ? '<br>이 지역에는 빼앗을 거점이 없습니다. 전송 술사에게 다른 지역으로 보내 달라고 하세요.' : ''}</p>` : ''}`,
+      b: `<div class="wm lo"><canvas id="lmap"></canvas></div><p class="dim">${!mode().roam ? '누른 곳으로 걸어갑니다.' : m.type === 'field' ? `<span style="color:#7fe0ff">◎</span> <b>이정표</b>로만 순간이동합니다. 부적을 한 장 씁니다(${s.bag.tele || 0}장 남음). 다른 곳을 누르면 화살표로 길을 알려 줍니다.` : '던전에서는 순간이동할 수 없습니다. 누른 곳까지 화살표로 길을 알려 줍니다.'} <span style="color:#f65">●</span> 가까운 적 <span style="color:#fa3">●</span> 가까운 정예 <span style="color:#f3f">●</span> 우두머리 <span style="color:#8f8">●</span> 우호 <span style="color:#b080ff">●</span> 출입구</p>${m.posts.length ? `${flagKey()}${s.posts[m.reg].every(p => isFriendFac(p.o)) ? '<br>이 지역에는 빼앗을 거점이 없습니다. 전송 술사에게 다른 지역으로 보내 달라고 하세요.' : ''}</p>` : ''}`,
       after: n => drawLocal(n.querySelector('#lmap')),
     };
   const sel = st.r ?? (m.D?.apart ? 8 : m.reg),

@@ -109,6 +109,7 @@
 | 자동 사냥 상태를 바꾸는 함수 | `src/game/auto.js` |
 | 자동 사냥 설정 3칸 | `src/game/prof.js` |
 | 매 순간의 갱신 순서(메인 루프) | `src/game/loop.js` |
+| 맵 종류마다 다른 규칙(부적, 저장, 음악, 피해 배수, 죽음의 대가) | `src/game/mode.js`의 표 `MODE`. 다른 파일은 `mode().roam`처럼 성질을 읽는다. `G.siege`와 `G.trial`은 성문, 옥좌, 비무 상대처럼 그 싸움에만 있는 일에만 직접 쓴다 |
 | 맵 전환, 거점 쟁탈, 공성전 | `src/game/game.js` (`SGD`가 공성 난이도, `siegeNeed`가 군량, `settleSiege`가 도중에 닫힌 공성전 마무리) |
 | 맵 모양 | `src/game/map-field.js`(들판), `map-dungeon.js`(던전·마굴), `map-arena.js`(공성전·비무대). 입구는 `map.js`, 배수와 수면은 `rules.js` |
 | 걸을 수 있는 칸 / 길 찾기 | `src/game/map-core.js`(`tidy`, `seal`) / `map-path.js` |
@@ -253,6 +254,10 @@ node tools/test/all.mjs              # 전체 회귀 시험
 ## 변경 기록
 
 새 기록을 맨 위에 더한다. 자세한 내용은 [닫힌 이슈](https://github.com/steves460ng/wuxia/issues?q=is%3Aissue+is%3Aclosed)와 커밋에 있다.
+
+### 2026-12-26 · 리팩토링 5: 맵 종류별 성질 표 (#177)
+- 들판, 던전, 공성전, 비무대가 어떻게 다른지를 `mode.js`의 표 하나에 적었다. 새 종류를 더할 때는 한 줄을 더하고, 다른 파일의 판별은 고치지 않는다.
+- 확인: `same`의 15개 장면이 고치기 전과 같다.
 
 ### 2026-12-26 · 리팩토링 4: 규칙 숫자를 한곳에 (#176)
 - 평판, 공성 원군, 카드 합성의 숫자를 `rules.js`의 `REP`, `AID`, `SYNTH`로 모았다. 게임, 창의 문구, 설명서가 함께 읽는다. 값은 그대로다.

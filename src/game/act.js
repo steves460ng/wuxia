@@ -1,4 +1,5 @@
 // 플레이어의 기본 동작: 사거리, 아이템 사용, 걷기, 순간이동
+import { mode } from './mode.js';
 import { G, toast, emit } from '../core/g.js';
 import { ST, HEALS } from '../data/items.js';
 import { alive, heal, buff, setSt } from './combat.js';
@@ -31,7 +32,7 @@ export function useItem(k, quiet) {
     num(p, it.n, 'name');
     sfx('buff');
   } else if (k === 'ret') {
-    if (G.siege || G.trial) {
+    if (!mode().roam) {
       toast('여기서는 사용할 수 없습니다', 'bad');
       return false;
     }
@@ -44,7 +45,7 @@ export function useItem(k, quiet) {
     emit('go', 'r' + G.map.reg, 'town');
     return true;
   } else if (k === 'tele') {
-    if (G.siege || G.trial) {
+    if (!mode().roam) {
       toast('여기서는 사용할 수 없습니다', 'bad');
       return false;
     }
@@ -94,7 +95,7 @@ export function warp(x, z, then, wait = 0.35) {
 // 가고 싶은 곳으로: 들판과 던전은 순간이동, 공성전과 비무대는 걸어서
 export function travelTo(x, z, then) {
   forget();
-  if (G.siege || G.trial) {
+  if (!mode().roam) {
     goTo(x, z, then);
     return true;
   }

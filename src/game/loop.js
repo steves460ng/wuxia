@@ -1,4 +1,5 @@
 // 매 순간의 갱신과 그리기
+import { mode } from './mode.js';
 import { G, emit } from '../core/g.js';
 import { put, place } from './grid.js';
 import { updCombat } from './combat.js';
@@ -91,15 +92,10 @@ export function update(dt) {
   }
   if ((moodT -= dt) <= 0) {
     moodT = 2;
-    if (!G.siege && !G.trial)
+    if (mode().roam)
       setMood(
-        G.map.type === 'dungeon'
-          ? 'dungeon'
-          : G.war && dist2(p.x, p.z, G.map.posts[G.war.i].x, G.map.posts[G.war.i].z) < 20
-            ? 'war'
-            : inTown()
-              ? 'town'
-              : 'field',
+        mode().mood ||
+          (G.war && dist2(p.x, p.z, G.map.posts[G.war.i].x, G.map.posts[G.war.i].z) < 20 ? 'war' : inTown() ? 'town' : 'field'),
       );
   }
   if (!p.dead) {

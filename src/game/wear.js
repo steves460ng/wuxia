@@ -1,4 +1,5 @@
 // 내구도: 싸우는 동안 닳고, 금화로 수리하고, 같은 부위 장비를 녹여 되살린다. 닳아도 사라지지는 않는다
+import { mode } from './mode.js';
 import { G, emit, toast, log } from '../core/g.js';
 import { fmt } from '../core/util.js';
 import { RAR, dura, duraMax, itemName, lvCost } from '../data/items.js';
@@ -23,7 +24,7 @@ export const broken = () => worn().filter(it => dura(it) <= 0), tired = () => wo
 export const needMend = () => worn().some(it => dura(it) <= AUTO && canMend(it)), mendWorn = () => mend(worn().filter(it => dura(it) <= 50));
 let acc = 0;
 export function wearTick(dt) {
-  const p = G.p; if (!p || p.dead || G.trial || G.time - p.inCombat > 3) return; if ((acc += dt) < 5) return; const w = acc / (LIFE * 36); acc = 0; const out = [];
+  const p = G.p; if (!p || p.dead || !mode().wear || G.time - p.inCombat > 3) return; if ((acc += dt) < 5) return; const w = acc / (LIFE * 36); acc = 0; const out = [];
   for (const it of worn()) { const o = dura(it); if (o <= 0) continue; it.du = Math.max(0, o - w); if (it.du <= 0) out.push(it); }
   if (out.length) { calc(); emit('bag'); emit('wear'); for (const it of out) { toast(`${itemName(it)}의 내구도가 다해 능력이 절반이 됩니다`, 'bad'); log(`${itemName(it)}의 내구도가 다했다`, 'bad'); } }
 }

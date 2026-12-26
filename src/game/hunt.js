@@ -1,4 +1,5 @@
 // 자동 사냥의 판단: 대상 고르기, 사냥 자리, 위급 귀환과 마을 심부름, 거점 맡기. 켜짐·자리 같은 상태는 auto.js에 있다
+import { mode } from './mode.js';
 import { near } from './grid.js';
 import { setAuto, setSpot, dropSpot, setGoal, setBack, setErrand } from './auto.js';
 import { G, emit, log, toast } from '../core/g.js';
@@ -14,14 +15,14 @@ import { goTo, warp, useItem, inTown, atkRange, ranged } from './act.js'; import
 export function autoPot(p) {
   const s = G.s, A = prof(), run = A.flee !== 'none';
   // 위급하면 귀환: 회복약으로도 버티지 못할 때 부적으로 빠져나온다
-  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !want(e, p) || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && !G.siege && !G.trial && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret'; const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = spotAt(); toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; else setErrand(1); fled(at, k === 'tele'); return; } }
-  if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; } if (G.auto && s.set.autoRet && !G.siege && !G.trial && !p.warp && !inTown() && s.bag.ret > 0) { const why = errand(p); if (why) { const at = spotAt(); toast(`${why} 마을에 다녀옵니다`, 'bad'); useItem('ret'); setBack(at); setErrand(1); return; } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of ['haste', 'brave']) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
+  const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !want(e, p) || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && mode().roam && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret'; const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = spotAt(); toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; else setErrand(1); fled(at, k === 'tele'); return; } }
+  if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; } if (G.auto && s.set.autoRet && mode().roam && !p.warp && !inTown() && s.bag.ret > 0) { const why = errand(p); if (why) { const at = spotAt(); toast(`${why} 마을에 다녀옵니다`, 'bad'); useItem('ret'); setBack(at); setErrand(1); return; } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of ['haste', 'brave']) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
 // 위급해서 귀환했으면 회복한 뒤 있던 자리로 돌아간다. 5분 안에 세 번 쫓겨 오면 버거운 곳으로 보고 그만둔다
 // 사냥 자리: 자동을 켠 곳이다. 이 둘레만 걸어 다니며 보이는 적을 잡는다. 순간이동은 피신과 보급에서 돌아올 때만 한다
 export const SIGHT = 15; const ROAM = 16, LEASH = 26;
 const spotHere = () => G.spot?.m === G.map.id ? G.spot : null;
 const spotAt = () => { const s = spotHere() || G.p; return { m: G.map.id, x: s.x, z: s.z }; };
-const strayed = e => { const s = G.auto && G.map.type !== 'x' && !G.siege && !G.trial && G.postGoal == null && spotHere(); return !!s && dist2(e.x, e.z, s.x, s.z) > LEASH; };
+const strayed = e => { const s = G.auto && G.map.type !== 'x' && mode().roam && G.postGoal == null && spotHere(); return !!s && dist2(e.x, e.z, s.x, s.z) > LEASH; };
 // 마을 심부름: 약이 떨어지거나, 가방이 차거나, 장비가 닳으면 귀환 부적으로 마을에 가서 한꺼번에 처리하고 돌아온다
 export const junk = r => G.s.inv.filter(i => i.r < r && !i.lock && !i.e && !betterThan(i));
 let supT = -1e4; const heals = () => HEALS.reduce((a, k) => a + (G.s.bag[k] || 0), 0);
@@ -48,9 +49,9 @@ const want = (e, p) => prof().pri === 'strong' && e.lv <= p.lv + 3 ? e.rank || 0
 const cap_ = p => p.lv + Math.min(9, 1 + (p.lv >> 2)), danger = e => e.lv + [0, 3, 5][e.rank || 0] * (prof().flee !== 'none' ? 2 : 1);
 const lair = (e, p) => prof().flee !== 'none' && !want(e, p) && near(e.x, e.z, 11).some(b => b.rank === 2 && alive(b) && !isFriend(b) && !want(b, p) && danger(b) > cap_(p) && dist(b, e) < 11); // 조심하는 동안은 우두머리 곁의 적을 노리지 않는다
 // 자동 사냥이 노려도 되는 적인가(이미 덤벼든 적은 언제나 된다)
-function fair(e, p) { if (!foe(p, e) || e.hidden || e.back || e.skip > G.time || postFar(e)) return false; if (onMe(e, p)) return true; if (strayed(e)) return false; if (!G.siege && !G.trial && !want(e, p) && danger(e) > cap_(p)) return false; return G.map.reachable(e.x, e.z) || e.kind === 'gate'; }
+function fair(e, p) { if (!foe(p, e) || e.hidden || e.back || e.skip > G.time || postFar(e)) return false; if (onMe(e, p)) return true; if (strayed(e)) return false; if (mode().roam && !want(e, p) && danger(e) > cap_(p)) return false; return G.map.reachable(e.x, e.z) || e.kind === 'gate'; }
 export function autoTarget(p, r = 30, ok) {
-  let b = null, bd = 1e9; const pri = prof().pri, free = G.siege || G.trial;
+  let b = null, bd = 1e9; const pri = prof().pri, free = !mode().roam;
   for (const e of near(p.x, p.z, r)) {
     const d = dist(p, e); if (d > r || !fair(e, p) || (ok && !ok(e))) continue; const me = onMe(e, p), hurt = G.time - (e.hitP ?? -99) < 4;
     if (G.siege && e.kind !== 'gate' && G.siege.gates.some(g => alive(g) && (e.z - g.z) * (p.z - g.z) < 0) && (!ranged() || d > atkRange())) continue;
@@ -80,14 +81,14 @@ const hunted = p => near(p.x, p.z, 14).some(e => e.tgt === p && alive(e) && dist
 const indoors = () => { const t = G.map.town; return !!t && dist2(G.p.x, G.p.z, t.x, t.z) < t.r - 5; };
 export const huntable = () => { const p = G.p, ok = m => alive(m) && foe(p, m) && !m.hidden && m.post == null && !m.side && danger(m) <= cap_(p) && G.map.reachable(m.x, m.z) && !lair(m, p); let b = null, bd = 1e9; for (const q of G.map.packs) { const d = dist2(q.x, q.z, p.x, p.z), m = d < bd && q.ms?.find(ok); if (m) { bd = d; b = m; } } return b; };
 export function autoHunt(p, dt) {
-  if (!G.back && !G.siege && !G.trial && !p.trek && indoors()) { p.cmd = null; p.path = null; if (p.st === 'run') setSt(p, 'idle'); setGoal(null); setAuto(false); toast('마을에서는 자동 사냥을 멈춥니다'); return; }
+  if (!G.back && mode().roam && !p.trek && indoors()) { p.cmd = null; p.path = null; if (p.st === 'run') setSt(p, 'idle'); setGoal(null); setAuto(false); toast('마을에서는 자동 사냥을 멈춥니다'); return; }
   if (G.shop && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 마을 사람의 창을 보는 동안에는 기다린다
   if (p.rest) { if (prof().flee === 'none' || p.hp >= p.maxhp * .9 || hunted(p)) p.rest = 0; else { if (p.st === 'run') setSt(p, 'idle'); return; } } // 순간이동으로 피한 뒤에는 숨을 고른다
-  if ((prof().flee !== 'none' || G.back) && !G.siege && !G.trial && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
-  if (G.back && !G.siege && !G.trial) { if (p.hp < p.maxhp * .9) { if (!hunted(p)) { if (p.st === 'run') setSt(p, 'idle'); return; } } else if ((!G.sup || !inTown() || supply()) && goBack()) return; if (!G.auto) return; } if (G.sup && !G.siege && !G.trial && inTown() && !supply()) return;
+  if ((prof().flee !== 'none' || G.back) && mode().roam && p.hp < p.maxhp * .9 && inTown()) { if (p.st === 'run') setSt(p, 'idle'); return; } // 귀환한 뒤에는 회복하고 나선다
+  if (G.back && mode().roam) { if (p.hp < p.maxhp * .9) { if (!hunted(p)) { if (p.st === 'run') setSt(p, 'idle'); return; } } else if ((!G.sup || !inTown() || supply()) && goBack()) return; if (!G.auto) return; } if (G.sup && mode().roam && inTown() && !supply()) return;
   if ((p.autoT = (p.autoT || 0) - dt) > 0) { if (p.st === 'run') setSt(p, 'idle'); return; } p.autoT = .12; if (G.siege && G.siegeGoal) { const h = throne(); if (h && dist2(p.x, p.z, h.x, h.z) > 1.4) { goTo(h.x, h.z); return; } const t = autoTarget(p, 13); if (t) { p.cmd = { t: 'atk', e: t }; return; } const g = G.siegeGoal(); if (g && dist2(p.x, p.z, g.x, g.z) > 1.6) goTo(g.x, g.z); return; }
   if (G.map.type === 'field' && takePost(p)) return;
-  const far = G.trial ? 32 : SIGHT, t = autoTarget(p, far); if (t) { p.quiet = G.time; if (!spotHere() && !inTown() && !G.trial) setSpot(...(p.seek ? [t.x, t.z] : [p.x, p.z])); p.seek = 0; p.cmd = { t: 'atk', e: t }; p.target = t; return; } if (G.trial) return;
+  const far = mode().sight || SIGHT, t = autoTarget(p, far); if (t) { p.quiet = G.time; if (!spotHere() && !inTown() && mode().seek) setSpot(...(p.seek ? [t.x, t.z] : [p.x, p.z])); p.seek = 0; p.cmd = { t: 'atk', e: t }; p.target = t; return; } if (!mode().seek) return;
   // 보이는 적이 없으면 자리 둘레를 거닌다. 둘레에 잡을 적이 아예 없거나 오래 나타나지 않으면 가까운 무리까지 걸어가 새로 자리를 잡는다
   const ok = m => alive(m) && foe(p, m) && !m.hidden && !(m.skip > G.time) && danger(m) <= cap_(p) && G.map.reachable(m.x, m.z) && !lair(m, p), s = spotHere();
   if (!s && !p.seek && !inTown() && G.map.packs.some(q => dist2(q.x, q.z, p.x, p.z) < LEASH && q.ms?.some(ok))) { setSpot(p.x, p.z); return; }

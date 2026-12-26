@@ -1,4 +1,5 @@
 // 자동 사냥 설정 3칸. 용도는 정해 두지 않는다. 번호를 눌러 바꾸고, 원하면 상황에 따라 저절로 바뀌게 할 수 있다
+import { mode } from './mode.js';
 import { near } from './grid.js';
 import { G, emit } from '../core/g.js';
 import { SK } from '../data/skills.js';
@@ -17,7 +18,7 @@ export function initProf(s) { // 옛 저장은 예전 사냥 설정을 옮겨 �
 // 나를 노리거나 방금 때린 적
 export const onMe = (e, p = G.p) => (e.tgt === p || G.time - (e.hitP ?? -99) < 4) && alive(e) && !e.hidden && !e.back && dist(e, p) < 18 && foe(p, e);
 export const attackers = p => near(p.x, p.z, 18).filter(e => onMe(e, p));
-const hit = { many: p => attackers(p).length >= 3, boss: p => alive(p.target) && p.target.rank > 0 && foe(p, p.target) || attackers(p).some(e => e.rank), low: p => p.hp < p.maxhp * .5, dungeon: () => G.map.type === 'dungeon', war: () => !!(G.siege || G.trial) };
+const hit = { many: p => attackers(p).length >= 3, boss: p => alive(p.target) && p.target.rank > 0 && foe(p, p.target) || attackers(p).some(e => e.rank), low: p => p.hp < p.maxhp * .5, dungeon: () => G.map.type === 'dungeon', war: () => !mode().roam };
 let cur = 0, keep = 0, own = null;
 export const profI = () => own === G.s ? cur : G.s.ps;
 export const prof = () => G.s.prof[profI()];
