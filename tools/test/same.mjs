@@ -22,11 +22,13 @@ const S = [
 const page = async ([, cls, lv, init, sec, each = ''], base, prep, b) => {
   const c = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }), p = await c.newPage(), err = []; p.on('pageerror', e => err.push('ERR ' + e.message));
   await p.addInitScript(() => { // 난수, 시계, 타이머를 고정한다. 화면이 뜰 때까지의 타이머는 그대로 둔다
-    let a = 1; window.__seed = n => { a = n; }; Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    let u = 1; window.__uuid = () => (u = u * 16807 % 2147483647) / 2147483647; let a = 1; window.__seed = n => { a = n; }; Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     let now = 17e11; Date.now = () => now; const st = setTimeout; let q = [], id = 1e6;
     window.__virtual = () => { window.setTimeout = (f, ms = 0) => { q.push([now + ms, ++id, f]); return id; }; const ct = clearTimeout; window.clearTimeout = i => { q = q.filter(x => x[1] !== i); ct(i); }; window.setInterval = () => 0; };
     window.__tick = ms => { now += ms; for (const x of q.filter(x => x[0] <= now)) { q = q.filter(y => y !== x); x[2](); } }; window.requestAnimationFrame = f => { if (!window.__ok) st(f, 16); return 0; };
   });
+  // three.js는 재질이나 모양을 만들 때마다 난수로 고유 번호를 짓는다. 그 수가 달라졌다고 게임의 난수가 밀리지 않게 따로 쓴다
+  await p.route('**/three.core.min.js', async r => { const q = await r.fetch(); await r.fulfill({ response: q, body: (await q.text()).replaceAll('Math.random()', '__uuid()') }); });
   await p.goto(base); await p.waitForFunction('window.__ok'); await p.evaluate(() => { __virtual(); __seed(7); }); await prep(p, cls, lv);
   const out = await p.evaluate(`(async () => { const { emit } = await import('/src/core/g.js'), T = await import('/src/game/tower.js'), { FACTIONS } = await import('/src/data/factions.js'); M.FAC_ = FACTIONS.map(f => f.id); const out = []; __seed(42); G.paused = false; { ${init} }
     const r = v => Math.round(v * 1e4) / 1e4;

@@ -39,6 +39,28 @@ export function fbm(x, y, seed = 0, oct = 4, period = 0) {
   for (let i = 0; i < oct; i++) { s += a * vnoise(x, y, seed + i * 17, period); n += a; a *= .5; x *= 2; y *= 2; period *= 2; }
   return s / n;
 }
+// 한 줄씩 훑을 때의 fbm. 값은 fbm(X(i), y, ...)과 똑같고, 겹치는 격자점을 한 번만 구해 훨씬 빠르다. X는 i를 따라 커져야 한다
+// 돌려주는 함수에 y를 주면 그 줄의 값 w개를 준다. 배열은 다음 줄에 다시 쓴다
+export function fbmRow(w, X, seed = 0, oct = 4, period = 0) {
+  const out = new Float64Array(w), O = []; let n = 0;
+  for (let o = 0, a = .5, k = 1; o < oct; o++, a *= .5, k *= 2) {
+    const at = new Int32Array(w), us = new Float64Array(w), x0 = Math.floor(X(0) * k), P = period * k; n += a;
+    for (let i = 0; i < w; i++) { const x = X(i) * k, xi = Math.floor(x), f = x - xi; at[i] = xi - x0; us[i] = f * f * (3 - 2 * f); }
+    const len = at[w - 1] + 2, m = P ? v => ((v % P) + P) % P : v => v, sd = seed + o * 17;
+    O.push({ a, k, at, us, z: NaN, top: new Float64Array(len), bot: new Float64Array(len), line(l, z) { z = m(z); for (let i = 0; i < len; i++) l[i] = h2(m(x0 + i), z, sd); } });
+  }
+  return y => {
+    out.fill(0);
+    for (const q of O) {
+      const Y = y * q.k, z = Math.floor(Y), f = Y - z, v = f * f * (3 - 2 * f), { a: g, at, us } = q;
+      if (z !== q.z) { if (z === q.z + 1) { const t = q.top; q.top = q.bot; q.bot = t; } else q.line(q.top, z); q.line(q.bot, z + 1); q.z = z; }
+      const t = q.top, l = q.bot;
+      for (let i = 0; i < w; i++) { const j = at[i], u = us[i], a = t[j], b = t[j + 1], c = l[j], d = l[j + 1]; out[i] += g * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v); }
+    }
+    for (let i = 0; i < w; i++) out[i] /= n;
+    return out;
+  };
+}
 export function fmt(n) {
   n = Math.floor(n);
   if (n < 100000) return n.toLocaleString('ko-KR');

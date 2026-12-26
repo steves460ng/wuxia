@@ -96,18 +96,25 @@ export class GMap {
     return this.ok(x, z) && (Math.floor(x0) === Math.floor(x) || Math.floor(z0) === Math.floor(z) || this.ok(x0, z) || this.ok(x, z0));
   }
   flood(x, z) {
-    const { W, H } = this,
+    const { W, H, walk } = this,
       a = (this.reach = new Uint8Array(W * H)),
-      s = [Math.floor(z) * W + Math.floor(x)];
+      s = new Int32Array(W * H); // 칸마다 한 번만 넣는다
+    let n = 1;
+    s[0] = Math.floor(z) * W + Math.floor(x);
     a[s[0]] = 1;
-    while (s.length) {
-      const c = s.pop(),
+    const put = c => {
+      if (c > 0 && c < W * H && !a[c] && walk[c]) {
+        a[c] = 1;
+        s[n++] = c;
+      }
+    };
+    while (n) {
+      const c = s[--n],
         i = c % W;
-      for (const n of [i && c - 1, i < W - 1 && c + 1, c - W, c + W])
-        if (n > 0 && n < W * H && !a[n] && this.walk[n]) {
-          a[n] = 1;
-          s.push(n);
-        }
+      if (i) put(c - 1);
+      if (i < W - 1) put(c + 1);
+      put(c - W);
+      put(c + W);
     }
   }
   reachable(x, z) {

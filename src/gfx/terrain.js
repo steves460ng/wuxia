@@ -4,11 +4,17 @@ import { wind } from './props.js';
 import { BIOME, THEME } from '../data/world.js';
 import { shade } from './textures.js';
 import { clamp } from '../core/util.js';
-// 네 가지 바닥을 가중치로 섞는 지형 재질
+// 네 가지 바닥을 가중치로 섞는 지형 재질. 땅과 물의 재질은 하나씩 만들어 끝까지 쓴다. 맵마다 버리면 똑같은 셰이더를 다시 컴파일하느라 멈춘다
+const TX = { tA: { value: null }, tB: { value: null }, tC: { value: null }, tD: { value: null } };
+let ground, water;
 function groundMat(t) {
+  Object.values(TX).forEach((u, i) => (u.value = t[i]));
+  return (ground ||= mkGround());
+}
+function mkGround() {
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff' });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tA: { value: t[0] }, tB: { value: t[1] }, tC: { value: t[2] }, tD: { value: t[3] } });
+    Object.assign(s.uniforms, TX);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; varying vec4 vW; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW; vP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vW; varying vec3 vP; uniform sampler2D tA,tB,tC,tD;').replace('#include <map_fragment>', `
 vec2 U=vP.xz/7.; vec3 a=mix(texture2D(tA,U).rgb,texture2D(tA,U*.31+.37).rgb,.35), b=texture2D(tB,U).rgb, c=texture2D(tC,U*.9).rgb, d=texture2D(tD,U*1.1).rgb;
@@ -35,7 +41,7 @@ export function terrain(map) {
 }
 export function buildWater(map, y, color, lava) {
   let g; if (map.type === 'dungeon') { const v = [], ix = []; for (let z = 0; z < map.H; z++) for (let x = 0; x < map.W; x++) if (map.floorAt(x, z) && Math.min(map.h(x, z), map.h(x + .99, z), map.h(x, z + .99), map.h(x + .99, z + .99)) < y + .02) { const k = v.length / 3; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) v.push(x + a - map.W / 2, 0, z + b - map.H / 2); ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); } else { g = new THREE.PlaneGeometry(map.W + 28, map.H + 28); g.rotateX(-Math.PI / 2); }
-  const m = new THREE.ShaderMaterial({ transparent: true, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uC: { value: new THREE.Color(color) }, uL: { value: lava ? 1 : 0 } }]), vertexShader: `varying vec3 vP;
+  const m = water ||= new THREE.ShaderMaterial({ transparent: true, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uC: { value: new THREE.Color() }, uL: { value: 0 } }]), vertexShader: `varying vec3 vP;
 #include <fog_pars_vertex>
 void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; vec4 mvPosition=viewMatrix*vec4(vP,1.); gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
@@ -48,5 +54,5 @@ vec3 col=uL>.5?mix(uC*.25,uC*2.6+vec3(.5,.25,0.),ca*.9+.12):uC*(.55+.35*a)+vec3(
 #include <colorspace_fragment>
 #include <fog_fragment>
 }` });
-  m.uniforms.uT = wind; const w = new THREE.Mesh(g, m); w.position.set(map.W / 2, y, map.H / 2); return w;
+  m.uniforms.uT = wind; m.uniforms.uC.value.set(color); m.uniforms.uL.value = lava ? 1 : 0; const w = new THREE.Mesh(g, m); w.position.set(map.W / 2, y, map.H / 2); return w;
 }

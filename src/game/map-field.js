@@ -2,7 +2,9 @@
 import { WIDE, SHORE } from '../data/rules.js';
 import { GMap } from './map-core.js';
 import { BIOME, mapInfo, DUNGEONS, DENS, NPCS } from '../data/world.js';
-import { dist2, smooth, fbm, lerp, clamp } from '../core/util.js';
+import { dist2, smooth, fbm, fbmRow, lerp, clamp } from '../core/util.js';
+// 멀고 가까움만 가릴 때 쓰는 빠른 거리. 끝자리가 dist2와 달라질 수 있어 값을 남기는 데에는 쓰지 않는다
+const gap = (ax, az, bx, bz) => Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 const LAY = [
   // (WIDE를 곱하기 전 자리) 마을, 성, 거점3, 동굴2
   {
@@ -71,6 +73,50 @@ function building(m, k, x, z, w, d, rot = 0) {
   const [a, b] = rot ? [d, w] : [w, d];
   shut(m, x - a / 2 - 0.6, z - b / 2 - 0.6, x + a / 2 + 0.6, z + b / 2 + 0.6);
 }
+let land = null;
+// 땅의 높이와 흙, 바위, 돌바닥
+function raise(m, S, B, L, poi, road) {
+  const sd = m.seed % 9999,
+    [tx, tz] = L.town,
+    [kx, kz] = L.castle;
+  // 45만 점을 도는 가장 무거운 곳이다. 잡음은 줄마다 한꺼번에 구하고, 닿지 않는 터는 거리를 재지 않는다
+  const nz = (d, o, s, oct = 3) => fbmRow(S + 1, x => x / d + o, s, oct),
+    [nh, nw, ne, nr, nd, nk] = [nz(21, 0, sd), nz(27, 40, sd + 3), nz(8, 0, sd + 5), nz(3, 0, 8, 2), nz(9, 0, sd + 11), nz(13, 7, sd + 21)];
+  for (let z = 0; z <= S; z++) {
+    const rowH = nh(z / 21),
+      rowW = nw(z / 27 + 9),
+      rowE = ne(z / 8),
+      rowR = nr(z / 3),
+      rowD = nd(z / 9),
+      rowK = nk(z / 13),
+      pz = poi.filter(p => Math.abs(z - p[1]) < p[2] * 1.45),
+      qz = L.posts.filter(p => Math.abs(z - p[1]) < 8);
+    for (let x = 0; x <= S; x++) {
+      const k = z * (S + 1) + x,
+        rd = road[k];
+      let f = 1;
+      for (const p of pz) if (Math.abs(x - p[0]) < p[2] * 1.45) f = Math.min(f, smooth(p[2] * 0.9, p[2] * 1.45, dist2(x, z, p[0], p[1])));
+      const rf = smooth(1.5, 5, rd),
+        ff = Math.min(f, 0.25 + 0.75 * rf);
+      let h = (rowH[x] - 0.45) * 2.3 * ff;
+      const lf = Math.min(f, rf),
+        sink = smooth(B.water + 0.06, B.water - 0.02, rowW[x]) * lf;
+      h = lerp(h, -1.15, sink);
+      if (lf < 1) h = Math.max(h, lerp(0.02, h, lf));
+      const e = Math.min(x, z, S - x, S - z),
+        n = rowE[x],
+        eb = 7 + n * 5;
+      if (e < eb && f > 0.02) h += Math.pow(eb - e, 1.35) * 0.34 * (0.6 + n);
+      m.hh[k] = h;
+      let dirt = Math.max(1 - smooth(0.6, 2.6, rd + (rowR[x] - 0.5) * 2), smooth(0.62, 0.8, rowD[x]) * 0.7, h < -0.1 && h > -0.6 ? 0.75 : 0);
+      for (const p of qz) if (Math.abs(x - p[0]) < 8) dirt = Math.max(dirt, 1 - smooth(4, 8, dist2(x, z, p[0], p[1]) + n * 4));
+      m.dirt[k] = dirt;
+      m.rock[k] = Math.max(e < eb ? smooth(eb, eb - 3, e) : 0, smooth(0.66, 0.8, rowK[x]) * 0.85);
+      if (Math.abs(x - tx) < 17 && Math.abs(z - tz) < 17) m.pave[k] = 1 - smooth(13.5, 16.5, dist2(x, z, tx, tz) + n * 3);
+      else if (Math.abs(x - kx) < 11 && Math.abs(z - kz + 2) < 8) m.pave[k] = 1;
+    }
+  }
+}
 export function field(id) {
   const S = 134 * WIDE,
     A = WIDE * WIDE,
@@ -102,8 +148,10 @@ export function field(id) {
             Z = Math.round(z) + j;
           if (X < 0 || Z < 0 || X > S || Z > S) continue;
           const k = Z * (S + 1) + X,
-            d = dist2(X, Z, x, z);
-          if (d < road[k]) road[k] = d;
+            q = road[k],
+            dx = X - x,
+            dz = Z - z;
+          if (dx * dx + dz * dz < q * q * 1.001) road[k] = Math.min(q, dist2(X, Z, x, z)); // 이미 더 가까우면 거리를 재지 않는다
         }
     }
   };
@@ -112,35 +160,11 @@ export function field(id) {
   carve(L.posts[2], [kx, kz + 11]);
   carve(T, [kx, kz + 11]);
   caves.forEach((c, i) => carve(L.posts[i], [L.caves[i][0], L.caves[i][1] + 2]));
-  for (let z = 0; z <= S; z++)
-    for (let x = 0; x <= S; x++) {
-      const k = z * (S + 1) + x,
-        rd = road[k];
-      let f = 1;
-      for (const p of poi) f = Math.min(f, smooth(p[2] * 0.9, p[2] * 1.45, dist2(x, z, p[0], p[1])));
-      const rf = smooth(1.5, 5, rd),
-        ff = Math.min(f, 0.25 + 0.75 * rf);
-      let h = (fbm(x / 21, z / 21, sd, 3) - 0.45) * 2.3 * ff;
-      const lk = fbm(x / 27 + 40, z / 27 + 9, sd + 3, 3),
-        lf = Math.min(f, rf),
-        sink = smooth(B.water + 0.06, B.water - 0.02, lk) * lf;
-      h = lerp(h, -1.15, sink);
-      if (lf < 1) h = Math.max(h, lerp(0.02, h, lf));
-      const e = Math.min(x, z, S - x, S - z),
-        n = fbm(x / 8, z / 8, sd + 5, 3),
-        eb = 7 + n * 5;
-      if (e < eb && f > 0.02) h += Math.pow(eb - e, 1.35) * 0.34 * (0.6 + n);
-      m.hh[k] = h;
-      m.dirt[k] = Math.max(
-        1 - smooth(0.6, 2.6, rd + (fbm(x / 3, z / 3, 8, 2) - 0.5) * 2),
-        smooth(0.62, 0.8, fbm(x / 9, z / 9, sd + 11, 3)) * 0.7,
-        h < -0.1 && h > -0.6 ? 0.75 : 0,
-      );
-      m.rock[k] = Math.max(e < eb ? smooth(eb, eb - 3, e) : 0, smooth(0.66, 0.8, fbm(x / 13 + 7, z / 13, sd + 21, 3)) * 0.85);
-      const td = dist2(x, z, tx, tz);
-      m.pave[k] = Math.max(1 - smooth(13.5, 16.5, td + n * 3), Math.abs(x - kx) < 11 && Math.abs(z - kz + 2) < 8 ? 1 : 0);
-      for (const p of L.posts) m.dirt[k] = Math.max(m.dirt[k], 1 - smooth(4, 8, dist2(x, z, p[0], p[1]) + n * 4));
-    }
+  // 땅은 지역마다 늘 같고 만든 뒤에 바뀌지 않는다. 귀환하거나 던전에서 나올 때 다시 구하지 않게 마지막 것을 둔다
+  if (land?.id !== id) {
+    raise(m, S, B, L, poi, road);
+    land = { id, hh: m.hh, dirt: m.dirt, rock: m.rock, pave: m.pave };
+  } else Object.assign(m, land);
   for (let z = 0; z < S; z++)
     for (let x = 0; x < S; x++) {
       const e = Math.min(x, z, S - 1 - x, S - 1 - z);
@@ -253,7 +277,7 @@ export function field(id) {
       const v = R();
       return B.leaf[v < 0.6 ? 0 : 1];
     },
-    far = (x, z, k = 1) => poi.every(p => dist2(x, z, p[0], p[1]) > p[2] * k),
+    far = (x, z, k = 1) => poi.every(p => gap(x, z, p[0], p[1]) > p[2] * k),
     clr = (x, z) => m.ok(x, z) && !kept(x, z);
   for (let i = 0; i < 820 * B.tree * A; i++) {
     const x = R.range(2, S - 2),
@@ -291,7 +315,7 @@ export function field(id) {
   for (let i = 0; i < 2600 * B.grass * A; i++) {
     const x = R.range(4, S - 4),
       z = R.range(4, S - 4);
-    if (dist2(x, z, tx, tz) < 15 || !m.ok(x, z) || (kept(x, z) && R() < 0.85) || (Math.abs(x - kx) < 15 && Math.abs(z - kz) < 14)) continue;
+    if (gap(x, z, tx, tz) < 15 || !m.ok(x, z) || (kept(x, z) && R() < 0.85) || (Math.abs(x - kx) < 15 && Math.abs(z - kz) < 14)) continue;
     const q = R();
     m.add(q < 0.86 ? 'grass' : q < 0.95 ? 'flower' : 'bush', x, z, {
       lc: q < 0.86 ? R.pick(B.g) : q < 0.95 ? '#ffffff' : lc(),
@@ -324,14 +348,14 @@ export function field(id) {
     } while (
       k++ < 300 &&
       (!m.reachable(x, z) ||
-        dist2(x, z, tx, tz) < 23 ||
-        m.packs.some(p => dist2(p.x, p.z, x, z) < 13) ||
-        L.posts.some(p => dist2(p[0], p[1], x, z) < 10) ||
-        dist2(x, z, kx, kz) < 17)
+        gap(x, z, tx, tz) < 23 ||
+        m.packs.some(p => gap(p.x, p.z, x, z) < 13) ||
+        L.posts.some(p => gap(p[0], p[1], x, z) < 10) ||
+        gap(x, z, kx, kz) < 17)
     );
     if (k > 300) continue;
     const t = clamp((dist2(x, z, tx, tz) - 20) / (80 * WIDE), 0, 1),
-      a = anc.reduce((b, c) => (dist2(c[0], c[1], x, z) < dist2(b[0], b[1], x, z) ? c : b));
+      a = anc.reduce((b, c) => (gap(c[0], c[1], x, z) < gap(b[0], b[1], x, z) ? c : b));
     m.packs.push({ x, z, fac: a[2], t, n: R.int(3, 5), elite: R() < 0.28 });
   }
   const bs = m.packs.filter(p => p.t > 0.45);

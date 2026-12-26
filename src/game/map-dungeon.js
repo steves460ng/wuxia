@@ -2,7 +2,7 @@
 import { mapInfo, THEME } from '../data/world.js';
 import { WIDE } from '../data/rules.js';
 import { GMap } from './map-core.js';
-import { dist2, smooth, fbm, clamp } from '../core/util.js';
+import { dist2, smooth, fbmRow, clamp } from '../core/util.js';
 export function dungeon(id) {
   const I = mapInfo(id),
     S = 78 * WIDE,
@@ -98,12 +98,11 @@ export function dungeon(id) {
   far.ent = 1;
   m.start = { x: far.cx, z: far.cz + 2 };
   for (let i = 0; i < S * S; i++) if (fl[i]) m.walk[i] = 1;
-  for (let z = 0; z <= S; z++)
-    for (let x = 0; x <= S; x++) {
-      const k = z * (S + 1) + x;
-      m.dirt[k] = smooth(0.52, 0.75, fbm(x / 6, z / 6, m.seed % 99, 3));
-      m.rock[k] = 0;
-    }
+  const nd = fbmRow(S + 1, x => x / 6, m.seed % 99, 3);
+  for (let z = 0; z <= S; z++) {
+    const row = nd(z / 6);
+    for (let x = 0; x <= S; x++) m.dirt[z * (S + 1) + x] = smooth(0.52, 0.75, row[x]);
+  }
   for (const r of rooms)
     if (r.big || R() < 0.4) for (let j = 2; j <= r.h - 2; j++) for (let i = 2; i <= r.w - 2; i++) m.pave[(r.z + j) * (S + 1) + r.x + i] = 1;
   // 액체 웅덩이

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fbm, vnoise, rng, TAU, clamp } from '../core/util.js';
+import { fbmRow, vnoise, rng, TAU, clamp } from '../core/util.js';
 const mk = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 export const shade = (h, k) => '#' + hex(h).map(v => clamp(Math.round(v * k), 0, 255).toString(16).padStart(2, '0')).join('');
@@ -11,11 +11,12 @@ function toTex(c, rep = true) {
 // 픽셀 노이즈 기반 타일 텍스처
 function noiseBase(size, c1, c2, seed, freq = 6, contrast = 1) {
   const c = mk(size), g = c.getContext('2d'), im = g.createImageData(size, size), a = hex(c1), b = hex(c2);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const n = fbm(x / size * freq, y / size * freq, seed, 4, freq), f = vnoise(x / size * 96, y / size * 96, seed + 9, 96);
+  const N = fbmRow(size, x => x / size * freq, seed, 4, freq), F = fbmRow(size, x => x / size * 96, seed + 9, 1, 96);
+  for (let y = 0; y < size; y++) { const p = N(y / size * freq), q = F(y / size * 96); for (let x = 0; x < size; x++) {
+    const n = p[x], f = q[x];
     const t = clamp((n - .5) * 2.2 * contrast + .5, 0, 1), s = .86 + f * .28, i = (y * size + x) * 4;
     for (let k = 0; k < 3; k++) im.data[i + k] = (a[k] + (b[k] - a[k]) * t) * s; im.data[i + 3] = 255;
-  }
+  } }
   g.putImageData(im, 0, 0); return c;
 }
 const wrapDraw = (size, x, y, r, f) => { for (const ox of [0, x < r ? size : x > size - r ? -size : 0]) for (const oy of [0, y < r ? size : y > size - r ? -size : 0]) { f(x + ox, y + oy); if (!ox && !oy) continue; } };
