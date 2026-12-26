@@ -21,7 +21,21 @@ export const VAULT = 600;       // 성 금고에 쌓이는 최대 세금(분치)
 export const DEATHXP = .04;     // 영생모드에서 죽을 때 잃는 현재 레벨 경험치
 export const STOREMAX = 100;    // 창고 칸
 export const LAND = { post: { xp: .01, gold: .02 }, castle: { xp: .03, gold: .05, atk: .01 } }; // 거점과 성 하나마다
-export const FUSE = { n: 3, up: [.4, .25, .15, .06, .03] }; // 장비 합성: 드는 주문서, 등급마다의 승급 확률(일반부터 전설까지)
+export const FUSE = { n: 3, up: [.4, .25, .15, .06, .03] }; // 장비 승급: 드는 주문서, 등급마다의 승급 확률(일반부터 전설까지)
+// ── 영석 밸런스: 여기 숫자만 고치면 화면, 물건 설명, 시험이 모두 따라온다 ──
+export const SHARD = {
+  per: 30, // 영석 하나에 드는 조각
+  n: [.1, .8, 4], // 레벨 50의 졸개, 정예, 우두머리가 떨구는 평균 조각 수
+  lord: 2, // 던전 주인은 우두머리의 몇 배
+  lv: 50, // 위 평균의 기준이 되는 적의 레벨
+  pow: 1.5, // 적의 레벨에 따라 느는 정도. 1보다 커야 낮은 지역만 도는 것이 이득이 되지 않는다
+};
+export const MAKE = { // 대장장이의 제작과 드는 재료
+  stone: { shard: SHARD.per },
+  bwen: { stone: 1, wen: 1 },
+  baen: { stone: 1, aen: 1 },
+  prot: { stone: 3 },
+};
 export const SHOP = { t: 600, n: { weapon: 5, armor: 8, acc: 5 }, w: [45, 42, 12, 1] }; // 무기·방어구점: 새 물건이 들어오는 간격(초), 분류마다의 수, 일반~영웅이 나올 비율
 // ── 문구 ──
 export const pc = v => +(v * 100).toFixed(2) + '%', mins = s => s / 60 + '분';

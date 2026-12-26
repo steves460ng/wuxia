@@ -68,6 +68,7 @@ const SETS = {
 const NEW = at(b(spark), 51, 12, .42), ITEM = {
   hp1: jar, hp2: n(bottle(), at(a(plus), 32, 45, .36)), hp3: n(at(gourd, 29, 33, .92), at(`<path fill="#ff5a40" d="${plus}"/>`, 29, 44, .4), NEW), mp1: n(at(bottle(), 32, 32, 1), at(a(drop), 32, 46, .3)),
   haste: n(at(foot, 36, 33, .82), lc('M3 18h14M1 32h14M3 46h12', 4)), brave: n(at(pill(), 25, 40, .75), at(up, 49, 20, .56)), ret: n(at(house, 32, 40, .74), lc('M12 24Q14 6 34 6q14 1 18 12', 4.5), b('M60 12l-6 16-11-11z')), tele: n(rings, `<circle cx="32" cy="32" r="18" fill="${C}" opacity=".45" stroke="none"/>`, at(run, 32, 32, .68)),
+  shard: n(b('M10 40L22 16l12 10-4 24-12 6z'), a('M38 30l10-14 8 18-8 16-10-4z'), lk('M22 16l0 24 8 10M48 16l-2 20 2 14', 1.8)), stone: n(b('M32 3l19 14v28L32 61 13 45V17z'), a('M32 3l19 14-19 8-19-8z'), lk('M32 25v36M13 17l19 8 19-8', 2), NEW),
   wen: n(scroll, at(sword, 32, 32, .56, 45)), aen: n(scroll, at(armor, 32, 32, .5)), cen: n(scroll, at(ringI, 32, 32, .52)), bwen: n(scroll, at(sword, 30, 34, .54, 45), NEW), baen: n(scroll, at(armor, 30, 34, .48), NEW), prot: n(talis, at(b(shield), 32, 32, .56), lk('M26 32l5 6 8-11', 3.2)), manual: book, herb: n(b('M20 2h24l-6 22H26z'), o(32, 40, 20), at(b(star), 32, 40, .48)),
 };
 const wrap = s => `<svg class="gl" viewBox="-1 -1 66 66" aria-hidden="true"><g fill="${W}" stroke="${K}" stroke-width="2" stroke-linejoin="round" paint-order="stroke">${s}</g></svg>`;

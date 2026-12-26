@@ -21,7 +21,7 @@ import { makeItem, rollRarity, RAR, rollStack, ST } from '../data/items.js';
 import { num } from '../gfx/overlay.js';
 import { addItem } from './bag.js';
 import { perish } from './corpse.js';
-import { DEATHXP, DEEPLV } from '../data/rules.js';
+import { DEATHXP, DEEPLV, SHARD } from '../data/rules.js';
 const CEL = { paeng: 'gold', dang: 'poison', jegal: 'fire', namgung: 'sword', moyong: 'nature' }, CSH = { dang: 'dagger', jegal: 'orb', moyong: 'orb' };
 function basic(p, t) {
   const cls = G.s.cls, el = CEL[cls], iv = CLASSES[cls].as * SLOW / G.d.aspd, D = Math.min(.55, iv * .8); p.dir = Math.atan2(t.x - p.x, t.z - p.z); p.atkCd = iv; p.m.combo = (p.m.combo || 0) + 1; const cb = p.m.combo; setSt(p, 'atk', D); p.inCombat = G.time; sfx('swing');
@@ -60,6 +60,7 @@ export function dropLoot(e) {
   const s = G.s, L = e.lv, d = G.d, k = e.rank; const Q = d.drop * REWARD[k], cnt = v => Math.floor(v) + (chance(v % 1) ? 1 : 0), g = Math.round((4 + L * 2.2 + L * L * .09) * [1, 6, 40][k] * REWARD[k] * rnd(.7, 1.3) * d.gold); drop(e.x, e.z, { gold: g, c: '#ffd860', name: '' });
   const n = cnt((k === 2 ? rint(3, 4) : [.055, .42][k] * Q) * GEAR); for (let i = 0; i < n; i++) { const it = makeItem(rollRarity(k, L), chance(.5) ? { wt: CLASSES[s.cls].wt } : {}); drop(e.x, e.z, { item: it, c: RAR[it.r].c, name: it.n, r: it.r }); }
   const m = k === 2 ? 6 : k === 1 ? 5 : cnt(.13 * Q); for (let i = 0; i < m; i++) { const [q, c] = rollStack(k); drop(e.x, e.z, { st: q, n: c, c: ST[q].c, name: ST[q].n }); }
+  const sh = cnt(SHARD.n[k] * (e.lord ? SHARD.lord : 1) * (L / SHARD.lv) ** SHARD.pow * d.drop); if (sh) drop(e.x, e.z, { st: 'shard', n: sh, c: ST.shard.c, name: ST.shard.n });
   if (isDemon(e.fac) && chance(HERB[k])) drop(e.x, e.z, { st: 'herb', n: 1, c: ST.herb.c, name: ST.herb.n });
   const gm = k === 2 ? rint(28, 54) : k === 1 ? rint(4, 9) : 0; if (gm) drop(e.x, e.z, { gem: gm, c: '#7ff0ff', name: `원보 ${gm}` });
 }

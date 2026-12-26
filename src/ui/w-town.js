@@ -36,7 +36,7 @@ WIN.shop = st => {
     h: '商',
     t: { potion: '잡화상', smith: '대장간', friend: '우호 상인' }[st.k],
     cu: 1,
-    b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}${st.k === 'smith' ? `<div class="row">${btn('장비 강화', 'forge', '', 'pri')}${btn('수리와 벼림', 'mend', '', 'pri')}${btn('장비 합성', 'fuse', '', 'pri')}</div>` : ''}<div class="row" style="margin:8px 0"><span class="dim">수량</span>${[1, 10, 100].map(q => btn(q, 'n', q, 's' + (q === n ? ' pri' : ''))).join('')}</div><div class="stack">${GOODS[
+    b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}${st.k === 'smith' ? `<div class="row">${btn('장비 강화', 'forge', '', 'pri')}${btn('장비 승급', 'fuse', '', 'pri')}${btn('제작', 'make', '', 'pri')}${btn('수리와 벼림', 'mend', '', 'pri')}</div>` : ''}<div class="row" style="margin:8px 0"><span class="dim">수량</span>${[1, 10, 100].map(q => btn(q, 'n', q, 's' + (q === n ? ' pri' : ''))).join('')}</div><div class="stack">${GOODS[
       st.k
     ]
       .filter(k => s.lv >= (ST[k].lv || 1) - 5)
@@ -84,7 +84,7 @@ WIN.gear = st => {
     cu: 1,
     tabs: Object.entries(CATS),
     tab,
-    b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}<p class="dim">${m}분 뒤 새 물건이 들어옵니다. 여러 개를 사서 강화하고, 남은 것은 합성 재료로 쓰세요.</p><div class="stack">${l
+    b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}<p class="dim">${m}분 뒤 새 물건이 들어옵니다. 같은 등급끼리 승급하거나, 여러 개를 강화해 살아남은 것을 쓰세요.</p><div class="stack">${l
       .sort((a, b) => b.r - a.r)
       .map(
         i =>
@@ -321,7 +321,7 @@ on('talk', e => {
   } else open('friend', { e });
 });
 // ── 마을에서만 쓰는 창 ──
-const TOWNW = ['store', 'camp', 'siege', 'gear', 'forge', 'mend', 'temper', 'fuse', 'bulk', 'gacha', 'sect', 'merc', 'inn'],
+const TOWNW = ['store', 'camp', 'siege', 'gear', 'forge', 'mend', 'temper', 'fuse', 'make', 'bulk', 'gacha', 'sect', 'merc', 'inn'],
   townOnly = t => t && (TOWNW.includes(t.id) || (t.id === 'shop' && t.st.k !== 'friend') || t.st.npc);
 on('frame', () => {
   G.shop = !!townOnly(top());
