@@ -1,6 +1,6 @@
 // 무공 전부: 한 번씩 써서 피해·강화·회복·소환이 나는지, 보호막과 소환을 겹쳐 써도 맞는지. 보호막을 두른 비무대 상대를 외면하지 않는지
 import { prep, verdict } from './prep.mjs';
-export default async (p, shot, [cls]) => { await prep(p, cls, 80); 
+export default async (p, shot, [cls = 'paeng']) => { await prep(p, cls, 80); 
  const r = await p.evaluate(async cls => { const { SKILLS, SK } = await import('/src/data/skills.js'); const out = [], s = G.s, P = G.p;
   const own = SKILLS.filter(k => k.own === cls || (cls === 'paeng' && !['paeng','dang','jegal','namgung','moyong'].includes(k.own))); for (const k of own) s.sk[k.id] = { lv: 5, xp: 0 };
   s.set.autoStat = true; M.calc(); const step = (t, f) => { for (let i = 0; i < t / .05; i++) { M.update(.05); f?.(); } };
