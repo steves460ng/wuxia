@@ -1,4 +1,4 @@
-// 무공 데이터. t: 유형 / st: 위력과 최대 성취를 결정하는 스탯 / m: 공격력 배수 / r: 사거리 / a: 반경 / req: 필요 레벨(세가) 또는 필요 평판(문파)
+// 무공 데이터. t: 유형 / st: 위력과 최대 성취를 결정하는 스탯 / m: 공격력 배수 / r: 사거리 / a: 반경 / req: 필요 레벨(내 세가). 다른 세가와 문파의 무공은 단계(tierOf)마다 평판이 필요하다
 export const STATS = { str: ['근력', '근접 공격력'], dex: ['신법', '암기 공격력 · 치명 · 회피 · 공격속도'], con: ['체질', '생명력 · 방어력'], int: ['오성', '술법 공격력 · 최대 내력'], wis: ['심성', '내력 회복 · 치유량 · 자연지기'], cha: ['위엄', '평판 획득 · 거래가 · 동료의 힘'] };
 export const CLASSES = {
   paeng: { n: '하북팽가', job: '도객', like: '기사', main: 'str', wt: 'dao', range: 1.9, as: 1.15, base: { str: 18, dex: 12, con: 18, int: 8, wis: 9, cha: 10 }, hp: 1.3, mp: .7, def: 1.2, d: '두꺼운 갑주와 거대한 도(刀)로 전열을 부수는 근접 전사. 가장 튼튼하고 다루기 쉽다.' },
@@ -142,6 +142,12 @@ export const SK = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 export const SECTS = ['sorim','mudang','hwasan','ami','gonryun','jeomchang','gongdong','jongnam','cheongseong','gaebang'];
 export const SECT_REQ = [100, 300, 700, 1200, 2200, 4000]; // 무공별 필요 평판
 export const skillsOf = own => SKILLS.filter(s => s.own === own);
+// 다른 세가에 입문하면 배우는 여섯 무공(단계 순서). 필요 평판과 수업료는 구파일방과 같다. 나머지 넷은 그 세가의 인물만 쓴다
+export const HOUSE = { paeng: [0, 3, 1, 8, 4, 7], dang: [0, 3, 1, 8, 4, 7], jegal: [0, 3, 1, 8, 4, 7], namgung: [0, 3, 1, 8, 4, 7], moyong: [0, 3, 1, 8, 6, 7] };
+// 입문한 사람에게 가르치는 무공. 마교는 비어 있다
+export const taught = f => HOUSE[f] ? HOUSE[f].map(i => SK[`${f}_${i}`]) : SECTS.includes(f) ? skillsOf(f) : [];
+export const tierOf = k => taught(k.own).indexOf(k); // 몇째 단계인지. 가르치지 않으면 -1
+export const teachers = cls => [...SECTS, ...Object.keys(HOUSE)].filter(f => f !== cls); // 내 세가 말고 무공을 배울 수 있는 곳
 export const MAX_SK = 20;
 // 최대 성취 = 결정 스탯 / 5
 export const skillCap = (s, stat) => Math.max(1, Math.min(MAX_SK, Math.floor(stat / 5)));

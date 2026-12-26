@@ -3,7 +3,7 @@ import { writeFileSync, readdirSync, readFileSync } from 'node:fs';
 import { DEEPLV, AWAY, DEATHXP, STOREMAX, FUSE, pc } from '../src/data/rules.js';
 import { REGIONS, DUNGEONS, DENS, NPCS, QUESTS, BASE, nth, hold } from '../src/data/world.js';
 import { FACTIONS, FAC, SPECIES, ATT, isDemon, RIVAL } from '../src/data/factions.js';
-import { CLASSES, STATS, SK, SECT_REQ, SECTS, EL, modText, MAX_SK } from '../src/data/skills.js';
+import { CLASSES, STATS, SK, SECT_REQ, SECTS, HOUSE, taught, tierOf, EL, modText, MAX_SK } from '../src/data/skills.js';
 import { skGlyph, stGlyph } from '../src/ui/glyph.js';
 import { ACTS, keyName } from '../src/core/keys.js';
 import { ST, RAR, GACHA, FORMS, PETS, PITY, enhChance, MAX_ENH } from '../src/data/items.js';
@@ -20,11 +20,11 @@ const fac = f => `<span class="fc${isDemon(f) ? ' dm' : ''}">${FAC[f].n}</span>`
 const T = { hit: '단일 근접', cone: '전방 부채꼴', buff: '강화', dash: '돌진', nova: '주위 광역', aoe: '지정 광역', passive: '상시', proj: '투사체', chain: '연쇄', blink: '이동', heal: '치유', summon: '소환' };
 // 밸런스를 맞추느라 자주 바뀌는 수치는 설명서에 적지 않는다. 이름만 남긴다
 const names = m => modText(m).split(', ').filter(x => !/ -[\d.]/.test(x)).map(x => x.replace(/ \+[\d.]+%?/g, '')).join(', ');
-function skill(k) {
-  const a = [T[k.t], STATS[k.st][0], SECTS.includes(k.own) ? `평판 ${F(SECT_REQ[k.i])}` : `레벨 ${k.req}`], up = k.mods ? names(k.mods) : '';
+function skill(k, out) {
+  const a = [T[k.t], STATS[k.st][0], out ? `평판 ${F(SECT_REQ[tierOf(k)])}` : `레벨 ${k.req}`], up = k.mods ? names(k.mods) : '';
   const c = (EL[k.el] || ['#e8dcb8', '#8a7a5a']); return `<li><span class="hj" style="--e1:${c[0]};--a:${c[0]};--b:${c[1]}">${skGlyph(k.id)}</span><div><b>${k.n}</b><small>${a.join(' · ')}</small><p>${k.d}</p>${up ? `<em>오르는 능력: ${up}</em>` : ''}</div></li>`;
 }
-const skills = f => `<ul class="sk">${Object.values(SK).filter(k => k.own === f).map(skill).join('')}</ul>`;
+const skills = (f, out) => `<ul class="sk">${(out ? taught(f) : Object.values(SK).filter(k => k.own === f)).map(k => skill(k, out)).join('')}</ul>`;
 const boss = f => Object.values(SPECIES).filter(s => s.fac === f && s.rank === 2).map(s => s.n), fold = (t, b, o) => `<details${o ? ' open' : ''}><summary>${t}</summary>${b}</details>`;
 const where = f => REGIONS.filter(r => r.loc.includes(f) || r.dem.includes(f)).map(r => r.n), rate = (g, i) => g.w[i] ? (g.w[i] / g.w.reduce((a, b) => a + b, 0) * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '-';
 const lv = d => `${d.lv[0]}~${d.lv[1]}`;
@@ -73,17 +73,17 @@ ${tbl(['능력치', '하는 일'], Object.values(STATS).map(s => [`<b>${s[0]}</b
 <h3>초식</h3>${ul('메뉴의 <b>[초식]</b>에서 싸울 때 쓸 무공을 단축 칸 여덟 개에 넣고 순서와 조건을 한꺼번에 정합니다.', '자동 사냥은 이 칸의 무공만, <b>위에서부터</b> 씁니다. ▲▼로 순서를 바꾸세요.', '[빼기]로 빼고, 빈 칸의 [＋ 무공 넣기]로 채웁니다. 여덟 칸이 차면 새로 배운 무공은 들어가지 않으니 바꿀 칸을 골라 주세요.', '조건은 자동 사냥 설정 1·2·3마다 따로 정합니다. 칸과 순서는 셋이 함께 씁니다. 노릴 적과 회복은 [자동 사냥 설정]에서 정합니다.')}
 <h3>무공 성취</h3>
 ${ul('무공은 쓸수록 숙련되고, 무공 점수로도 올립니다. 점수는 레벨업과 <b>무공 비급</b>으로 얻습니다.', `무공마다 <b>결정 능력치</b>가 하나 있습니다. 최대 성취는 그 능력치를 5로 나눈 값이고, ${MAX_SK}성이 끝입니다.`, '결정 능력치가 높으면 위력도 함께 오릅니다.')}
-${tip('구파일방 무공을 고를 때는 내가 많이 올린 능력치를 쓰는 문파를 고르세요. 그래야 성취를 끝까지 올릴 수 있습니다.')}`);
+${tip('다른 문파나 세가의 무공을 고를 때는 내가 많이 올린 능력치를 쓰는 곳을 고르세요. 그래야 성취를 끝까지 올릴 수 있습니다.')}`);
 sec('class', '다섯 세가', `<p>무공의 위력은 성취와 결정 능력치가 높을수록 오릅니다. 지금의 위력, 내력, 재사용 시간은 게임에서 무공을 누르면 나옵니다.</p>
 ${Object.entries(CLASSES).map(([id, c]) => `<article id="c-${id}"><h3>${c.n} <small>${c.job}</small></h3>${img('k_' + id, c.n + '의 무공')}<p>${c.d}</p><p class="st">${Object.entries(c.base).map(([k, v]) => `<span${k === c.main ? ' class="on"' : ''}>${STATS[k][0]} ${v}</span>`).join('')}</p>${fold(`${c.n} 무공 ${Object.values(SK).filter(k => k.own === id).length}종`, skills(id))}</article>`).join('')}`);
-sec('sect', '구파일방 무공', `<p>세가 무공 말고도 <b>세 문파</b>까지 무공을 더 배울 수 있습니다. 환골탈태하면 네 문파로 늘어납니다.</p>
+sec('sect', '문파와 다른 세가의 무공', `<p>내 세가의 무공 말고도 구파일방과 다른 세가를 합쳐 <b>세 곳</b>까지 무공을 더 배울 수 있습니다. 환골탈태하면 네 곳으로 늘어납니다. 세가마다 여섯 가지를 가르치고, 나머지는 그 세가의 인물만 씁니다.</p>
 ${shots(['u_sect', '문파 창. 평판을 한눈에 봅니다'], ['u_sect1', '문파를 누르면 전수 무공이 나옵니다'])}
-${ol('<b>문파 공헌패</b>를 모읍니다. 사대마교 적이 떨어뜨리고, 현상금·거점·공성전 보상으로도 받습니다.', '마을의 문파 연락관에게 공헌패를 바치면 평판이 오릅니다. 위엄이 높으면 더 오릅니다. <b>적대 문파의 평판은 오른 만큼 떨어집니다.</b>', `평판 ${SECT_REQ[0]}부터 첫 무공을 배웁니다. 앞 단계를 익혀야 다음 단계를 배우고, 금화도 듭니다.`, '배운 무공은 자동으로 빈 단축 칸에 들어갑니다. 칸이 차 있으면 무공 창의 [단축 칸] 탭에서 바꿉니다.')}
+${ol('<b>문파 공헌패</b>를 모읍니다. 사대마교 적이 떨어뜨리고, 현상금·거점·공성전 보상으로도 받습니다.', '마을의 문파 연락관에게 공헌패를 바치면 평판이 오릅니다. 위엄이 높으면 더 오릅니다. <b>적대 문파의 평판은 오른 만큼 떨어집니다.</b>', `평판 ${SECT_REQ[0]}부터 첫 무공을 배웁니다. 앞 단계를 익혀야 다음 단계를 배우고, 금화도 듭니다.`, '배운 무공은 자동으로 빈 단축 칸에 들어갑니다. 칸이 차 있으면 메뉴의 [초식]에서 바꿉니다.')}
 ${tbl(['단계', '필요 평판'], SECT_REQ.map((r, i) => [`${i + 1}단계`, F(r)]))}
-${tbl(['적대 문파', ''], [...new Set(SECTS.map(f => [f, RIVAL[f]].sort().join()))].map(x => x.split(',').map(f => FAC[f].n)))}
+${tbl(['적대 문파', ''], [...new Set([...SECTS, ...Object.keys(HOUSE)].map(f => [f, RIVAL[f]].sort().join()))].map(x => x.split(',').map(f => FAC[f].n)))}
 <p>입문한 문파의 평판이 <b>0보다 낮아지면 파문</b>당합니다. 배운 무공과 성취를 모두 잃고 자리가 빕니다. 내가 하는 일로 파문당하게 될 때는 잃을 무공을 보여 주고 먼저 묻습니다. 평판을 다시 올리면 새로 입문할 수 있지만 무공은 1성부터 시작합니다. 내 세가의 무공은 잃지 않습니다.</p>
 ${tip('스스로 파문할 수도 있습니다. 자리가 비지만 평판이 크게 더 떨어집니다.')}
-${SECTS.map(f => fold(`<span class="fh">${FAC[f].h}</span>${FAC[f].n}<small>${where(f).join(', ')}</small>`, `<p>${FACTIONS.find(x => x.id === f).desc}</p>${skills(f)}`)).join('')}`);
+${[...SECTS, ...Object.keys(HOUSE)].map(f => fold(`<span class="fh">${FAC[f].h}</span>${FAC[f].n}<small>${where(f).join(', ')}</small>`, `<p>${FACTIONS.find(x => x.id === f).desc}</p>${skills(f, 1)}`)).join('')}`);
 sec('rep', '평판과 우호', `<p>열아홉 세력마다 평판이 따로 있습니다. 평판은 <b>문파 공헌패</b>로만 오릅니다. 누군가를 치거나 적대 문파에 공헌패를 바치면 내려갑니다. 입문한 문파는 평판이 낮아도 우호 세력처럼 대해 줍니다.</p>
 ${tbl(['관계', '평판', '뜻'], [[`<b style="color:${ATT[0].c}">${ATT[0].n}</b>`, `${F(ATT[0].min)} 이상`, '공격하지 않습니다. 싸울 때 거들고, 동행이 무료입니다'], [`<b style="color:${ATT[1].c}">${ATT[1].n}</b>`, `${F(ATT[1].min)} 이상`, '공격하지 않습니다. 싸울 때 거들고, 거래와 동행을 청할 수 있습니다'], [`<b style="color:${ATT[2].c}">${ATT[2].n}</b>`, `-500 ~ ${F(ATT[1].min - 1)}`, '사냥할 수 있습니다. 일부는 먼저 덤빕니다'], [`<b style="color:${ATT[3].c}">${ATT[3].n}</b>`, '-500 미만', '보이면 덤벼듭니다']])}
 ${shots(['u_friend', '우호적인 강호인에게 말을 건 모습'])}
@@ -152,7 +152,7 @@ sec('reborn', '환골탈태', `<p>레벨 99가 되면 메뉴의 [환생]에서 �
 <p>환생할 때마다 공격력, 생명력, 방어력, 모든 능력치, 경험치, 아이템 획득이 <b>영구히</b> 오르고 원보와 파멸 방지 부적, 무공 비급을 받습니다. 첫 환생을 하면 익힐 수 있는 문파가 3개에서 4개로 늘어납니다.</p><h3>새 삶에서 달라지는 것</h3>${ul('지역의 레벨과 시작하는 마을이 <b>새로 섞입니다.</b> 지난 생의 끝이던 땅이 첫 사냥터가 되기도 합니다.', '임무에 나오는 지역과 던전의 순서도 새 배치를 따릅니다.', '하던 현상금 의뢰는 사라집니다.', `천마 심마굴은 레벨 ${DEEPLV}이 될 때까지 다시 닫힙니다.`, '환생할수록 강호의 적도 함께 강해집니다.')}`);
 sec('quest', '임무와 현상금', `${shots(['u_quest', '주 임무'], ['u_bounty', '현상금'])}<p>주 임무는 ${QUESTS.length}개이고 차례로 이어집니다. 현상금은 그 지역의 적을 잡는 반복 의뢰이고, 마을의 포두에게 받고 보고합니다.</p>${fold('주 임무 전체 보기', '<p>지역과 던전의 이름은 지역 레벨이 섞인 순서에 따라 달라집니다. 아래는 한 가지 예입니다.</p>' + tbl(['임무', '할 일'], QUESTS.map((q, i) => [`${i + 1}. <b>${q.n}</b>`, q.d])))}`);
 sec('save', '저장과 옮기기', `${shots(['u_save', '설정 → 저장'])}${ul(`하는 동안 틈틈이, 그리고 창을 닫을 때 자동으로 저장합니다.`, '같은 인물을 창 두 개에서 열면 <b>나중에 시작한 창만</b> 저장되고, 먼저 연 창은 멈춥니다.', '<b>저장 코드 복사</b>를 눌러 나온 글을 메모장 같은 곳에 보관하세요.', '다른 기기에서는 처음 화면의 [저장 코드 불러오기]에 붙여 넣으면 이어집니다.', '저장 코드에는 인물 한 명이 담깁니다. 유해와 영생모드 공용 창고는 옮겨지지 않습니다.', '게임을 하는 중에 새 판이 나오면 <b>새 버전이 있습니다</b>라고 뜹니다. 누르면 저장한 뒤 새 판으로 다시 엽니다.')}`);
-sec('guide', '추천 순서', ol('<b>레벨 1~12</b> 시작한 지역에서 자동 사냥. 주운 장비는 +0일 때 먼저 승급해 보고, 무기를 +6, 방어구를 +4까지 안전하게 강화합니다.', '<b>원보가 모이면</b> 장비 11회 뽑기를 먼저 합니다. 화신과 영물은 그다음입니다.', '<b>평판 100</b>이 되면 결정 능력치가 맞는 문파의 첫 무공을 배웁니다. 상시 무공이 있는 문파는 꾸준히 이득입니다.', '<b>레벨 10대</b> 첫 거점을 차지하고, 첫 지역과 다음 지역의 던전에 도전합니다.', '<b>레벨 20대부터</b> 군량을 모아 공성전으로 성을 늘리고 세금을 걷습니다. 남는 장비는 승급 재료로 쓰거나 군량창고에 맡기세요. 영석 조각이 모이면 파멸 방지 부적을 만들어 +7부터 씁니다.', '<b>막힐 때마다</b> 비무대에 오릅니다. 영구 강화라 헛수고가 없습니다.', '<b>레벨 99</b>에 환골탈태하고 천하 통일과 비무대 100층을 노립니다.'));
+sec('guide', '추천 순서', ol('<b>레벨 1~12</b> 시작한 지역에서 자동 사냥. 주운 장비는 +0일 때 먼저 승급해 보고, 무기를 +6, 방어구를 +4까지 안전하게 강화합니다.', '<b>원보가 모이면</b> 장비 11회 뽑기를 먼저 합니다. 화신과 영물은 그다음입니다.', '<b>평판 100</b>이 되면 결정 능력치가 맞는 문파나 세가의 첫 무공을 배웁니다.', '<b>레벨 10대</b> 첫 거점을 차지하고, 첫 지역과 다음 지역의 던전에 도전합니다.', '<b>레벨 20대부터</b> 군량을 모아 공성전으로 성을 늘리고 세금을 걷습니다. 남는 장비는 승급 재료로 쓰거나 군량창고에 맡기세요. 영석 조각이 모이면 파멸 방지 부적을 만들어 +7부터 씁니다.', '<b>막힐 때마다</b> 비무대에 오릅니다. 영구 강화라 헛수고가 없습니다.', '<b>레벨 99</b>에 환골탈태하고 천하 통일과 비무대 100층을 노립니다.'));
 sec('faq', '자주 묻는 것', [['땅을 눌러도 걷지 않아요.', '처음에는 꺼져 있습니다. 설정 → 사냥·이동에서 [땅을 눌러 이동](PC는 [땅을 클릭해 이동])을 켜세요. 적을 눌러 공격하고 사람을 눌러 대화하는 것은 늘 됩니다.'], ['전에 쉬웠던 지역인데 적이 너무 강해요.', '지역의 레벨은 새 게임과 환골탈태 때마다 섞입니다. 천하 지도에서 <b>적정</b>이라고 적힌 곳으로 가세요.'], ['업데이트 전부터 하던 인물인데 지역이 안 섞여요.', '하던 배치 그대로 이어집니다. 다음에 환골탈태할 때부터 섞입니다.'], ['친하던 문파가 갑자기 적이 됐어요.', '적대 문파에 공헌패를 바치면 그만큼 평판이 떨어집니다. 성과 거점의 주인이 바뀌어도 달라집니다. <a href="#rep">한 지역의 라이벌</a> 표를 보세요.'], ['이미 만든 인물을 영생모드로 바꿀 수 있나요?', '없습니다. 영생모드를 끌 수도 없습니다. 영생모드가 따로 없던 때에 만든 인물은 모두 영생모드로 이어집니다.'], ['유해가 지도에 안 보여요.', '유해가 있는 지역이나 던전 층에 들어가야 보입니다. 천하 지도에 어느 곳인지 나옵니다. 11번째 유해가 생기면 가장 오래된 것부터 사라집니다.'], ['적이 갑자기 공격이 안 돼요.', '이름이 초록색이면 우호 세력입니다. 평판이나 땅 주인이 바뀌어 태도가 달라진 것입니다.'], ['자동 사냥이 자꾸 마을로 돌아와요.', '위급하면 귀환해 회복하고 돌아가도록 정해져 있기 때문입니다. 자주 돌아온다면 사냥터가 버거운 것이니 한 단계 낮은 지역으로 옮기거나 장비를 강화하세요. 자동 사냥 설정에서 끌 수도 있습니다.'], ['장비가 사라졌어요.', '강화 실패로 증발했거나, 자동 판매로 팔렸거나, 가방이 가득 차 버려진 것입니다. 아끼는 장비는 [잠금]을 걸어 두세요.'], ['승급 목록에 내 장비가 없어요.', '강화한 장비는 승급할 수 없습니다. +0이라면 분류와 등급이 같은 +0 장비가 가방에 하나 더 있어야 합니다. 재료를 잠갔다면 푸세요.'], ['화면이 버벅거려요.', '설정 → 화면·소리에서 화질을 낮추세요.']].map(([q, a]) => fold(q, `<p>${a}</p>`)).join(''));
 const css = `@font-face{font-family:GB;src:url(../fonts/gowun-400.woff2);font-weight:400;font-display:swap}@font-face{font-family:GB;src:url(../fonts/gowun-700.woff2);font-weight:700;font-display:swap}@font-face{font-family:HS;src:url(../fonts/hanja-900.woff2);font-display:swap}
 *{box-sizing:border-box}html{scroll-padding-top:66px;background:#14100b;color:#efe4cc;-webkit-text-size-adjust:100%}@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}body{margin:0;font:400 17px/1.75 GB,serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#ffd98a;text-underline-offset:3px}b,h1,h2,h3,h4{font-weight:700}

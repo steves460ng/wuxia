@@ -1,6 +1,6 @@
 // 플레이어 조작 · 성장 · 전리품. 자동 사냥은 hunt.js와 auto.js에 있다
 import { G, emit, log, toast, on } from '../core/g.js';
-import { CLASSES, SK, skillsOf, SECT_REQ } from '../data/skills.js';
+import { CLASSES, SK, skillsOf, taught, tierOf, SECT_REQ } from '../data/skills.js';
 import { SLOW, REWARD, GEAR, HERB } from './tempo.js';
 import { setSt, after, alive, shoot, damage, haven, updStatus, stunned, cast, foe } from './combat.js';
 import { sfx } from '../core/audio.js';
@@ -52,7 +52,7 @@ function toBar(id) { const b = G.s.bar, i = b.indexOf(null); if (i >= 0) b[i] = 
 export function learnClass() { const s = G.s; for (const k of skillsOf(s.cls)) if (s.lv >= k.req && !s.sk[k.id]) { s.sk[k.id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') toBar(k.id); log(`새로운 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 깨우쳤다!`, 'good'); toast(`무공 습득 — ${k.n}`, 'good'); } }
 export const sectCost = i => [800, 4000, 20000, 80000, 300000, 1200000][i];
 
-export function learnSect(id) { const s = G.s, k = SK[id], f = k.own; if (s.sk[id]) return '이미 익힌 무공입니다'; if (!s.sects.includes(f) && s.sects.length >= maxSects()) return `문파는 최대 ${maxSects()}개까지만 익힐 수 있습니다`; if (s.rep[f] < SECT_REQ[k.i]) return `평판 ${SECT_REQ[k.i]} 이상이 필요합니다`; if (s.gold < sectCost(k.i)) return '금화가 부족합니다'; if (k.i && !s.sk[`${f}_${k.i - 1}`]) return '앞 단계 무공을 먼저 익혀야 합니다'; s.gold -= sectCost(k.i); if (!s.sects.includes(f)) s.sects.push(f); s.sk[id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') toBar(id); calc(); sfx('rare'); log(`${FAC[f].n}의 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 전수받았다!`, 'good'); emit('sect'); return null; }
+export function learnSect(id) { const s = G.s, k = SK[id], f = k.own, n = tierOf(k); if (s.sk[id]) return '이미 익힌 무공입니다'; if (f === s.cls) return '내 세가의 무공은 레벨이 오르면 깨우칩니다'; if (n < 0) return '그 세가의 사람에게만 전하는 무공입니다'; if (!s.sects.includes(f) && s.sects.length >= maxSects()) return `문파는 최대 ${maxSects()}개까지만 익힐 수 있습니다`; if (s.rep[f] < SECT_REQ[n]) return `평판 ${SECT_REQ[n]} 이상이 필요합니다`; if (s.gold < sectCost(n)) return '금화가 부족합니다'; if (n && !s.sk[taught(f)[n - 1].id]) return '앞 단계 무공을 먼저 익혀야 합니다'; s.gold -= sectCost(n); if (!s.sects.includes(f)) s.sects.push(f); s.sk[id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') toBar(id); calc(); sfx('rare'); log(`${FAC[f].n}의 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 전수받았다!`, 'good'); emit('sect'); return null; }
 export function quitSect(f) { const s = G.s; leave(f); s.rep[f] = Math.min(s.rep[f], 0) - 600; }
 // ── 전리품 ──
 function drop(x, z, o) { const a = R() * TAU, r = rnd(.4, 1.3); const [X, Z] = G.map.ok(x + Math.cos(a) * r, z + Math.sin(a) * r) ? [x + Math.cos(a) * r, z + Math.sin(a) * r] : [x, z]; G.loot.push({ x: X, z: Z, t: 0, ...o }); }
