@@ -1,5 +1,7 @@
 // 세력 창: 성·거점·평판, 공성전 신청과 군량, 공성 중의 사건
-import { garCost, siegeNeed, setupPost, siegeLv, startSiege, endSiege, leaveSiege, autoDefend } from '../game/game.js';
+import { garCost, siegeNeed, siegeLv, startSiege, endSiege, leaveSiege } from '../game/siege.js';
+import { setupPost } from '../game/post.js';
+import { autoDefend } from '../game/realm.js';
 import { REGIONS, POSTN, byLv } from '../data/world.js';
 import { WIN, btn, ACT, push, close, open, top } from './windows.js';
 import { G, toast, emit, on } from '../core/g.js';

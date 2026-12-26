@@ -19,7 +19,7 @@ import { MAXLV } from '../data/world.js';
 import { calc } from '../game/stats.js';
 import { FAC, SPECIES, RIVAL } from '../data/factions.js';
 import { att, herbRep, tributeMsg, tribute, expelMsg, addRep } from '../game/faction.js';
-import { setPost } from '../game/game.js';
+import { setPost } from '../game/post.js';
 import { inTown } from '../game/act.js';
 // ── 상점 ──
 const GOODS = {

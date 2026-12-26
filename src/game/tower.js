@@ -9,7 +9,7 @@ import { calc } from './stats.js';
 import { setAuto } from './auto.js'; import { gainXp, revive } from './player.js';
 import { give } from './quest.js';
 import { save } from './save.js';
-import { go } from './game.js';
+import { go } from './travel.js';
 import { sfx, setMood } from '../core/audio.js';
 import { areaFx, burst, decal, pillar, ring } from '../gfx/fx.js';
 import { say } from '../gfx/overlay.js';

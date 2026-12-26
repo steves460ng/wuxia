@@ -14,7 +14,7 @@ import { close, WIN, btn, ACT, push } from './windows.js';
 import { sideTag, flagKey, own, busy } from './w-common.js';
 import { graves } from '../game/corpse.js';
 import { sfx } from '../core/audio.js';
-import { go } from '../game/game.js';
+import { go } from '../game/travel.js';
 import { DEEPLV } from '../data/rules.js';
 const travel = r => Math.round((60 + (REGIONS[r] || DEEP).lv[0] ** 2 * 2.5) * G.d.price); // r이 8이면 천마 심마굴
 const lk = (W, H, m) => {

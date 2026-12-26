@@ -9,7 +9,7 @@ import { maxSects, relOf } from '../game/faction.js'; import { recommend, learnS
 import { FUSE, MAKE, SYNTH } from '../data/rules.js'; import { craft } from './craft-fx.js';
 import { fuse, fuseChance, matsFor, make, canMake, scrollsFor, enhance, gacha, dupes, synth, sellPrice, sell } from '../game/ops.js';
 import { skillInfo, skNeed } from '../game/combat.js';
-import { playerLook } from '../game/ents.js'; import { petIn } from '../game/game.js';
+import { playerLook } from '../game/ents.js'; import { petIn } from '../game/travel.js';
 import { tribute, tributeMsg, herbRep, herbMax } from '../game/faction.js'; import { FACTIONS, RIVAL } from '../data/factions.js'; import { save, guildOk, nameGuild } from '../game/save.js'; import { sfx } from '../core/audio.js';
 import { canMend, mendCost, mend, temper, temperGain, spent, LOW } from '../game/wear.js'; import { dura, duraMax } from '../data/items.js'; import { itemBox, stackBox, duraBar, slotSvg, skIcon } from './icons.js'; import { drawSkills } from './hud.js'; import { COND, skCond, profI } from '../game/prof.js'; import { TIP, TY, skInfo } from './tip.js'; import { seen } from './icons.js'; import { skGlyph } from './glyph.js';
 import { WIN, ACT, push, render, back, open, btn, top } from './windows.js';
