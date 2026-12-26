@@ -21,7 +21,7 @@ export const VAULT = 600;       // 성 금고에 쌓이는 최대 세금(분치)
 export const DEATHXP = .04;     // 영생모드에서 죽을 때 잃는 현재 레벨 경험치
 export const STOREMAX = 100;    // 창고 칸
 export const LAND = { post: { xp: .01, gold: .02 }, castle: { xp: .03, gold: .05, atk: .01 } }; // 거점과 성 하나마다
-export const HEIR = { loss: 2, il: 20, fee: .2 }; // 강화 계승: 깎이는 단계, 아이템 레벨 차이, 옮긴 단계만큼의 주문서 값에 견준 수수료
-export const RECLAIM = .5;      // 주문서 회수: 강화 한 단계마다 돌려받는 장수
+export const FUSE = { n: 3, up: [.4, .25, .15, .06, .03] }; // 장비 합성: 드는 주문서, 등급마다의 승급 확률(일반부터 전설까지)
+export const SHOP = { t: 600, n: { weapon: 5, armor: 8, acc: 5 }, w: [45, 42, 12, 1] }; // 무기·방어구점: 새 물건이 들어오는 간격(초), 분류마다의 수, 일반~영웅이 나올 비율
 // ── 문구 ──
 export const pc = v => +(v * 100).toFixed(2) + '%', mins = s => s / 60 + '분';

@@ -7,7 +7,7 @@ export const slotKind = s => s === 'ring2' ? 'ring' : s;
 export const isAcc = k => k === 'neck' || k === 'ring' || k === 'belt';
 export const WT = { dao: '도', dagger: '비수', fan: '부채', sword: '검', staff: '지팡이' };
 export const WT_CLASS = { dao: 'paeng', dagger: 'dang', fan: 'jegal', sword: 'namgung', staff: 'moyong' };
-const TIER = ['낡은', '강철', '백련', '한철', '현철', '자금', '운철', '만년한철', '천잠', '천외신철'];
+const TIER = ['낡은', '강철', '만년한철', '명장의']; // 이름 앞말은 등급을 나타낸다. 전설과 신화는 고유한 이름을 쓴다
 const ANAME = { helm: ['두건', '투구'], armor: ['경갑', '전포'], glove: ['수갑', '장갑'], boots: ['가죽신', '전투화'], cape: ['망토', '피풍'], neck: ['목걸이', '염주'], ring: ['반지', '옥환'], belt: ['허리띠', '요대'] };
 const WNAME = { dao: ['유엽도', '대감도', '귀두도'], dagger: ['비수', '유엽비도', '자오침'], fan: ['철선', '학우선', '판관선'], sword: ['장검', '청강검', '연검'], staff: ['법장', '골장', '선장'] };
 const LEG = { dao: ['도룡도', '용아도', '참마도'], dagger: ['폭우이화침', '공작령', '혈접비'], fan: ['와룡우선', '건곤선', '파초선'], sword: ['창궁신검', '의천검', '집행검'], staff: ['수왕의 뼈지팡이', '천랑장', '세계수 가지'],
@@ -16,43 +16,55 @@ const OPT = { atk: [.03, .07], def: [.03, .07], hp: [.03, .07], mp: [.04, .1], c
   str: [2, 5], dex: [2, 5], con: [2, 5], int: [2, 5], wis: [2, 5], cha: [2, 5] };
 export const isStat = k => k in { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 };
 let uid = Date.now() % 1e9;
-export function rollRarity(luck = 0) { // luck: 0 일반 몹, 1 정예, 2 우두머리
-  const w = [[640, 300, 55, 4.8, .18, .02], [200, 540, 230, 28, 1.8, .2], [0, 320, 510, 150, 12, 1.2]][luck];
+// 장비에는 레벨이 없다. 능력치는 입은 인물의 레벨을 따라 함께 자란다(#147). calc가 레벨을 알려 준다
+let LV = 1; export const setGearLv = v => { LV = Math.max(1, Math.min(95, v)); };
+// 높은 지역일수록 희귀 이상이 잘 나온다. 레벨 50쯤이 기준이고 1레벨은 1/5, 90레벨은 1.6배쯤이다
+export const rarityUp = lv => .2 + lv * .016;
+export function rollRarity(luck = 0, lv = 50) { // luck: 0 일반 몹, 1 정예, 2 우두머리
+  const w = [[640, 300, 55, 4.8, .18, .02], [200, 540, 230, 28, 1.8, .2], [0, 320, 510, 150, 12, 1.2]][luck].map((v, i) => i > 1 ? v * rarityUp(lv) : v);
   let r = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { r -= w[i]; if (r <= 0) return i; } return 0;
 }
-export function makeItem(lv, r, o = {}) {
+const nameOf = (r, base, k) => r >= 4 ? pick(LEG[k]) : TIER[r] + ' ' + base;
+function addAx(it) { // 아직 없는 추가 능력을 하나 붙인다. 근력 같은 능력치는 인물 레벨에 따라 자라므로 바탕값을 적는다
+  const k = pick(Object.keys(OPT).filter(k => !it.ax.some(a => a.k === k))), [a, b] = OPT[k], v = a + (b - a) * rnd(.2, 1);
+  it.ax.push({ k, v: +(v * (1 + it.r * (isStat(k) ? .1 : .08))).toFixed(4) });
+}
+export const axVal = a => isStat(a.k) ? Math.round(a.v * (1 + LV / 30)) : a.v;
+export function makeItem(r, o = {}) {
   const kind = o.kind || pick(['weapon', 'weapon', 'helm', 'armor', 'glove', 'boots', 'cape', 'neck', 'ring', 'belt']);
   const wt = kind === 'weapon' ? (o.wt || pick(Object.keys(WT))) : null;
-  const il = Math.max(1, Math.min(95, Math.round(lv + rnd(-2, 2))));
-  const t = Math.min(9, Math.floor(il / 10));
-  const names = kind === 'weapon' ? WNAME[wt] : ANAME[kind];
-  const n = r >= 4 ? pick(LEG[wt || kind]) : (r === 3 ? '명장의 ' : '') + TIER[t] + ' ' + pick(names);
-  const ax = [], keys = Object.keys(OPT);
-  for (let i = 0; i < RAR[r].op; i++) {
-    let k = pick(keys); if (ax.find(a => a.k === k)) { i--; continue; }
-    const [a, b] = OPT[k], q = rnd(.2, 1);
-    ax.push({ k, v: isStat(k) ? Math.round((a + (b - a) * q) * (1 + il / 30) * (1 + r * .1)) : +((a + (b - a) * q) * (1 + r * .08)).toFixed(4) });
-  }
-  return { u: ++uid, k: kind, wt, il, r, e: 0, n, ax, lock: r >= 4 ? 1 : 0 };
+  const it = { u: ++uid, k: kind, wt, r, e: 0, n: nameOf(r, pick(wt ? WNAME[wt] : ANAME[kind]), wt || kind), ax: [], lock: r >= 4 ? 1 : 0 };
+  while (it.ax.length < RAR[r].op) addAx(it);
+  return it;
+}
+// 승급: 등급이 하나 오르고 추가 능력이 하나 는다. 강화는 그대로다
+export function raise(it) { it.r++; it.n = it.r === 5 ? it.n : nameOf(it.r, it.n.split(' ').pop(), it.wt || it.k); if (it.r >= 4) it.lock = 1; addAx(it); }
+// 아이템 레벨이 있던 때의 장비를 지금 꼴로 바꾼다. 이미 바꾼 장비는 그대로 둔다
+export function fixItem(it) {
+  if (it?.il == null) return it; for (const a of it.ax) if (isStat(a.k)) a.v = +(a.v / (1 + it.il / 30)).toFixed(4);
+  if (it.r < 4) it.n = nameOf(it.r, it.n.split(' ').pop()); delete it.il; return it;
 }
 // 강화 배율: 안전 구간은 완만, 이후 급격히 상승
 export const enhMul = e => 1 + Math.min(e, 6) * .06 + Math.max(0, e - 6) * .13 + Math.max(0, e - 10) * .1;
 export const wAtk = il => 6 + 2 * il + .11 * il * il;
 const DEFW = { helm: .16, armor: .32, glove: .13, boots: .13, cape: .14, neck: 0, ring: 0, belt: .12 };
 export function itemStats(it) {
-  const m = RAR[it.r].m * enhMul(it.e), o = {};
-  if (it.k === 'weapon') o.atk = Math.round(wAtk(it.il) * m);
-  else if (it.k === 'neck' || it.k === 'ring') { o.atk = Math.round(wAtk(it.il) * .1 * m); o.hp = Math.round((14 + it.il * 5 + .2 * it.il * it.il) * m); }
-  else o.def = Math.round((8 + it.il * 9) * DEFW[it.k] * m);
-  if (it.k === 'belt' || it.k === 'armor') o.hp = Math.round((14 + it.il * 5 + .2 * it.il * it.il) * m);
+  const il = LV, m = RAR[it.r].m * enhMul(it.e), o = {};
+  if (it.k === 'weapon') o.atk = Math.round(wAtk(il) * m);
+  else if (it.k === 'neck' || it.k === 'ring') { o.atk = Math.round(wAtk(il) * .1 * m); o.hp = Math.round((14 + il * 5 + .2 * il * il) * m); }
+  else o.def = Math.round((8 + il * 9) * DEFW[it.k] * m);
+  if (it.k === 'belt' || it.k === 'armor') o.hp = Math.round((14 + il * 5 + .2 * il * il) * m);
   return o;
 }
-export const itemScore = it => { const s = itemStats(it); return Math.round(((s.atk || 0) * 3 + (s.def || 0) * 2.5 + (s.hp || 0) * .5) * (1 + it.ax.length * .06) + it.ax.reduce((a, x) => a + (isStat(x.k) ? x.v * 2 : x.v * it.il * 8), 0)); };
+export const itemScore = it => { const s = itemStats(it); return Math.round(((s.atk || 0) * 3 + (s.def || 0) * 2.5 + (s.hp || 0) * .5) * (1 + it.ax.length * .06) + it.ax.reduce((a, x) => a + (isStat(x.k) ? axVal(x) * 2 : x.v * LV * 8), 0)); };
 // 내구도. 적혀 있지 않은 장비는 새것이다
 export const dura = it => it.du ?? 100, duraMax = it => it.mx ?? 100;
-export const itemPrice = it => Math.round((.3 + .7 * duraMax(it) / 100) * (12 + it.il * 7 + it.il * it.il * .55) * [1, 2.2, 6, 20, 80, 300][it.r] * (1 + it.e * .3));
+// 값은 등급으로만 정한다. 레벨을 따르면 낮은 레벨에 싸게 사서 쟁이게 된다(환생하면 다시 레벨 1이다)
+const PRICE = [60, 600, 6000, 150000, 500000, 2000000];
+export const lvCost = () => 12 + LV * 7 + LV * LV * .55; // 수리비와 군량처럼 레벨을 따르는 값의 기준
+export const itemPrice = it => Math.round((.3 + .7 * duraMax(it) / 100) * PRICE[it.r] * (1 + it.e * .3));
 // 군량창고에 맡길 때의 가치. 안전 강화까지는 한 단계에 10%, 그 뒤로는 한 단계마다 1.6배
-export const itemGrain = it => { const s = Math.min(it.e, safeEnh(it)); return Math.round(itemPrice({ ...it, e: 0 }) * (1 + s * .1) * 1.6 ** (it.e - s)); };
+export const itemGrain = it => { const s = Math.min(it.e, safeEnh(it)); return Math.round(itemPrice({ ...it, e: 0 }) * Math.min(1, lvCost() / 1000) * (1 + s * .1) * 1.6 ** (it.e - s)); };
 export const GEM_GRAIN = 100;
 export const itemName = it => (it.e ? `+${it.e} ` : '') + it.n;
 export const safeEnh = it => it.k === 'weapon' ? 6 : isAcc(it.k) ? 0 : 4;
@@ -62,6 +74,9 @@ export function enhChance(it) { // 다음 단계 성공률
   const o = e - s; return isAcc(it.k) ? [.7, .55, .42, .32, .24, .18, .13, .09, .06, .04][o] ?? .025 : [.5, .4, .33, .27, .21, .16, .12, .09, .06][o] ?? .035;
 }
 export const MAX_ENH = 15;
+// 합성의 재료가 되는 분류. 주문서의 종류와 같다
+export const catOf = it => it.k === 'weapon' ? 'weapon' : isAcc(it.k) ? 'acc' : 'armor';
+export const CATS = { weapon: '무기', armor: '방어구', acc: '장신구' };
 // 소모품
 export const ST = {
   hp1: { n: '금창약', h: '創', c: '#e0503c', p: 30, lv: 1, d: '생명력을 최대치의 12% + 60 회복', heal: [.12, 60] },

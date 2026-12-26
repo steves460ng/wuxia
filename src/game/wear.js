@@ -1,7 +1,7 @@
 // 내구도: 싸우는 동안 닳고, 금화로 수리하고, 같은 부위 장비를 녹여 되살린다. 닳아도 사라지지는 않는다
 import { G, emit, toast, log } from '../core/g.js';
 import { fmt } from '../core/util.js';
-import { RAR, dura, duraMax, itemName } from '../data/items.js';
+import { RAR, dura, duraMax, itemName, lvCost } from '../data/items.js';
 import { calc } from './stats.js';
 export const LIFE = 7;        // 100이 다 닳는 데 걸리는 싸움 시간
 export const LOSS = .1;       // 수리한 만큼에 견주어 줄어드는 최대 내구도
@@ -10,7 +10,7 @@ const AUTO = 10;
 const worn = () => Object.values(G.s.eq).filter(Boolean);
 export const spent = it => duraMax(it) <= LOW;
 export const canMend = it => !spent(it) && duraMax(it) - dura(it) >= 1;
-export const mendCost = it => canMend(it) ? Math.max(1, Math.round((duraMax(it) - dura(it)) / 100 * 32 * (12 + it.il * 7 + it.il * it.il * .55) * [.4, .7, 1, 1.5, 2.2, 3][it.r] * (1 + it.e * .06) * G.d.price)) : 0;
+export const mendCost = it => canMend(it) ? Math.max(1, Math.round((duraMax(it) - dura(it)) / 100 * 32 * lvCost() * [.4, .7, 1, 1.5, 2.2, 3][it.r] * (1 + it.e * .06) * G.d.price)) : 0;
 export function mend(list) { // 싼 것부터 금화가 닿는 만큼. 고친 수와 든 금화를 돌려준다
   const s = G.s; let n = 0, c = 0; for (const it of list.filter(canMend).sort((a, b) => mendCost(a) - mendCost(b))) { const g = mendCost(it); if (s.gold < g) break; s.gold -= g; c += g; n++; it.mx = Math.max(LOW, duraMax(it) - (duraMax(it) - dura(it)) * LOSS); it.du = it.mx; }
   if (n) { calc(); emit('bag'); emit('wear'); } return { n, c };

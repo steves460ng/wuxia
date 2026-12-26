@@ -58,7 +58,7 @@ export function quitSect(f) { const s = G.s; leave(f); s.rep[f] = Math.min(s.rep
 function drop(x, z, o) { const a = R() * TAU, r = rnd(.4, 1.3); const [X, Z] = G.map.ok(x + Math.cos(a) * r, z + Math.sin(a) * r) ? [x + Math.cos(a) * r, z + Math.sin(a) * r] : [x, z]; G.loot.push({ x: X, z: Z, t: 0, ...o }); }
 export function dropLoot(e) {
   const s = G.s, L = e.lv, d = G.d, k = e.rank; const Q = d.drop * REWARD[k], cnt = v => Math.floor(v) + (chance(v % 1) ? 1 : 0), g = Math.round((4 + L * 2.2 + L * L * .09) * [1, 6, 40][k] * REWARD[k] * rnd(.7, 1.3) * d.gold); drop(e.x, e.z, { gold: g, c: '#ffd860', name: '' });
-  const n = cnt((k === 2 ? rint(3, 4) : [.055, .42][k] * Q) * GEAR); for (let i = 0; i < n; i++) { const it = makeItem(L, rollRarity(k), chance(.5) ? { wt: CLASSES[s.cls].wt } : {}); drop(e.x, e.z, { item: it, c: RAR[it.r].c, name: it.n, r: it.r }); }
+  const n = cnt((k === 2 ? rint(3, 4) : [.055, .42][k] * Q) * GEAR); for (let i = 0; i < n; i++) { const it = makeItem(rollRarity(k, L), chance(.5) ? { wt: CLASSES[s.cls].wt } : {}); drop(e.x, e.z, { item: it, c: RAR[it.r].c, name: it.n, r: it.r }); }
   const m = k === 2 ? 6 : k === 1 ? 5 : cnt(.13 * Q); for (let i = 0; i < m; i++) { const [q, c] = rollStack(k); drop(e.x, e.z, { st: q, n: c, c: ST[q].c, name: ST[q].n }); }
   if (isDemon(e.fac) && chance(HERB[k])) drop(e.x, e.z, { st: 'herb', n: 1, c: ST.herb.c, name: ST.herb.n });
   const gm = k === 2 ? rint(28, 54) : k === 1 ? rint(4, 9) : 0; if (gm) drop(e.x, e.z, { gem: gm, c: '#7ff0ff', name: `원보 ${gm}` });

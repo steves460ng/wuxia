@@ -1,4 +1,4 @@
-// 강화, 계승, 회수, 카드 합성의 연출. 창 위에 뜨고, 결과는 [확인]을 누를 때까지 남는다
+// 강화, 장비 합성, 카드 합성의 연출. 창 위에 뜨고, 결과는 [확인]을 누를 때까지 남는다
 // 결과(commit)는 연출이 끝나는 순간에 정한다. 도중에 창이 닫히면 없던 일이 되고 아무것도 쓰지 않는다
 import { on } from '../core/g.js';
 import { sfx } from '../core/audio.js';
@@ -12,14 +12,14 @@ function sparks(n, c, far = 1) { const s = now.el.querySelector('.fxs'); for (le
 const at = (ms, f) => now.ids.push(setTimeout(f, ms));
 function stop() { if (!now) return; now.ids.forEach(clearTimeout); now.el.remove(); now = null; }
 const hit = () => { sfx('anvil'); sparks(9, '#ffc45a'); };
-// kind: forge 망치질, heir 강화 옮기기, melt 녹이기, card 카드 넷을 모아 망치질(g는 카드 뒷면 글자). a, b는 보여 줄 물건의 HTML
+// kind: forge 망치질, fuse 재료(a)를 장비(b)에 녹여 넣기, card 카드 넷을 모아 망치질(g는 카드 뒷면 글자). a, b는 보여 줄 물건의 HTML
 // risk가 참이면 결과 앞에 뜸을 들인다. commit은 { k: 'ok'|'no'|'gone', t: 문구, h: 결과 물건, big: 크게 축하 }를 돌려준다
 export function craft(kind, { a, b = '', c = '#ffd76a', g = '化', risk, commit }) {
   if (now) return false;
   const el = document.createElement('div'); el.id = 'craft'; el.className = kind; el.style.setProperty('--gc', c);
-  el.innerHTML = `<div class="fxs" aria-hidden="true"><div class="ray"></div><div class="rng"></div>${kind === 'card' ? [0, 1, 2, 3].map(i => `<div class="cbk" style="--i:${i}">${g}</div>`).join('') : `<div class="fxi fa">${a}</div>`}${b ? `<div class="fxi fb">${b}</div>` : ''}${kind === 'forge' || kind === 'card' ? HAM : ''}${kind === 'heir' ? '<div class="orb"></div>' : ''}</div><b class="fxt" role="status"></b><small>누르면 바로 결과</small>`;
+  el.innerHTML = `<div class="fxs" aria-hidden="true"><div class="ray"></div><div class="rng"></div>${kind === 'card' ? [0, 1, 2, 3].map(i => `<div class="cbk" style="--i:${i}">${g}</div>`).join('') : `<div class="fxi fa">${a}</div>`}${b ? `<div class="fxi fb">${b}</div>` : ''}${kind === 'forge' || kind === 'card' ? HAM : ''}${kind === 'fuse' ? '<div class="orb"></div>' : ''}</div><b class="fxt" role="status"></b><small>누르면 바로 결과</small>`;
   document.body.append(el); fillThumbs(el); now = { el, ids: [], st: top()?.st, commit }; el.onclick = finish; if (still()) { finish(); return false; } // 움직임 줄이기: 연출 없이 결과만
-  let t; if (kind === 'forge') { for (const m of [230, 580, 930]) at(m, hit); t = 1150; } else if (kind === 'heir') { at(60, () => sfx('port')); t = 1050; } else if (kind === 'melt') { at(60, () => { sfx('cast'); sparks(8, '#ff8a3a'); }); at(420, () => sparks(10, '#ff8a3a')); t = 950; } else { at(60, () => sfx('port')); for (const m of [930, 1280, 1630]) at(m, hit); t = 1850; }
+  let t; if (kind === 'forge') { for (const m of [230, 580, 930]) at(m, hit); t = 1150; } else if (kind === 'fuse') { at(60, () => sfx('port')); t = 1050; } else { at(60, () => sfx('port')); for (const m of [930, 1280, 1630]) at(m, hit); t = 1850; }
   if (risk) { at(t, () => el.classList.add('tense')); t += 650; } at(t, finish); return false;
 }
 function finish() {

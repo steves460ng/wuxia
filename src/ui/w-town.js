@@ -1,15 +1,15 @@
 // 마을 사람의 창: 상점, 창고, 용병, 객잔. 우호 세력과의 대화
 import { WIN, btn, ACT, open, push, close, top } from './windows.js';
 import { G, toast, emit, on } from '../core/g.js';
-import { esc, fmt, chance, pct, pick } from '../core/util.js';
-import { ST, makeItem, itemPrice, RAR, itemName } from '../data/items.js';
+import { esc, fmt, chance, pct, pick, weighted } from '../core/util.js';
+import { ST, makeItem, itemPrice, RAR, WT, SLOTS, itemName, catOf, CATS } from '../data/items.js';
 import { stackBox, itemBox } from './icons.js';
 import { buy } from '../game/ops.js';
 import { CLASSES } from '../data/skills.js';
 import { addItem, INVMAX } from '../game/bag.js';
 import { sfx } from '../core/audio.js';
 import { stash as storage, save } from '../game/save.js';
-import { STOREMAX, mins, ALLY } from '../data/rules.js';
+import { STOREMAX, mins, ALLY, SHOP } from '../data/rules.js';
 import { away } from './w-common.js';
 import { alive } from '../game/combat.js';
 import { mkAlly } from '../game/ents.js';
@@ -36,7 +36,7 @@ WIN.shop = st => {
     h: '商',
     t: { potion: '잡화상', smith: '대장간', friend: '우호 상인' }[st.k],
     cu: 1,
-    b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}${st.k === 'smith' ? `<div class="row">${btn('장비 강화', 'forge', '', 'pri')}${btn('수리와 벼림', 'mend', '', 'pri')}${btn('강화 재활용', 'reuse', '', 'pri')}</div>` : ''}<div class="row" style="margin:8px 0"><span class="dim">수량</span>${[1, 10, 100].map(q => btn(q, 'n', q, 's' + (q === n ? ' pri' : ''))).join('')}</div><div class="stack">${GOODS[
+    b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}${st.k === 'smith' ? `<div class="row">${btn('장비 강화', 'forge', '', 'pri')}${btn('수리와 벼림', 'mend', '', 'pri')}${btn('장비 합성', 'fuse', '', 'pri')}</div>` : ''}<div class="row" style="margin:8px 0"><span class="dim">수량</span>${[1, 10, 100].map(q => btn(q, 'n', q, 's' + (q === n ? ' pri' : ''))).join('')}</div><div class="stack">${GOODS[
       st.k
     ]
       .filter(k => s.lv >= (ST[k].lv || 1) - 5)
@@ -55,29 +55,45 @@ Object.assign(ACT, {
     buy(k, st.n || 10, NP(st.k));
   },
 });
-const stock = {};
+// 물건은 저장에 남긴다. 다시 열거나 지역을 옮겨서 새 물건을 뽑지 못하게 한다
 const getStock = () => {
   const s = G.s,
-    k = `${G.map.reg}_${s.lv >> 2}`,
-    o = stock.k === k && Date.now() - stock.t < 6e5 ? stock : Object.assign(stock, { k, t: Date.now(), l: [], sold: 0 });
-  if (!o.l.length && !o.sold)
-    for (const kd of ['weapon', 'helm', 'armor', 'glove', 'boots', 'cape', 'neck', 'ring', 'belt'])
-      o.l.push(makeItem(s.lv, chance(0.12) ? 2 : chance(0.5) ? 1 : 0, { kind: kd, wt: CLASSES[s.cls].wt }));
-  return o.l;
+    now = Date.now();
+  if (!s.shop || now - s.shop.t >= SHOP.t * 1e3 || s.shop.t > now) {
+    const kinds = { weapon: ['weapon'], armor: ['helm', 'armor', 'glove', 'boots', 'cape'], acc: ['neck', 'ring', 'belt'] };
+    s.shop = {
+      t: now,
+      l: Object.keys(SHOP.n).flatMap(c =>
+        Array.from({ length: SHOP.n[c] }, (_, i) =>
+          Object.assign(makeItem(+weighted(Object.entries(SHOP.w), x => x[1])[0], { kind: kinds[c][i] || pick(kinds[c]), wt: CLASSES[s.cls].wt }), { lock: 0 }),
+        ),
+      ),
+    };
+    save();
+  }
+  return s.shop.l;
 };
 const gp = it => Math.round(itemPrice(it) * 1.6 * G.d.price);
-WIN.gear = st => ({
-  h: '兵',
-  t: '무기·방어구점',
-  cu: 1,
-  b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}<div class="stack">${getStock()
-    .map(
-      i =>
-        `<div class="li">${itemBox(i)}<div class="m"><b style="color:${RAR[i.r].c}">${itemName(i)}</b><div>${RAR[i.r].n} · 아이템 레벨 ${i.il}</div></div>${btn(`구매<br><span class="gd">${fmt(gp(i))}냥</span>`, 'b', i.u, 's', G.s.gold < gp(i))}</div>`,
-    )
-    .join('')}</div>`,
+WIN.gear = st => {
+  const tab = st.tab || 'weapon',
+    l = getStock().filter(i => catOf(i) === tab),
+    m = Math.max(1, Math.ceil((G.s.shop.t + SHOP.t * 1e3 - Date.now()) / 6e4));
+  return {
+    h: '兵',
+    t: '무기·방어구점',
+    cu: 1,
+    tabs: Object.entries(CATS),
+    tab,
+    b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}<p class="dim">${m}분 뒤 새 물건이 들어옵니다. 여러 개를 사서 강화하고, 남은 것은 합성 재료로 쓰세요.</p><div class="stack">${l
+      .sort((a, b) => b.r - a.r)
+      .map(
+        i =>
+          `<div class="li">${itemBox(i)}<div class="m"><b style="color:${RAR[i.r].c}">${itemName(i)}</b><div>${RAR[i.r].n} · ${i.wt ? WT[i.wt] : SLOTS[i.k]}</div></div>${btn(`구매<br><span class="gd">${fmt(gp(i))}냥</span>`, 'b', i.u, 's', G.s.gold < gp(i))}</div>`,
+      )
+      .join('') || '<p class="dim">다 팔렸습니다.</p>'}</div>`,
   f: btn('내 장비 팔기', 'bulk'),
-});
+  };
+};
 ACT['gear.b'] = u => {
   const l = getStock(),
     i = l.findIndex(x => x.u == u),
@@ -87,7 +103,8 @@ ACT['gear.b'] = u => {
   if (addItem(it, 1)) {
     G.s.gold -= g;
     l.splice(i, 1);
-    stock.sold = 1;
+    if (it.r >= 4) it.lock = 1;
+    save();
     sfx('coin');
   }
 };
@@ -304,7 +321,7 @@ on('talk', e => {
   } else open('friend', { e });
 });
 // ── 마을에서만 쓰는 창 ──
-const TOWNW = ['store', 'camp', 'siege', 'gear', 'forge', 'mend', 'temper', 'reuse', 'bulk', 'gacha', 'sect', 'merc', 'inn'],
+const TOWNW = ['store', 'camp', 'siege', 'gear', 'forge', 'mend', 'temper', 'fuse', 'bulk', 'gacha', 'sect', 'merc', 'inn'],
   townOnly = t => t && (TOWNW.includes(t.id) || (t.id === 'shop' && t.st.k !== 'friend') || t.st.npc);
 on('frame', () => {
   G.shop = !!townOnly(top());

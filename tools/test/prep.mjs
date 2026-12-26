@@ -5,6 +5,6 @@ export const prep=async(p,cls,lv0,real)=>{ await p.waitForFunction("window.__ok"
   window.M.place=(await import('/src/game/grid.js')).place; /* 개체를 옮길 때 쓴다. 좌표를 직접 바꾸면 둘레 찾기가 잠깐 어긋난다 */
   if(!globalThis.MIX){G.s.ord=[...M.BASE];G.s.den=0;M.setWorld(G.s.ord,0);M.go('r0');} /* 지역 레벨은 새 게임마다 섞인다. 시험은 기본 배치로 하고, 섞은 채로 보려면 MIX를 켠다 */
   if(!real)G.gfx.attach=(e)=>{e.m={root:{visible:true,position:{}},height:1.8,mat:{u:{}},dispose(){}}}; 0;
-  if(+lv0>1){while(G.s.lv<+lv0){G.s.xp=M.xpNeed(G.s.lv);M.gainXp(0);} for(const k of Object.keys(M.SLOTS)){const it=M.makeItem(+lv0,1,{kind:M.slotKind(k),wt:({paeng:'dao',dang:'dagger',jegal:'fan',namgung:'sword',moyong:'staff'})[cls]});it.e=4;G.s.eq[k]=it;} G.s.bag.hp1=300;G.s.bag.hp2=100;G.s.gold=lv0*lv0*300; M.calc();G.p.hp=G.p.maxhp;}
+  if(+lv0>1){while(G.s.lv<+lv0){G.s.xp=M.xpNeed(G.s.lv);M.gainXp(0);} for(const k of Object.keys(M.SLOTS)){const it=M.makeItem(1,{kind:M.slotKind(k),wt:({paeng:'dao',dang:'dagger',jegal:'fan',namgung:'sword',moyong:'staff'})[cls]});it.e=4;G.s.eq[k]=it;} G.s.bag.hp1=300;G.s.bag.hp2=100;G.s.gold=lv0*lv0*300; M.calc();G.p.hp=G.p.maxhp;}
  },[cls,lv0||1,real]);
 };
