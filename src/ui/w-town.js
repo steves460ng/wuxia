@@ -9,7 +9,7 @@ import { CLASSES } from '../data/skills.js';
 import { addItem, INVMAX } from '../game/bag.js';
 import { sfx } from '../core/audio.js';
 import { stash as storage, save } from '../game/save.js';
-import { STOREMAX, mins, ALLY, SHOP } from '../data/rules.js';
+import { STOREMAX, mins, ALLY, SHOP, REP } from '../data/rules.js';
 import { away } from './w-common.js';
 import { alive } from '../game/combat.js';
 import { mkAlly } from '../game/ents.js';
@@ -226,7 +226,7 @@ WIN.friend = st => {
     s = G.s,
     c = Math.round((80 + e.lv ** 2 * 2.5) * [1, 3, 8][e.rank]),
     hf = G.ents.some(x => x.tag === 'friend' && alive(x)),
-    ally = att(e.fac) >= 3000,
+    ally = att(e.fac) >= REP.ally,
     beast = 'wgbosvpd'.includes(SPECIES[e.sp]?.a);
   st.c = c;
   return {
@@ -234,7 +234,7 @@ WIN.friend = st => {
     t: e.name,
     cu: 1,
     sm: 1,
-    b: `<div class="li"><div class="th" style="width:72px;height:84px" data-th="${e.sp}"></div><div class="m"><b class="good">${F.n} · ${ally ? '동맹' : '우호'}</b><div>${beast ? '낮게 울며 곁을 맴돈다.' : `“${(st.l ||= pick(LINE))}”`}</div></div></div><div class="stack" style="margin-top:9px">${beast ? '' : `<button class="li" data-act="tr"><div class="m"><b>거래</b><div>${F.n} 물자를 25% 싸게 삽니다.</div></div></button>`}<button class="li" data-act="jo" ${hf || (s.gold < c && !ally) ? 'disabled' : ''}><div class="m"><b>동행 부탁 ${ally ? '<span class="good">무료</span>' : `<span class="gd">${fmt(c)}냥</span>`}</b><div>${hf ? '이미 동행이 있습니다.' : mins(ALLY.friend) + ' 동안 함께 싸웁니다.'}</div></div></button><button class="li" data-act="gi" ${s.bag.herb ? '' : 'disabled'}><div class="m"><b>공헌패 바치기 <span class="gd">보유 ${s.bag.herb || 0}</span></b><div>${F.n} 평판 +${Math.round(herbRep())} · ${FAC[RIVAL[e.fac]].n} 평판 하락</div></div></button>${e.post != null && ally ? `<button class="li" data-act="po"><div class="m"><b>거점 양도 요청</b><div>평판 800을 쓰고 이 거점을 넘겨받습니다.</div></div></button>` : ''}</div>`,
+    b: `<div class="li"><div class="th" style="width:72px;height:84px" data-th="${e.sp}"></div><div class="m"><b class="good">${F.n} · ${ally ? '동맹' : '우호'}</b><div>${beast ? '낮게 울며 곁을 맴돈다.' : `“${(st.l ||= pick(LINE))}”`}</div></div></div><div class="stack" style="margin-top:9px">${beast ? '' : `<button class="li" data-act="tr"><div class="m"><b>거래</b><div>${F.n} 물자를 25% 싸게 삽니다.</div></div></button>`}<button class="li" data-act="jo" ${hf || (s.gold < c && !ally) ? 'disabled' : ''}><div class="m"><b>동행 부탁 ${ally ? '<span class="good">무료</span>' : `<span class="gd">${fmt(c)}냥</span>`}</b><div>${hf ? '이미 동행이 있습니다.' : mins(ALLY.friend) + ' 동안 함께 싸웁니다.'}</div></div></button><button class="li" data-act="gi" ${s.bag.herb ? '' : 'disabled'}><div class="m"><b>공헌패 바치기 <span class="gd">보유 ${s.bag.herb || 0}</span></b><div>${F.n} 평판 +${Math.round(herbRep())} · ${FAC[RIVAL[e.fac]].n} 평판 하락</div></div></button>${e.post != null && ally ? `<button class="li" data-act="po"><div class="m"><b>거점 양도 요청</b><div>평판 ${REP.give}을 쓰고 이 거점을 넘겨받습니다.</div></div></button>` : ''}</div>`,
   };
 };
 Object.assign(ACT, {
@@ -244,7 +244,7 @@ Object.assign(ACT, {
   },
   'friend.jo': (_, st) => {
     const s = G.s;
-    if (att(st.e.fac) < 3000) {
+    if (att(st.e.fac) < REP.ally) {
       if (s.gold < st.c) return;
       s.gold -= st.c;
     }
@@ -273,7 +273,7 @@ Object.assign(ACT, {
   'friend.po': (_, st) => {
     const f = st.e.fac,
       i = st.e.post,
-      w = expelMsg(f, 800);
+      w = expelMsg(f, REP.give);
     if (w && !st.ok) {
       push('ask', {
         t: '거점을 넘겨받을까요?',
@@ -286,7 +286,7 @@ Object.assign(ACT, {
       });
       return false;
     }
-    addRep(f, -800, true);
+    addRep(f, -REP.give, true);
     G.s.posts[G.map.reg][i].o = 'player';
     G.s.posts[G.map.reg][i].g = 0;
     close();

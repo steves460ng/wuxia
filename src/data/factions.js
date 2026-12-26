@@ -1,5 +1,6 @@
 // 19개 세력(오대세가 5 · 구파일방 10 · 사대마교 4) × 크리쳐 15종(잡몹 8 · 정예 4 · 우두머리 3)
 // 체형 코드: m검객 r궁수/암기 c술사 t중갑 q자객 x의원 | w늑대 g호랑이 b곰 o멧돼지 s뱀 v맹금 p독충 z강시 k목인/석상 d용
+import { REP } from './rules.js';
 const F = (id, n, h, grp, c, wp, look, desc, mobs, elites, bosses) => ({ id, n, h, grp, c, wp, look, desc, sp: [...mobs, ...elites, ...bosses] });
 const L = [
 F('paeng','하북팽가','彭','세가',['#8c2f24','#3a1c18','#d8a24a'],'dao','armor','오호단문도로 북방을 호령하는 도법의 명가. 힘으로 말한다.',
@@ -101,6 +102,6 @@ export const RANK_NAME = ['', '정예', '우두머리'];
 export const RIVAL = { paeng: 'moyong', moyong: 'paeng', dang: 'cheongseong', cheongseong: 'dang', jegal: 'mudang', mudang: 'jegal', namgung: 'jongnam', sorim: 'gaebang', gaebang: 'sorim', gonryun: 'gongdong', gongdong: 'gonryun', hwasan: 'jongnam', jongnam: 'hwasan', ami: 'jeomchang', jeomchang: 'ami', cheonma: 'hyeol', hyeol: 'cheonma', bae: 'myeong', myeong: 'bae' };
 export const isDemon = f => FAC[f]?.grp === '마교';
 export const ATT = [ // 평판 단계
-  { min: 3000, n: '동맹', c: '#7fe0ff' }, { min: 500, n: '우호', c: '#7be07b' }, { min: -500, n: '중립', c: '#e8dcb8' }, { min: -1e9, n: '적대', c: '#ff6b5a' },
+  { min: REP.ally, n: '동맹', c: '#7fe0ff' }, { min: REP.friend, n: '우호', c: '#7be07b' }, { min: REP.foe, n: '중립', c: '#e8dcb8' }, { min: -1e9, n: '적대', c: '#ff6b5a' },
 ];
 export const attOf = v => ATT.find(a => v >= a.min);

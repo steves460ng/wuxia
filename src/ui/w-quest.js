@@ -63,7 +63,7 @@ WIN.book = st => {
       .concat([...DUNGEONS, ...DENS].filter(d => d.fac.includes(tab)).map(d => d.n));
   return {
     h: '獸',
-    t: `도감 ${tot} / 285`,
+    t: `도감 ${tot} / ${Object.keys(SPECIES).length}`,
     tabs: FACTIONS.map(f => [f.id, f.n]),
     tab,
     b: `<p>${F.desc} <span style="color:${a.c}">${a.n} ${Math.round(s.rep[tab])}</span></p><p class="dim">출몰지: ${where.join(', ')}</p><p class="dim">1 · 10 · 40회 처치할 때마다 원보를 받습니다.</p><div class="cards">${F.sp

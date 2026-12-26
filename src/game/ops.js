@@ -3,7 +3,7 @@ import { G, emit, log, toast } from '../core/g.js';
 import { josa, R, rint, chance, weighted, pick, clamp } from '../core/util.js';
 import { ST, RAR, GACHA, PITY, FORMS, PETS, CARD, makeItem, enhChance, safeEnh, isAcc, MAX_ENH, itemName, itemPrice, catOf, raise, axVal } from '../data/items.js';
 import { CLASSES } from '../data/skills.js';
-import { FUSE, MAKE } from '../data/rules.js';
+import { FUSE, MAKE, SYNTH } from '../data/rules.js';
 import { calc } from './stats.js';
 import { betterThan } from './bag.js';
 import { step } from './quest.js';
@@ -35,7 +35,7 @@ export function gacha(kind, n) {
   calc(); emit('bag'); save(); return { out };
 }
 export const dupes = (kind, r) => (kind === 'form' ? FORMS : PETS).filter(c => c.r === r).reduce((a, c) => a + Math.max(0, (G.s.cards[c.id] || 0) - 1), 0);
-export function synth(kind, r) { const s = G.s, L = kind === 'form' ? FORMS : PETS; if (dupes(kind, r) < 4 || r >= 5) return null; let k = 4; for (const c of L) if (c.r === r) while (k && s.cards[c.id] > 1) { s.cards[c.id]--; k--; } const up = R() < [.35, .3, .25, .18, .1][r], x = pick(L.filter(c => c.r === (up ? r + 1 : r))), nw = !s.cards[x.id]; s.cards[x.id] = (s.cards[x.id] || 0) + 1; calc(); if (up && r >= 2) emit('world', `${s.name}님이 합성으로 [${RAR[r + 1].n}] ${x.n} 획득!`); return { card: x, r: x.r, nw, up }; }
+export function synth(kind, r) { const s = G.s, L = kind === 'form' ? FORMS : PETS; if (dupes(kind, r) < SYNTH.n || r >= 5) return null; let k = SYNTH.n; for (const c of L) if (c.r === r) while (k && s.cards[c.id] > 1) { s.cards[c.id]--; k--; } const up = R() < SYNTH.up[r], x = pick(L.filter(c => c.r === (up ? r + 1 : r))), nw = !s.cards[x.id]; s.cards[x.id] = (s.cards[x.id] || 0) + 1; calc(); if (up && r >= 2) emit('world', `${s.name}님이 합성으로 [${RAR[r + 1].n}] ${x.n} 획득!`); return { card: x, r: x.r, nw, up }; }
 export const sellPrice = it => Math.round(itemPrice(it) * .3);
 export function sell(l) { const s = G.s; let g = 0; for (const it of l) { if (it.lock) continue; g += sellPrice(it); s.inv = s.inv.filter(x => x !== it); } s.gold += g; emit('bag'); return g; }
 export function buy(k, n, mul = 1) { const s = G.s, c = Math.round(ST[k].p * n * G.d.price * mul); if (s.gold < c) { toast('금화가 부족합니다', 'bad'); return false; } s.gold -= c; s.bag[k] = (s.bag[k] || 0) + n; emit('bag'); emit('sfx', 'coin'); return true; }

@@ -16,6 +16,9 @@ export const TRIAL = { t: 420, up: .005 };        // 비무대 제한 시간, �
 export const ALLY = { merc: 600, friend: 300 };   // 용병, 동행
 export const AWAY = { min: 5, max: 480 };         // 자리 비움 보상(분)
 export const AUTOSAVE = 20;
+// ── 평판 ──
+export const REP = { ally: 3000, friend: 500, foe: -500, min: -5000, max: 9999, castle: 600, post: 150, siege: 400, give: 800 }; // 동맹·우호의 시작과 적대의 끝, 가장 낮고 높은 값, 내 성과 거점 하나가 그 지역에서 더해 주는 값, 공성전을 걸 때 떨어지는 값, 거점을 넘겨받을 때 쓰는 값
+export const AID = { n: 4, squad: 2, up: .15, friends: 4 }; // 공성전 원군: 한 번에 오는 수, 용병 한 부대마다 느는 수와 능력, 우호 문파가 보태는 수의 한도
 // ── 그 밖 ──
 export const VAULT = 600;       // 성 금고에 쌓이는 최대 세금(분치)
 export const DEATHXP = .04;     // 영생모드에서 죽을 때 잃는 현재 레벨 경험치
@@ -30,6 +33,7 @@ export const SHARD = {
   lv: 50, // 위 평균의 기준이 되는 적의 레벨
   pow: 1.5, // 적의 레벨에 따라 느는 정도. 1보다 커야 낮은 지역만 도는 것이 이득이 되지 않는다
 };
+export const SYNTH = { n: 4, up: [.35, .3, .25, .18, .1] }; // 카드 합성: 드는 여분 카드, 등급마다의 승급 확률(일반부터 전설까지)
 export const MAKE = { // 대장장이의 제작과 드는 재료
   stone: { shard: SHARD.per },
   bwen: { stone: 1, wen: 1 },

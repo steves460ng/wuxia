@@ -1,6 +1,6 @@
 // 플레이 설명서(manual/index.html)를 게임 데이터에서 만든다. 사용: node tools/build-manual.mjs [--check]
 import { writeFileSync, readdirSync, readFileSync } from 'node:fs';
-import { DEEPLV, AWAY, DEATHXP, STOREMAX, FUSE, pc } from '../src/data/rules.js';
+import { DEEPLV, AWAY, DEATHXP, STOREMAX, FUSE, SYNTH, pc } from '../src/data/rules.js';
 import { REGIONS, DUNGEONS, DENS, NPCS, QUESTS, BASE, nth, hold } from '../src/data/world.js';
 import { FACTIONS, FAC, SPECIES, ATT, isDemon, RIVAL } from '../src/data/factions.js';
 import { CLASSES, STATS, SK, SECT_REQ, SECTS, HOUSE, taught, tierOf, EL, modText, MAX_SK } from '../src/data/skills.js';
@@ -124,7 +124,7 @@ ${ul(`<b>수리</b>는 금화로 합니다. 마을 대장장이에게 맡기며,
 sec('gacha', '뽑기, 화신과 영물', `<p>원보로 뽑습니다. 원보는 임무, 정예와 우두머리, 도감, 비무대에서 얻으며 <b>실제 결제는 없습니다.</b> 11회를 한꺼번에 뽑으면 10회 값이고, 마지막 하나는 희귀 이상입니다. ${PITY}회 안에 영웅 이상이 반드시 나옵니다.</p>
 ${tbl(['등급', '장비', '화신', '영물'], RAR.map((r, i) => [`<b style="color:${r.c}">${r.n}</b>`, rate(GACHA.gear, i), rate(GACHA.form, i), rate(GACHA.pet, i)]))}
 ${shots(['u_gacha', '뽑기 창'], ['u_pull', '11회 뽑기 결과'], ['u_card', '화신 목록'], ['u_syn', '합성'])}
-${ul(`<b>화신</b> ${FORMS.length}종. 고수의 모습으로 변신해 공격속도와 능력치가 오릅니다.`, `<b>영물</b> ${PETS.length}종. 함께 다니며 싸우고 능력치를 올려 줍니다.`, '<b>합성</b> 같은 등급의 여분 카드 4장으로 한 장을 만듭니다. 한 등급 위가 나올 확률은 일반부터 35·30·25·18·10%입니다.', '카드는 가지고만 있어도 공격력과 생명력이 조금씩 오릅니다.')}
+${ul(`<b>화신</b> ${FORMS.length}종. 고수의 모습으로 변신해 공격속도와 능력치가 오릅니다.`, `<b>영물</b> ${PETS.length}종. 함께 다니며 싸우고 능력치를 올려 줍니다.`, `<b>합성</b> 같은 등급의 여분 카드 ${SYNTH.n}장으로 한 장을 만듭니다. 한 등급 위가 나올 확률은 일반부터 ${SYNTH.up.map(v => +(v * 100).toFixed(1)).join('·')}%입니다.`, '카드는 가지고만 있어도 공격력과 생명력이 조금씩 오릅니다.')}
 ${fold('화신 목록', tbl(['등급', '이름', '오르는 능력'], FORMS.map(f => [`<b style="color:${RAR[f.r].c}">${RAR[f.r].n}</b>`, f.n, names(f.mods)])))}${fold('영물 목록', tbl(['등급', '이름', '오르는 능력'], PETS.map(f => [`<b style="color:${RAR[f.r].c}">${RAR[f.r].n}</b>`, f.n, names(f.mods)])))}`);
 sec('post', '거점과 쟁탈전', `<p>지역마다 서로군, 동로군, 중로군 거점이 있습니다. 세력끼리도 실시간으로 뺏고 빼앗깁니다.</p>${shots(['u_lmap', '지도에서 깃발 색으로 구분합니다'], ['u_post', '공성 모집관의 거점 관리'], ['u_war', '쟁탈전이 벌어진 거점'])}
 <h3>깃발 색</h3><p>지도와 거점 창의 깃발은 <b>나와의 관계</b>를 나타냅니다. 들판에 꽂힌 깃발에는 그곳을 차지한 세력의 한자가 적혀 있습니다.</p>

@@ -2,7 +2,7 @@
 import { near, place, put, add, drop, MAXRAD } from './grid.js';
 import { G, emit, log, toast } from '../core/g.js';
 import { clamp, dist, dist2, rnd, rint, R, chance, TAU, angDiff, pick } from '../core/util.js';
-import { SPECIES, FAC, isDemon } from '../data/factions.js';
+import { SPECIES, FAC, isDemon } from '../data/factions.js'; import { REP } from '../data/rules.js';
 import { creatureSpec, npcSpec, playerSpec } from '../gfx/models.js';
 import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, envenom, cc, after, zone, targets, buff } from './combat.js';
 import { isFriend, isFriendFac, att } from './faction.js';
@@ -21,8 +21,8 @@ export function mkMob(id, lv, x, z, o = {}) {
 }
 export function label(e) {
   if (e.kind === 'npc') { e.nameC = '#a8ffb8'; return; } if (e.side === 'P') { e.friendly = 1; e.nameC = '#8fd8ff'; e.title = e.title || FAC[e.fac]?.n; return; }
-  const v = att(e.fac), f = isFriend(e); if (e.friendly && !f && e.tgt == null) e.friendly = 0; e.friendly = f; e.nameC = e.war ? (f ? '#8dffa0' : '#ffb060') : f ? (v >= 3000 ? '#7fe0ff' : '#8dffa0') : v <= -500 || e.side === 'E' ? '#ff9080' : '#f2e6c8';
-  e.title = f ? `${FAC[e.fac].n} · ${v >= 3000 ? '동맹' : '우호'}`  : `Lv.${e.lv} ${FAC[e.fac].n}${isFriendFac(e.fac) && e.side !== 'E' && !e.war ? ' 이탈자' : ''}`; e.titleC = f ? '#9ae8a8' : '#c8b890';
+  const v = att(e.fac), f = isFriend(e); if (e.friendly && !f && e.tgt == null) e.friendly = 0; e.friendly = f; e.nameC = e.war ? (f ? '#8dffa0' : '#ffb060') : f ? (v >= REP.ally ? '#7fe0ff' : '#8dffa0') : v <= REP.foe || e.side === 'E' ? '#ff9080' : '#f2e6c8';
+  e.title = f ? `${FAC[e.fac].n} · ${v >= REP.ally ? '동맹' : '우호'}`  : `Lv.${e.lv} ${FAC[e.fac].n}${isFriendFac(e.fac) && e.side !== 'E' && !e.war ? ' 이탈자' : ''}`; e.titleC = f ? '#9ae8a8' : '#c8b890';
 }
 export function mkNpc(n) { const e = { id: nid++, kind: 'npc', npc: n, name: n.n, title: n.t, titleC: '#ffd880', fac: 'player', x: n.x, z: n.z, dir: n.dir || 0, hp: 1, maxhp: 1, rad: .5, st: 'idle', stT: 0, stD: 1, spec: npcSpec(n.look), atk: 0, def: 0, lv: 1, rank: 0 }; label(e); add(e); return e; }
 export function mkPlayer(x, z) { const s = G.s, p = G.p = { id: nid++, kind: 'player', side: 'P', name: s.name, title: `<${s.guild}>`, titleC: '#d8b8ff', nameC: '#ffffff', fac: 'player', x, z, dir: .7, hp: 0, mp: 0, rad: .42, st: 'idle', stT: 0, stD: 1, buffs: {}, cds: {}, lock: 0, atkCd: 0, cmd: null, target: null, rank: 0, lv: s.lv, inCombat: -99, shield: 0 }; add(p); return p; }
@@ -73,8 +73,8 @@ export function updMob(e, dt) {
     else if (e.troop) { const t = nearest(e, e.tgt ? 5 : 10); if (t) e.tgt = t; }
     else if (e.side === 'P') { if (!e.tgt) e.tgt = nearest(e, 11, e.post == null ? null : t => t.tgt === e || dist2(t.x, t.z, e.home.x, e.home.z) < 8); /* 거점 수비병은 제자리 둘레만 지킨다. 옆 사냥터의 적에게 끌려가 눌러앉지 않는다 */ const hd = dist2(e.x, e.z, e.home.x, e.home.z); if (hd > 14) e.tgt = null; if (e.post != null && !e.war && hd > 7) { e.tgt = null; e.back = 1; } /* 쟁탈전이 아니면 멀리 나가 싸우지 않고 돌아온다 */ }
     else if (e.war || e.side === 'E') { const t = nearest(e, 11); if (t && (!e.tgt || dist(e, t) < dist(e, e.tgt) - 2)) e.tgt = t; }
-    else if (e.friendly) { if (!e.tgt && dp < (att(e.fac) >= 3000 ? 17 : 11) && G.time - p.inCombat < 3) { const t = alive(p.target) && foe(p, p.target) ? p.target : nearest(e, 10, t => t.tgt?.side === 'P'); if (t) { e.tgt = t; if (R() < .25) say(e, pick([`${G.s.name} 대협, 돕겠소!`, '우리 벗을 건드리다니!', '협공합시다!', '물러서지 마시오!'])); } } }
-    else if (!e.tgt) { const v = att(e.fac), ag = e.rank || v <= -500 && e.lv > 4 || e.i % 3 === 0; if (ag && dp < (e.rank === 2 ? 8 : 6.2) && alive(p) && p.lv < e.lv + 14 && !(p.safe)) e.tgt = p; else if (ag) { const t = nearest(e, 6, t => t.kind === 'ally' || t.side === 'P'); if (t) e.tgt = t; } if (e.tgt) aggroPack(e, e.tgt); }
+    else if (e.friendly) { if (!e.tgt && dp < (att(e.fac) >= REP.ally ? 17 : 11) && G.time - p.inCombat < 3) { const t = alive(p.target) && foe(p, p.target) ? p.target : nearest(e, 10, t => t.tgt?.side === 'P'); if (t) { e.tgt = t; if (R() < .25) say(e, pick([`${G.s.name} 대협, 돕겠소!`, '우리 벗을 건드리다니!', '협공합시다!', '물러서지 마시오!'])); } } }
+    else if (!e.tgt) { const v = att(e.fac), ag = e.rank || v <= REP.foe && e.lv > 4 || e.i % 3 === 0; if (ag && dp < (e.rank === 2 ? 8 : 6.2) && alive(p) && p.lv < e.lv + 14 && !(p.safe)) e.tgt = p; else if (ag) { const t = nearest(e, 6, t => t.kind === 'ally' || t.side === 'P'); if (t) e.tgt = t; } if (e.tgt) aggroPack(e, e.tgt); }
     if (!mine && !e.troop && !e.war && e.side !== 'E' && dist2(e.x, e.z, e.home.x, e.home.z) > (e.rank === 2 ? 36 : 24)) { e.tgt = null; e.back = 1; }
     const f = isFriend(e); if (f !== !!e.friendly) { label(e); e.tgt = null; }
   }
