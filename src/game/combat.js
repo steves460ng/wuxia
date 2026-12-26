@@ -24,6 +24,8 @@ export const guards = i => G.ents.filter(e => e.post === i && alive(e));
 const proj = []; const later = []; export const after = (t, f) => later.push({ t, f }); export const clearCombat = () => { for (const p of proj) p.m.end(); proj.length = later.length = 0; zones.length = 0; }; const zones = [];
 // 마을은 안전지대: 몹은 들어오지 못하고, 안팎으로 서로 때리지 못한다
 export const haven = e => { const t = G.map.town; return !!t && dist2(e.x, e.z, t.x, t.z) < t.r; }; let havT = -99;
+// 보호막이 모두 막은 공격도 맞은 것으로 친다. 그러지 않으면 자동 사냥이 '때리지 못하는 적'으로 보고 외면하고, 적은 싸우는 중에 회복한다
+function touched(a, b, o) { b.lastHit = G.time; if (a.kind === 'player') { a.inCombat = G.time; if (!o.dot && !o.refl) a.dealt = G.time; } if (b.kind === 'player') { b.inCombat = G.time; if (a !== b) a.hitP = b.hurtT = G.time; } }
 export function damage(a, b, mult, o = {}) {
   if (!o.dot && a !== b && (a.kind === 'player' && b.kind === 'mob' && haven(a) || b.kind === 'player' && a.kind === 'mob' && haven(b))) { if (a.kind === 'player' && !(G.time >= havT && G.time - havT < 6)) { havT = G.time; toast('마을 안에서는 싸울 수 없습니다', 'bad'); } return 0; }
   if (!alive(b) || (a !== b && !o.force && !foe(a, b))) return 0; if (b.kind === 'player' && G.siege?.done) return 0; // 승패가 난 뒤 결과창을 보는 동안에는 다치지 않는다
@@ -34,7 +36,7 @@ export function damage(a, b, mult, o = {}) {
   if (pl && b.rank === 2) v *= 1 + d.bossd; if (b.kind === 'gate') v *= pl ? 1 : .8; const dl = (a.lv || 1) - (b.lv || 1); if (dl < -8) v *= Math.max(.25, 1 + (dl + 8) * .05); v = Math.max(1, Math.round(v * dmgK(a, b)));
   if (o.flat) v = Math.max(1, Math.round(o.flat));
   if (b.guard) v = Math.round(v * b.guard);
-  if (b.shield > 0) { const q = Math.min(b.shield, v); b.shield -= q; v -= q; if (b.kind === 'player') num(b, Math.round(q), 'shield'); if (b.shield <= 0) { delete b.buffs?.shield; } if (!v) return 0; }
+  if (b.shield > 0) { const q = Math.min(b.shield, v); b.shield -= q; v -= q; if (b.kind === 'player') num(b, Math.round(q), 'shield'); if (b.shield <= 0) { delete b.buffs?.shield; } if (!v) { touched(a, b, o); return 0; } }
   b.hp -= v; b.flash = 1; b.lastHit = G.time; b.lastBy = a; if (b.st === 'idle' && b.kind !== 'gate') setSt(b, 'hit', .25);
   num(b, fmt(v), b.kind === 'player' ? 'player' : o.dot ? 'dot' : a.kind !== 'player' ? 'ally' : crit ? (v > a.atk * 4 ? 'big' : 'crit') : o.skill ? 'skill' : 'hit');
   if (b.onHurt && !o.dot && !o.refl) b.onHurt(a, v); if (a.onHit && !o.refl) a.onHit(b, v);
@@ -54,7 +56,7 @@ export function addDot(a, b, m, dur, el) { if (!alive(b) || b.kind === 'gate') r
 export function cc(b, k, t) { if (!alive(b) || b.kind === 'gate') return; const q = b.rank === 2 ? .3 : b.rank ? .65 : 1; (b.cc ||= {})[k] = Math.max(b.cc[k] || 0, t * q); if (k === 'stun' || k === 'freeze') { if (b.st === 'atk' && b.rank < 2) setSt(b, 'idle'); } }
 export const stunned = e => e.cc && (e.cc.stun > 0 || e.cc.freeze > 0);
 export function setSt(e, s, d) { if (e.st === 'die') return; e.st = s; e.stT = 0; e.stD = d || .8; }
-export function buff(e, id, mods, dur, info = {}) { (e.buffs ||= {})[id] = { mods, t: dur, dur, ...info }; if (mods.shield) { e.shield = e.maxhp * mods.shield; } if (e.kind === 'player') { if (id !== 'x') { const m = { ...mods }; delete m.shield; e.buffs[id].mods = m; } calc(); } else if (e.base) applyMods(e); }
+export function buff(e, id, mods, dur, info = {}) { (e.buffs ||= {})[id] = { mods, t: dur, dur, ...info }; if (mods.shield) { e.shield = Math.max(e.shield || 0, e.maxhp * mods.shield); /* 남은 보호막이 더 두꺼우면 그대로 둔다 */ } if (e.kind === 'player') { if (id !== 'x') { const m = { ...mods }; delete m.shield; e.buffs[id].mods = m; } calc(); } else if (e.base) applyMods(e); }
 export function applyMods(e) { const m = {}; for (const k in e.buffs) for (const q in e.buffs[k].mods) m[q] = (m[q] || 0) + e.buffs[k].mods[q]; e.atk = e.base.atk * (1 + (m.atk || 0)); e.def = e.base.def * (1 + (m.def || 0)); e.asM = 1 + (m.aspd || 0); e.spd = e.base.spd * (1 + (m.spd || 0)); }
 export function dropBuff(e, id) { if (!e.buffs?.[id]) return; delete e.buffs[id]; if (id === 'form') emit('look'); if (e.kind === 'player') calc(); else if (e.base) applyMods(e); }
 // ── 투사체 ──
@@ -80,7 +82,7 @@ export function updStatus(e, dt) {
   if (e.cc) for (const k in e.cc) if ((e.cc[k] -= dt) <= 0) delete e.cc[k];
   e.fxTint = e.cc?.freeze > 0 ? [.55, .85, 1.5] : e.dots?.poison ? [.75, 1.25, .6] : e.cc?.slow > 0 ? [.8, .92, 1.2] : null;
   if (e.dots) for (const k in e.dots) { const d = e.dots[k]; d.t -= dt; if ((d.n -= dt) <= 0) { d.n += 1.5; damage(d.a, e, d.m, { dot: 1, el: d.el, flat: d.pc && e.maxhp * d.pc }); if (!e.dots) return; } if (d.t <= 0) delete e.dots[k]; }
-  if (e.buffs) for (const k in e.buffs) { const b = e.buffs[k]; if ((b.t -= dt) <= 0) { if (k === 'shield' || b.sh) e.shield = 0; dropBuff(e, k); } }
+  if (e.buffs) for (const k in e.buffs) { const b = e.buffs[k]; if ((b.t -= dt) <= 0) { dropBuff(e, k); if (b.sh && !Object.values(e.buffs).some(q => q.sh)) e.shield = 0; /* 다른 보호막 무공이 이어지고 있으면 남긴다 */ } }
 }
 // ── 무공 시전 ──
 export function skillInfo(id) { const k = SK[id], s = G.s.sk[id], st = G.d.st[k.st], lv = s?.lv || 1; return { k, lv, st, cap: skillCap(k, st), pow: skillPow(k, lv, st), cost: Math.round(k.mp * (1 + .035 * (lv - 1))), cd: (k.cd || 0) * SLOW * (1 - G.d.cdr) * (1 - Math.min(.2, lv * .008)) }; }
