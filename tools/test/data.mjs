@@ -21,6 +21,7 @@ export default async p => {
     M.go('r0'); bad('마을 사람: 자리', W.NPCS.filter(n => !G.map.npcs.some(m => m.k === n.k && Number.isFinite(m.x + m.z))).map(n => n.k));
     const s = G.s, q0 = s.q, err = []; W.QUESTS.forEach((q, i) => { s.q = { id: q.id, c: 0 }; try { const [a, b] = Q.qProg(); if (!Number.isFinite(a + b) || !q.n || !q.d || /undefined/.test(q.n + q.d)) err.push(i + ' ' + q.n); } catch (e) { err.push(i + ' ' + e.message); } }); s.q = q0; bad('임무: 진행과 글', err);
     const { QKIND } = await import('/src/game/quest-kind.js'), { RUN } = await import('/src/game/combat.js'); bad('임무: 모르는 종류', W.QUESTS.filter(q => !QKIND[q.t]).map(q => q.id + ' ' + q.t)); bad('무공: 모르는 종류', SKILLS.filter(k => !K.SKIND[k.t] || k.t !== 'passive' && !RUN[k.t]).map(k => k.id + ' ' + k.t));
+    const { TALK } = await import('/src/ui/w-town.js'); bad('마을 사람: 말을 걸면 하는 일', W.NPCS.filter(n => !TALK[n.k]).map(n => n.k)); bad('물건: 찾아갈 사람', Object.keys(ST).filter(k => ST[k].at && !W.NPCS.some(n => n.k === ST[k].at)));
     bad('임무: 이름이 겹침', dup(W.QUESTS.map(q => q.id)));
     bad('비무대: 상대와 특성', Array.from({ length: 100 }, (_, i) => T.floorInfo(i + 1)).filter(x => !SPECIES[x.sp] || x.tr.some(t => !T.TRAITS[t])).map(x => x.f));
     // 저장에 남는 이름과, 순서나 개수에서 나오는 구성

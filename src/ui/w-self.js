@@ -1,6 +1,7 @@
 // 가방 · 장비 · 강화 · 인물 · 무공 · 문파 · 뽑기 · 화신 창
 import { G, emit, toast, log } from '../core/g.js';
 import { fmt, esc, pct, josa } from '../core/util.js';
+import { NPCS } from '../data/world.js';
 import { RAR, SLOTS, ST, WT, isAcc, isStat, itemStats, itemScore, itemName, itemPrice, enhChance, safeEnh, MAX_ENH, GACHA, PITY, FORMS, PETS, CARD, slotKind, WT_CLASS, axVal, catOf, CATS } from '../data/items.js';
 import { CLASSES, STATS, SK, SKIND, SECTS, SECT_REQ, skillsOf, taught, tierOf, skillCap, skillPow, modText, EL } from '../data/skills.js';
 import { FAC, SPECIES } from '../data/factions.js';
@@ -20,7 +21,7 @@ const sortI = (a, b) => b.r - a.r || itemScore(b) - itemScore(a);
 // ── 가방 ──
 WIN.bag = st => { const s = G.s, tab = st.tab || 'eq'; let b;
   if (tab === 'eq') { const inv = [...s.inv].sort((a, c) => (betterThan(c) - betterThan(a)) || sortI(a, c)); b = `<h3>착용 장비</h3><div class="eqg">${Object.keys(SLOTS).map(k => `<div>${s.eq[k] ? itemBox(s.eq[k], { act: 'item' }) : `<div class="it" style="--rc:#4a3a24">${slotSvg(k)}</div>`}<small>${SLOTS[k]}</small></div>`).join('')}</div><h3>가방 ${s.inv.length} / ${INVMAX}</h3>${inv.length ? `<div class="inv">${inv.map(i => itemBox(i, { act: 'item', up: betterThan(i) })).join('')}</div>` : '<p class="dim">비어 있습니다. 사냥이나 뽑기로 장비를 모아 보세요.</p>'}`; }
-  else b = `<div class="stack">${Object.keys(ST).filter(k => s.bag[k] > 0).map(k => `<div class="li">${stackBox(k, s.bag[k])}<div class="m"><b>${ST[k].n}</b><div>${ST[k].d}</div></div>${['wen', 'aen', 'cen', 'bwen', 'baen', 'prot', 'shard', 'stone'].includes(k) ? '<span class="dim">대장장이</span>' : k === 'herb' ? '<span class="dim">문파 연락관</span>' : `<div class="row">${btn('사용', 'use', k, 's')}${k === 'manual' && s.bag[k] > 1 ? btn('모두', 'useall', k, 's') : ''}</div>`}</div>`).join('') || '<p class="dim">소모품이 없습니다.</p>'}</div>`;
+  else b = `<div class="stack">${Object.keys(ST).filter(k => s.bag[k] > 0).map(k => `<div class="li">${stackBox(k, s.bag[k])}<div class="m"><b>${ST[k].n}</b><div>${ST[k].d}</div></div>${ST[k].at ? `<span class="dim">${NPCS.find(n => n.k === ST[k].at).t}</span>` : `<div class="row">${btn('사용', 'use', k, 's')}${ST[k].all && s.bag[k] > 1 ? btn('모두', 'useall', k, 's') : ''}</div>`}</div>`).join('') || '<p class="dim">소모품이 없습니다.</p>'}</div>`;
   return { h: '囊', t: '가방', cu: 1, md: 1, tabs: [['eq', '장비'], ['st', '소모품']], tab, b, f: tab === 'eq' ? btn('최적 착용', 'best', '', 'pri') : '' }; }; WIN.bag.live = 1;
 ACT.item = u => { const it = find(u); if (it) { it.nw = 0; push('item', { u }); } return false; }; ACT.best = () => { equipBest(); }; ACT.bulk = () => { push('bulk'); return false; }; ACT.forge = () => { push('forge'); return false; };
 ACT.use = k => { useItem(k); if (k === 'ret' || k === 'tele') { open('bag', { tab: 'st' }); } }; ACT.useall = k => { while (G.s.bag[k] > 0 && useItem(k)); };
@@ -77,7 +78,7 @@ Object.assign(ACT, { 'fuse.pick': (u, st) => { st.u = u; st.m = null; st.msg = '
   } });
 // ── 제작 ──
 ACT.make = () => { push('make'); return false; };
-const unit = k => ['shard', 'stone'].includes(k) ? '개' : '장';
+const unit = k => ST[k].u || '장';
 WIN.make = () => {
   const s = G.s, has = k => s.bag[k] || 0, raw = [...new Set(Object.values(MAKE).flatMap(Object.keys))];
   return { h: '造', t: '제작', md: 1, b: `<div class="card" style="margin-bottom:8px"><b>가진 재료</b><div class="kv">${raw.map(k => `<span>${ST[k].n}</span><b>${fmt(has(k))}${unit(k)}</b>`).join('')}</div></div><div class="stack">${Object.entries(MAKE).map(([k, q]) => {

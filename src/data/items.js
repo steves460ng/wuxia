@@ -1,4 +1,5 @@
 import { SHARD } from './rules.js';
+import { CLASSES } from './skills.js';
 import { rint, rnd, pick, weighted, R, chance } from '../core/util.js';
 export const RAR = [
   { n: '일반', c: '#cfc8b8', m: 1, op: 0 }, { n: '고급', c: '#6fd36f', m: 1.18, op: 1 }, { n: '희귀', c: '#5aa8ff', m: 1.42, op: 2 },
@@ -7,7 +8,7 @@ export const SLOTS = { weapon: '무기', helm: '투구', armor: '갑옷', glove:
 export const slotKind = s => s === 'ring2' ? 'ring' : s;
 export const isAcc = k => k === 'neck' || k === 'ring' || k === 'belt';
 export const WT = { dao: '도', dagger: '비수', fan: '부채', sword: '검', staff: '지팡이' };
-export const WT_CLASS = { dao: 'paeng', dagger: 'dang', fan: 'jegal', sword: 'namgung', staff: 'moyong' };
+export const WT_CLASS = Object.fromEntries(Object.entries(CLASSES).map(([k, c]) => [c.wt, k]));
 const TIER = ['낡은', '강철', '만년한철', '명장의']; // 이름 앞말은 등급을 나타낸다. 전설과 신화는 고유한 이름을 쓴다
 const ANAME = { helm: ['두건', '투구'], armor: ['경갑', '전포'], glove: ['수갑', '장갑'], boots: ['가죽신', '전투화'], cape: ['망토', '피풍'], neck: ['목걸이', '염주'], ring: ['반지', '옥환'], belt: ['허리띠', '요대'] };
 const WNAME = { dao: ['유엽도', '대감도', '귀두도'], dagger: ['비수', '유엽비도', '자오침'], fan: ['철선', '학우선', '판관선'], sword: ['장검', '청강검', '연검'], staff: ['법장', '골장', '선장'] };
@@ -79,6 +80,7 @@ export const MAX_ENH = 15;
 export const catOf = it => it.k === 'weapon' ? 'weapon' : isAcc(it.k) ? 'acc' : 'armor';
 export const CATS = { weapon: '무기', armor: '방어구', acc: '장신구' };
 // 소모품
+// 소모품. heal·mana·buff는 마시는 것, at은 직접 쓰지 않고 찾아갈 사람(NPCS의 k), all은 한꺼번에 쓰기, u는 세는 말(없으면 장). 그 밖에 쓰면 하는 일은 act.js의 USE에 적는다
 export const ST = {
   hp1: { n: '금창약', h: '創', c: '#e0503c', p: 30, lv: 1, d: '생명력을 최대치의 12% + 60 회복', heal: [.12, 60] },
   hp2: { n: '대환단 조각', h: '還', c: '#ff7a3c', p: 160, lv: 20, d: '생명력을 최대치의 20% + 300 회복', heal: [.2, 300] },
@@ -88,18 +90,19 @@ export const ST = {
   brave: { n: '용맹단', h: '勇', c: '#d8a020', p: 600, lv: 15, d: '10분간 공격력·공격속도 증가', buff: { atk: .1, aspd: .12 }, dur: 600 },
   ret: { n: '귀환 부적', h: '歸', c: '#c9a0ff', p: 80, lv: 1, d: '현재 지역의 마을로 돌아간다' },
   tele: { n: '순간이동 부적', h: '移', c: '#8fd0ff', p: 40, lv: 1, d: '둘레의 무작위 위치로 피한다. 지도에서 이정표로 갈 때도 한 장씩 쓴다' },
-  wen: { n: '무기 강화 주문서', h: '武', c: '#ffd166', p: 15000, lv: 1, d: '무기를 +1 강화한다. +6 이후 실패 시 증발' },
-  aen: { n: '갑옷 강화 주문서', h: '甲', c: '#bfe3ff', p: 6000, lv: 1, d: '방어구를 +1 강화한다. +4 이후 실패 시 증발' },
-  cen: { n: '장신구 강화 주문서', h: '珠', c: '#ffb0e0', p: 12000, lv: 1, d: '장신구를 +1 강화한다. 처음부터 실패 시 증발' },
-  bwen: { n: '축복받은 무기 주문서', h: '祝', c: '#fff2a8', p: 0, d: '무기를 +1~+3 강화한다. +5에서 쓰면 안전 구간을 건너뛸 수 있다. +6부터는 +1' },
-  baen: { n: '축복받은 갑옷 주문서', h: '福', c: '#e8ffff', p: 0, d: '방어구를 +1~+3 강화한다. +3에서 쓰면 안전 구간을 건너뛸 수 있다. +4부터는 +1' },
-  prot: { n: '파멸 방지 부적', h: '護', c: '#ff8ad0', p: 0, d: '강화 실패 시 장비가 증발하지 않는다 (소모)' },
-  manual: { n: '무공 비급', h: '秘', c: '#ffc83d', p: 0, d: '무공 점수 1을 얻는다' },
-  shard: { n: '영석 조각', h: '片', c: '#7fd8ff', p: 0, d: `${SHARD.per}개를 모으면 대장장이가 영석으로 만들어 준다. 높은 지역의 적일수록 많이 떨군다` },
-  stone: { n: '영석', h: '靈', c: '#66b8ff', p: 0, d: '대장장이의 [제작]에서 축복 주문서와 파멸 방지 부적을 만든다' },
-  herb: { n: '문파 공헌패', h: '功', c: '#a8ffb0', p: 0, d: '문파 연락관에게 바쳐 평판 50을 얻는다. 적대 문파의 평판은 그만큼 떨어진다' },
+  wen: { n: '무기 강화 주문서', h: '武', c: '#ffd166', at: 'smith', p: 15000, lv: 1, d: '무기를 +1 강화한다. +6 이후 실패 시 증발' },
+  aen: { n: '갑옷 강화 주문서', h: '甲', c: '#bfe3ff', at: 'smith', p: 6000, lv: 1, d: '방어구를 +1 강화한다. +4 이후 실패 시 증발' },
+  cen: { n: '장신구 강화 주문서', h: '珠', c: '#ffb0e0', at: 'smith', p: 12000, lv: 1, d: '장신구를 +1 강화한다. 처음부터 실패 시 증발' },
+  bwen: { n: '축복받은 무기 주문서', h: '祝', c: '#fff2a8', at: 'smith', p: 0, d: '무기를 +1~+3 강화한다. +5에서 쓰면 안전 구간을 건너뛸 수 있다. +6부터는 +1' },
+  baen: { n: '축복받은 갑옷 주문서', h: '福', c: '#e8ffff', at: 'smith', p: 0, d: '방어구를 +1~+3 강화한다. +3에서 쓰면 안전 구간을 건너뛸 수 있다. +4부터는 +1' },
+  prot: { n: '파멸 방지 부적', h: '護', c: '#ff8ad0', at: 'smith', p: 0, d: '강화 실패 시 장비가 증발하지 않는다 (소모)' },
+  manual: { n: '무공 비급', h: '秘', c: '#ffc83d', all: 1, p: 0, d: '무공 점수 1을 얻는다' },
+  shard: { n: '영석 조각', h: '片', c: '#7fd8ff', at: 'smith', u: '개', p: 0, d: `${SHARD.per}개를 모으면 대장장이가 영석으로 만들어 준다. 높은 지역의 적일수록 많이 떨군다` },
+  stone: { n: '영석', h: '靈', c: '#66b8ff', at: 'smith', u: '개', p: 0, d: '대장장이의 [제작]에서 축복 주문서와 파멸 방지 부적을 만든다' },
+  herb: { n: '문파 공헌패', h: '功', c: '#a8ffb0', at: 'envoy', p: 0, d: '문파 연락관에게 바쳐 평판 50을 얻는다. 적대 문파의 평판은 그만큼 떨어진다' },
 };
-export const HEALS = ['hp1', 'hp2', 'hp3'];
+export const HEALS = Object.keys(ST).filter(k => ST[k].heal), BUFFS = Object.keys(ST).filter(k => ST[k].buff); // 약한 것부터
+export const KEEP = ['manual', 'prot', 'bwen', 'baen', 'wen', 'aen', 'cen', 'herb', 'stone', 'shard']; // 죽으면 절반을 유해에 남기는 것
 export function rollStack(rank) {
   const t = [{ k: 'hp1', w: 22, q: [1, 3] }, { k: 'mp1', w: 12, q: [1, 2] }, { k: 'aen', w: 7 }, { k: 'wen', w: 3.5 }, { k: 'cen', w: 2.5 }, { k: 'tele', w: 6 }, { k: 'haste', w: 5 }, { k: 'brave', w: 3 }, { k: 'herb', w: 5 }, { k: 'hp2', w: 7 }];
   if (rank) t.push({ k: 'bwen', w: rank * .5 }, { k: 'baen', w: rank * .8 }, { k: 'prot', w: rank * .15 }, { k: 'manual', w: rank * .6 }, { k: 'hp3', w: 4 });

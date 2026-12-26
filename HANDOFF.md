@@ -142,6 +142,23 @@
 
 **저장**: localStorage의 `wuxia.v1.*`를 쓴다. `slot0`~`slot2`가 인물, `own*`이 창 소유 표시, `storage`가 영생모드 공용 창고, `corpses`가 유해, `keys`가 단축키다. `newSave`와 `DEFSET`에 기본값을 더하면 옛 저장도 `load`에서 채워진다. 이미 있는 항목의 뜻을 바꾸면 옛 저장이 깨진다.
 
+### 콘텐츠를 더할 때 고칠 곳
+
+더한 뒤에는 `FIX=1 node tools/test/all.mjs data`로 새 이름을 적고 `data`, `saves`를 돌린다. 빠진 짝은 `data`가 알려 준다. 이미 있는 id와 번호는 바꾸지 않는다.
+
+| 더할 것 | 고칠 곳 |
+|---|---|
+| 임무 | `data/world.js`의 `QUESTS`에 한 줄. 새로운 종류면 `quest-kind.js`의 `QKIND`에도 한 줄 |
+| 무공 | `data/skills.js`에 안 쓴 번호 `i`로 한 줄, `ui/glyph.js`의 `SETS`에서 그 번호 자리에 그림. 새로운 종류면 `SKIND`와 `combat.js`의 `RUN` |
+| 물건 | `data/items.js`의 `ST`. 쓰면 하는 일이 있으면 `act.js`의 `USE`, 상점에 놓으려면 `w-town.js`의 `GOODS`, 떨어지게 하려면 `rollStack`, 유해에 남기려면 `KEEP`, 그림은 `ui/glyph.js` |
+| 화신과 영물 | `data/items.js`의 `FORMS`, `PETS` |
+| 마을 사람 | `data/world.js`의 `NPCS`(자리 `at` 포함)와 `w-town.js`의 `TALK` |
+| 비무대 특성 | `tower.js`의 `TRAITS`와 `TK`. `TK`에 더하면 백 층의 구성이 모두 바뀐다 |
+| 새로운 종류의 맵이나 싸움 | `mode.js`의 `MODE` |
+| 세력 | `data/factions.js`(속성, 적 15종)와 `RIVAL`, 사는 지역은 `data/world.js`의 `REGIONS`, 무공을 가르치면 `skills.js`의 `SECTS`나 `HOUSE`. 비무대에는 `tower.js`의 `BOSS`에 넣어야 나온다 |
+| 고를 수 있는 세가 | 위의 세력과 `skills.js`의 `CLASSES`(기본 공격과 겉모습 포함), 무기는 `items.js`의 `WT`와 그 이름표 |
+| 지역이나 던전 | 아직 수가 여덟과 아홉으로 고정된 곳이 많다. 먼저 그것부터 푼다(리팩토링 10, 미룸) |
+
 ## 작업 방법
 
 ```bash
@@ -262,6 +279,12 @@ node tools/test/all.mjs              # 전체 회귀 시험
 ## 변경 기록
 
 새 기록을 맨 위에 더한다. 자세한 내용은 [닫힌 이슈](https://github.com/steves460ng/wuxia/issues?q=is%3Aissue+is%3Aclosed)와 커밋에 있다.
+
+### 2026-12-26 · 리팩토링 9: 콘텐츠 정보를 본체에 모으기 (#180)
+- 세가, 세력, 물건, 마을 사람의 정보를 쓰는 곳에서 데이터로 옮겼다. 무엇을 더할 때 어디를 고치는지는 위의 "콘텐츠를 더할 때 고칠 곳"에 있다. `KEEP`은 `corpse.js`에서 `items.js`로 옮겼다.
+- 고친 버그: 귀환 부적을 써도 화면 아래의 개수가 바로 줄지 않았다.
+- 확인: `same`에 마을 사람 모두와 말하고 물건을 모두 쓰고 겉모습을 맞대는 장면을 더했다. 위의 버그 말고는 18개 장면이 고치기 전과 같다. 한 프레임의 처리 시간과 맵 열기 시간은 고치기 전과 비슷하다(들판 갱신 0.37 → 0.33ms, 맵 열기 0.9 → 0.8초, 재는 오차 안이다). 구조를 다듬은 것이라 더 빨라지지는 않았다.
+- 남은 것: 지역과 던전의 수를 푸는 10번은 새 지역을 만들 때 한다. 맵 열기 0.5~0.8초가 가장 긴 멈춤이다.
 
 ### 2026-12-26 · 리팩토링 8: 임무·무공·특성의 종류를 표로 (#179)
 - 임무 종류는 `QKIND`, 무공 종류는 `SKIND`·`RUN`·`HOLD`, 비무대 특성은 `TRAITS`에 한 줄씩 더하면 된다. 다른 파일의 조건문은 고치지 않는다.

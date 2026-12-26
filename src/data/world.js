@@ -64,19 +64,19 @@ export const mapInfo = id => {
   const span = (D.lv[1] - D.lv[0]) / nf;
   return { id, type: 'dungeon', den, apart: D.apart, reg: D.reg, n: `${D.n} ${fl + 1}층`, lv: [Math.round(D.lv[0] + span * fl), Math.round(D.lv[0] + span * (fl + 1))], D, floor: fl, last: fl === nf - 1, nf };
 };
-// 마을 NPC 역할 배치
+// 마을 사람. at은 마을 한가운데에서 떨어진 자리, dir은 보는 방향. 말을 걸면 여는 창은 w-town.js의 TALK에 같은 이름(k)으로 적는다
 export const NPCS = [
- { k:'potion', n:'만복', t:'잡화상', look:{ body:'light', c:['#6a8a4a','#3a3020','#e0c070'], hat:'cap' }, say:'금창약 떨어지면 저승길이라네. 넉넉히 사 가게.' },
- { k:'gear', n:'장팔', t:'무기·방어구 상인', look:{ body:'light', c:['#8a5a3a','#302018','#d0a060'], hat:'band', beard:1 }, say:'싸구려도 목숨값은 하지. 뭘 찾나?' },
- { k:'smith', n:'구야자의 후손', t:'대장장이', look:{ body:'rag', c:['#4a3a34','#2a2020','#ff9040'], hat:'bald', beard:1, weapon:'hammer' }, say:'깡! …터져도 내 탓은 하지 말게. 다 하늘의 뜻이야.' },
- { k:'store', n:'도평', t:'창고지기', look:{ body:'robe', c:['#4a5a7a','#28303c','#c0c8d8'], hat:'gat' }, say:'귀한 물건은 맡겨 두시오. 내 눈이 닿는 한 잃어버릴 일은 없소.' },
- { k:'tele', n:'운중자', t:'전송 술사', look:{ body:'robe', c:['#6a4a9a','#2a2040','#d0a0ff'], hat:'gat', beard:2, weapon:'staff' }, say:'천 리 길도 한 걸음이지. 어디로 보내줄까?' },
- { k:'envoy', n:'백리현', t:'문파 연락관', look:{ body:'robe', c:['#e8e4d8','#6a2a2a','#ffd060'], hat:'topknot', weapon:'sword' }, say:'문파와 세가의 문은 덕을 쌓은 자에게 열립니다.' },
- { k:'gacha', n:'금선랑', t:'천기 뽑기상', look:{ body:'robe', c:['#c04060','#401828','#ffd880'], hat:'hair', female:1, weapon:'fan' }, say:'오늘은 왠지… 신화가 나올 상이신데요?' },
- { k:'merc', n:'철무령', t:'용병대장', look:{ body:'armor', c:['#5a5a64','#2a2a30','#c04030'], hat:'helm', weapon:'spear' }, say:'돈만 내면 천마 목에도 창을 꽂아 드리지.' },
- { k:'siege', n:'교위 한충', t:'공성 모집관', look:{ body:'armor', c:['#7a2a24','#2a1814','#e0b050'], hat:'helm', beard:1, weapon:'spear' }, say:'군량이 있어야 군사가 모이고, 군사가 있어야 성문이 열리오.' },
- { k:'bounty', n:'포두 엄정', t:'현상금 관리', look:{ body:'light', c:['#2a3a5a','#181c28','#e0b040'], hat:'gat', weapon:'dao' }, say:'의뢰는 산더미, 사람은 모자라지.' },
- { k:'inn', n:'월향', t:'객잔 주인', look:{ body:'robe', c:['#a05a6a','#4a2830','#ffe0b0'], hat:'hair', female:1 }, say:'한숨 자고 가세요. 잃은 기억도 돌아온답니다.' },
+ { k:'potion', n:'만복', t:'잡화상', at:[-5.6,-3], look:{ body:'light', c:['#6a8a4a','#3a3020','#e0c070'], hat:'cap' }, say:'금창약 떨어지면 저승길이라네. 넉넉히 사 가게.' },
+ { k:'gear', n:'장팔', t:'무기·방어구 상인', at:[5.6,-3.3], look:{ body:'light', c:['#8a5a3a','#302018','#d0a060'], hat:'band', beard:1 }, say:'싸구려도 목숨값은 하지. 뭘 찾나?' },
+ { k:'smith', n:'구야자의 후손', t:'대장장이', at:[9.5,6.4], look:{ body:'rag', c:['#4a3a34','#2a2020','#ff9040'], hat:'bald', beard:1, weapon:'hammer' }, say:'깡! …터져도 내 탓은 하지 말게. 다 하늘의 뜻이야.' },
+ { k:'store', n:'도평', t:'창고지기', at:[-9.5,-5.6], look:{ body:'robe', c:['#4a5a7a','#28303c','#c0c8d8'], hat:'gat' }, say:'귀한 물건은 맡겨 두시오. 내 눈이 닿는 한 잃어버릴 일은 없소.' },
+ { k:'tele', n:'운중자', t:'전송 술사', at:[0,-1.6], look:{ body:'robe', c:['#6a4a9a','#2a2040','#d0a0ff'], hat:'gat', beard:2, weapon:'staff' }, say:'천 리 길도 한 걸음이지. 어디로 보내줄까?' },
+ { k:'envoy', n:'백리현', t:'문파 연락관', at:[-3.6,-6.4], look:{ body:'robe', c:['#e8e4d8','#6a2a2a','#ffd060'], hat:'topknot', weapon:'sword' }, say:'문파와 세가의 문은 덕을 쌓은 자에게 열립니다.' },
+ { k:'gacha', n:'금선랑', t:'천기 뽑기상', at:[3.6,-6.2], look:{ body:'robe', c:['#c04060','#401828','#ffd880'], hat:'hair', female:1, weapon:'fan' }, say:'오늘은 왠지… 신화가 나올 상이신데요?' },
+ { k:'merc', n:'철무령', t:'용병대장', at:[-9.6,7.6], dir:1.2, look:{ body:'armor', c:['#5a5a64','#2a2a30','#c04030'], hat:'helm', weapon:'spear' }, say:'돈만 내면 천마 목에도 창을 꽂아 드리지.' },
+ { k:'siege', n:'교위 한충', t:'공성 모집관', at:[-4.5,9.2], look:{ body:'armor', c:['#7a2a24','#2a1814','#e0b050'], hat:'helm', beard:1, weapon:'spear' }, say:'군량이 있어야 군사가 모이고, 군사가 있어야 성문이 열리오.' },
+ { k:'bounty', n:'포두 엄정', t:'현상금 관리', at:[9.8,0.6], look:{ body:'light', c:['#2a3a5a','#181c28','#e0b040'], hat:'gat', weapon:'dao' }, say:'의뢰는 산더미, 사람은 모자라지.' },
+ { k:'inn', n:'월향', t:'객잔 주인', at:[-9.8,0.2], dir:1.2, look:{ body:'robe', c:['#a05a6a','#4a2830','#ffe0b0'], hat:'hair', female:1 }, say:'한숨 자고 가세요. 잃은 기억도 돌아온답니다.' },
 ];
 // 주 임무. 지역과 던전이 나오는 임무는 지금 배치에서 그 차례인 곳을 가리킨다
 const land = k => nth(k).n.split(' ').at(-1), dun = (id, k, rw, D = () => hold(k)) => ({ id, get n() { return D().q; }, get d() { const d = D(); return `${d.n} 최하층의 ${d.id[0] === 'm' ? '주인을' : '우두머리를'} 처치하자. 권장 레벨은 ${wantLv(d)} 이상이다.`; }, t: 'dungeon', get k() { return D().id; }, c: 1, rw });

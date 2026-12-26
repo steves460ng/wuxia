@@ -5,7 +5,7 @@ import { setAuto, setSpot, dropSpot, setGoal, setBack, setErrand } from './auto.
 import { G, emit, log, toast } from '../core/g.js';
 import { dist, dist2, rnd, R, TAU, fmt } from '../core/util.js';
 import { SK, SKIND, onSelf } from '../data/skills.js';
-import { ST, HEALS } from '../data/items.js'; import { RESPAWN } from '../data/rules.js';
+import { ST, HEALS, BUFFS } from '../data/items.js'; import { RESPAWN } from '../data/rules.js';
 import { guards, alive, foe, setSt, cast, canCast } from './combat.js';
 import { isFriend, isFriendFac } from './faction.js';
 import { sfx } from '../core/audio.js';
@@ -16,7 +16,7 @@ export function autoPot(p) {
   const s = G.s, A = prof(), run = A.flee !== 'none';
   // 위급하면 귀환: 회복약으로도 버티지 못할 때 부적으로 빠져나온다
   const scary = run && G.ents.some(e => e.tgt === p && alive(e) && (e.rank === 2 ? !want(e, p) || e.lv > p.lv : e.rank === 1 && danger(e) > cap_(p))); if (G.auto && run && !p.warp && p.hp < p.maxhp * (scary ? Math.min(.8, A.fleeAt + .25) : A.fleeAt) && mode().roam && !inTown()) { const w = A.flee === 'tele' ? 'tele' : 'ret'; const k = !hunted(p) ? null : s.bag[w] ? w : s.bag.ret ? 'ret' : s.bag.tele ? 'tele' : null; if (k) { const at = spotAt(); toast(k === 'ret' ? '위급하여 마을로 귀환했습니다' : '위급하여 몸을 피했습니다', 'bad'); useItem(k); if (k === 'tele') p.rest = 1; else setErrand(1); fled(at, k === 'tele'); return; } }
-  if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; } if (G.auto && s.set.autoRet && mode().roam && !p.warp && !inTown() && s.bag.ret > 0) { const why = errand(p); if (why) { const at = spotAt(); toast(`${why} 마을에 다녀옵니다`, 'bad'); useItem('ret'); setBack(at); setErrand(1); return; } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of ['haste', 'brave']) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
+  if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; } if (G.auto && s.set.autoRet && mode().roam && !p.warp && !inTown() && s.bag.ret > 0) { const why = errand(p); if (why) { const at = spotAt(); toast(`${why} 마을에 다녀옵니다`, 'bad'); useItem('ret'); setBack(at); setErrand(1); return; } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of BUFFS) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
 // 위급해서 귀환했으면 회복한 뒤 있던 자리로 돌아간다. 5분 안에 세 번 쫓겨 오면 버거운 곳으로 보고 그만둔다
 // 사냥 자리: 자동을 켠 곳이다. 이 둘레만 걸어 다니며 보이는 적을 잡는다. 순간이동은 피신과 보급에서 돌아올 때만 한다
 export const SIGHT = 15; const ROAM = 16, LEASH = 26;

@@ -1,5 +1,6 @@
 // 절차 생성 캐릭터: 부품을 하나의 스킨 메시로 합쳐 개체당 드로콜 1회로 그린다.
 import * as THREE from 'three';
+import { CLASSES } from '../data/skills.js';
 import { vnoise, clamp, smooth, lerp, TAU, rng } from '../core/util.js';
 import { shade, mix } from './textures.js';
 import { FAC } from '../data/factions.js';
@@ -350,9 +351,8 @@ export function creatureSpec(sp) {
   let hat = r === 2 ? (demon ? (a === 't' ? 'helm' : fem ? 'hair' : 'mask') : f.look === 'monk' ? 'bald' : look === 'armor' ? 'helm' : 'crown') : a === 'q' ? 'hood' : fem ? 'hair' : demon && r ? 'mask' : LOOKHAT[look][h % LOOKHAT[look].length]; if (fem && hat !== 'hood') hat = 'hair'; if (/탈|무격/.test(nm)) hat = 'mask';
   return { type: 'human', body: look, c, hat, weapon: wp, female: fem ? 1 : 0, cape: r === 2 || (r === 1 && a !== 'c') ? (demon ? '#4a0c14' : c2) : undefined, beard: !fem && hat !== 'mask' && hat !== 'hood' ? (r === 2 ? (h % 2 ? 2 : 1) : /노|도인|진인|의/.test(nm) ? 2 : h % 4 === 0 ? 1 : 0) : 0, skin: SKIN[h % 4], eye, rank: r, big, glow: r === 2 ? c3 : undefined, hairC: r === 2 && h % 2 ? '#d8d4cc' : undefined, scale };
 }
-const CLOOK = { paeng: 'armor', dang: 'light', jegal: 'robe', namgung: 'armor', moyong: 'fur' }, CHAT = { paeng: 'helm', dang: 'band', jegal: 'crown', namgung: 'topknot', moyong: 'wild' };
 export function playerSpec(cls, gender, o = {}) {
-  const f = FAC[cls], t = o.tier || 0, glow = o.enh >= 10 ? '#ff5a3a' : o.enh >= 9 ? '#c06aff' : o.enh >= 7 ? '#5ab0ff' : o.rar >= 5 ? '#ffc83d' : o.rar >= 4 ? '#c77dff' : undefined;
-  return { type: 'human', body: CLOOK[cls], c: f.c, hat: gender ? 'hair' : CHAT[cls], weapon: f.wp, female: gender ? 1 : 0, cape: (o.cape ?? 1) ? mix(f.c[1], f.c[2], .12) : undefined, skin: '#e8bc96', glow, big: t >= 2 ? 1 : 0, scale: 1.05, hairC: cls === 'jegal' ? '#2a2430' : undefined };
+  const f = FAC[cls], C = CLASSES[cls], t = o.tier || 0, glow = o.enh >= 10 ? '#ff5a3a' : o.enh >= 9 ? '#c06aff' : o.enh >= 7 ? '#5ab0ff' : o.rar >= 5 ? '#ffc83d' : o.rar >= 4 ? '#c77dff' : undefined;
+  return { type: 'human', body: C.body, c: f.c, hat: gender ? 'hair' : C.hat, weapon: f.wp, female: gender ? 1 : 0, cape: (o.cape ?? 1) ? mix(f.c[1], f.c[2], .12) : undefined, skin: '#e8bc96', glow, big: t >= 2 ? 1 : 0, scale: 1.05, hairC: C.hairC };
 }
 export const npcSpec = l => ({ type: 'human', skin: '#e2b48c', scale: 1, hat: 'topknot', ...l });

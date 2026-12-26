@@ -2,6 +2,7 @@
 import { mode } from './mode.js';
 import { G, toast, emit } from '../core/g.js';
 import { ST, HEALS } from '../data/items.js';
+import { CLASSES } from '../data/skills.js';
 import { alive, heal, buff, setSt } from './combat.js';
 import { POTCD } from './tempo.js';
 import { part, ring, pillar, burst, decal } from '../gfx/fx.js';
@@ -9,12 +10,38 @@ import { num } from '../gfx/overlay.js';
 import { fmt, dist2 } from '../core/util.js';
 import { sfx } from '../core/audio.js';
 import { forget } from './auto.js';
-export const ranged = () => ['dang', 'jegal', 'moyong'].includes(G.s.cls) && !G.p.buffs.form;
+export const ranged = () => !!CLASSES[G.s.cls].shot && !G.p.buffs.form;
 export const atkRange = () => (ranged() ? G.d.range : 2);
+// 약이 아닌 물건을 쓰면 하는 일. 쓰지 못하면 알리고 false. 한 장을 줄이는 것은 useItem이 하고, 돌려준 것이 함수면 줄인 뒤에 부른다
+const here = () => {
+  if (!mode().roam) toast('여기서는 사용할 수 없습니다', 'bad');
+  return mode().roam;
+};
+const USE = {
+  ret() {
+    if (!here()) return false;
+    if (inTown()) {
+      toast('이미 마을입니다');
+      return false;
+    }
+    return () => emit('go', 'r' + G.map.reg, 'town');
+  },
+  tele(p) {
+    if (!here() || p.warp) return false; // 떠나는 중에 또 누르면 부적만 사라진다
+    warp(...G.map.random(20, p.x, p.z, 60));
+    return true;
+  },
+  manual(p, s) {
+    s.sp++;
+    toast('무공 점수 +1', 'good');
+    return true;
+  },
+};
 export function useItem(k, quiet) {
   const s = G.s,
     p = G.p,
     it = ST[k];
+  let done;
   if (!s.bag[k] || !alive(p)) return false;
   if (p.cds['i' + k] > 0) return false;
   if (it.heal) {
@@ -31,33 +58,11 @@ export function useItem(k, quiet) {
     ring(p.x, p.z, 1.6, it.c);
     num(p, it.n, 'name');
     sfx('buff');
-  } else if (k === 'ret') {
-    if (!mode().roam) {
-      toast('여기서는 사용할 수 없습니다', 'bad');
-      return false;
-    }
-    if (inTown()) {
-      toast('이미 마을입니다');
-      return false;
-    }
-    s.bag[k]--;
-    emit('used', k);
-    emit('go', 'r' + G.map.reg, 'town');
-    return true;
-  } else if (k === 'tele') {
-    if (!mode().roam) {
-      toast('여기서는 사용할 수 없습니다', 'bad');
-      return false;
-    }
-    if (p.warp) return false; // 떠나는 중에 또 누르면 부적만 사라진다
-    warp(...G.map.random(20, p.x, p.z, 60));
-  } else if (k === 'manual') {
-    s.sp++;
-    toast('무공 점수 +1', 'good');
-  } else return false;
+  } else if (!(done = USE[k]?.(p, s))) return false;
   s.bag[k]--;
   emit('bag');
   emit('used', k);
+  if (typeof done === 'function') done();
   return true;
 }
 export const inTown = () => {

@@ -294,32 +294,30 @@ Object.assign(ACT, {
     return false;
   },
 });
+// 말을 걸면 하는 일. a는 창에 줄 인사말, e는 그 사람. 새 사람은 data/world.js의 NPCS에 더하고 여기에 한 줄을 더한다
+export const TALK = {
+  potion: a => open('shop', { k: 'potion', ...a }),
+  smith: a => open('shop', { k: 'smith', ...a }),
+  gear: a => open('gear', a),
+  store: () => open('store'),
+  siege: a => open('camp', a),
+  tele: (a, e) => {
+    open('map', { tab: 'world', npc: 1, r: e.want });
+    e.want = undefined;
+  },
+  envoy: () => open('sect'),
+  gacha: () => open('gacha'),
+  merc: a => open('merc', a),
+  bounty: () => open('quest', { tab: 'b', npc: 1 }),
+  inn: a => open('inn', a),
+  corpse: (a, e) => open('corpse', { id: e.npc.c.id }),
+  gate: () => (G.s.castle[G.map.reg].o === 'player' ? open('realm') : toast('공성전은 마을의 공성 모집관에게 신청하세요')),
+};
 on('talk', e => {
   if (e.kind === 'npc') {
-    const n = e.npc,
-      k = n.k,
-      a = { say: n.say };
+    const n = e.npc;
     say(e, n.say);
-    (
-      ({
-        potion: () => open('shop', { k: 'potion', ...a }),
-        smith: () => open('shop', { k: 'smith', ...a }),
-        gear: () => open('gear', a),
-        store: () => open('store'),
-        siege: () => open('camp', a),
-        tele: () => {
-          open('map', { tab: 'world', npc: 1, r: e.want });
-          e.want = undefined;
-        },
-        envoy: () => open('sect'),
-        gacha: () => open('gacha'),
-        merc: () => open('merc', a),
-        bounty: () => open('quest', { tab: 'b', npc: 1 }),
-        inn: () => open('inn', a),
-        corpse: () => open('corpse', { id: n.c.id }),
-        gate: () => (G.s.castle[G.map.reg].o === 'player' ? open('realm') : toast('공성전은 마을의 공성 모집관에게 신청하세요')),
-      })[k] || (() => {})
-    )();
+    TALK[n.k]?.({ say: n.say }, e);
   } else open('friend', { e });
 });
 // ── 마을에서만 쓰는 창 ──

@@ -1,19 +1,20 @@
 // 무공 데이터. t: 유형 / st: 위력과 최대 성취를 결정하는 스탯 / m: 공격력 배수 / r: 사거리 / a: 반경 / req: 필요 레벨(내 세가). 다른 세가와 문파의 무공은 단계(tierOf)마다 평판이 필요하다
 export const STATS = { str: ['근력', '근접 공격력'], dex: ['신법', '암기 공격력 · 치명 · 회피 · 공격속도'], con: ['체질', '생명력 · 방어력'], int: ['오성', '술법 공격력 · 최대 내력'], wis: ['심성', '내력 회복 · 치유량 · 자연지기'], cha: ['위엄', '평판 획득 · 거래가 · 동료의 힘'] };
+// el 기본 공격의 속성, shot 원거리로 던지는 것(없으면 근접), spark 맞을 때 튀는 빛, sub 자동 분배에서 다섯에 하나를 받는 능력치, body·hat·hairC 겉모습(hat은 남자)
 export const CLASSES = {
-  paeng: { n: '하북팽가', job: '도객', like: '기사', main: 'str', wt: 'dao', range: 1.9, as: 1.15, base: { str: 18, dex: 12, con: 18, int: 8, wis: 9, cha: 10 }, hp: 1.3, mp: .7, def: 1.2, d: '두꺼운 갑주와 거대한 도(刀)로 전열을 부수는 근접 전사. 가장 튼튼하고 다루기 쉽다.' },
-  dang: { n: '사천당가', job: '암기술사', like: '요정', main: 'dex', wt: 'dagger', range: 7.5, as: .95, base: { str: 9, dex: 19, con: 12, int: 11, wis: 12, cha: 12 }, hp: .95, mp: 1, def: .9, d: '비도와 독으로 다가오기 전에 끝내는 원거리 딜러. 중독과 다중 투척이 특기.' },
-  jegal: { n: '제갈세가', job: '술사', like: '마법사', main: 'int', wt: 'fan', range: 7, as: 1.35, base: { str: 7, dex: 11, con: 11, int: 20, wis: 16, cha: 10 }, hp: .85, mp: 1.5, def: .8, d: '부채 하나로 천뢰와 화염을 부리는 광역 술사. 몸은 약하지만 화력은 최강.' },
-  namgung: { n: '남궁세가', job: '검협', like: '성기사', main: 'str', wt: 'sword', range: 1.9, as: 1.1, base: { str: 16, dex: 12, con: 15, int: 10, wis: 14, cha: 14 }, hp: 1.15, mp: 1, def: 1.15, d: '창궁의 검기와 호신강기, 회복을 겸비한 만능 검사. 동료와 함께할 때 더 강하다.' },
-  moyong: { n: '모용세가', job: '수신술사', like: '드루이드', main: 'wis', wt: 'staff', range: 5.5, as: 1.2, base: { str: 12, dex: 12, con: 14, int: 13, wis: 18, cha: 14 }, hp: 1.05, mp: 1.2, def: 1, d: '늑대를 부리고 곰으로 화신하며 자연의 기로 치유하는 변신술사. 소환과 지속전의 달인.' },
+  paeng: { n: '하북팽가', job: '도객', like: '기사', main: 'str', wt: 'dao', range: 1.9, as: 1.15, base: { str: 18, dex: 12, con: 18, int: 8, wis: 9, cha: 10 }, hp: 1.3, mp: .7, def: 1.2, el: 'gold', sub: 'con', body: 'armor', hat: 'helm', d: '두꺼운 갑주와 거대한 도(刀)로 전열을 부수는 근접 전사. 가장 튼튼하고 다루기 쉽다.' },
+  dang: { n: '사천당가', job: '암기술사', like: '요정', main: 'dex', wt: 'dagger', range: 7.5, as: .95, base: { str: 9, dex: 19, con: 12, int: 11, wis: 12, cha: 12 }, hp: .95, mp: 1, def: .9, el: 'poison', shot: 'dagger', spark: 'poison', sub: 'int', body: 'light', hat: 'band', d: '비도와 독으로 다가오기 전에 끝내는 원거리 딜러. 중독과 다중 투척이 특기.' },
+  jegal: { n: '제갈세가', job: '술사', like: '마법사', main: 'int', wt: 'fan', range: 7, as: 1.35, base: { str: 7, dex: 11, con: 11, int: 20, wis: 16, cha: 10 }, hp: .85, mp: 1.5, def: .8, el: 'fire', shot: 'orb', sub: 'wis', body: 'robe', hat: 'crown', hairC: '#2a2430', d: '부채 하나로 천뢰와 화염을 부리는 광역 술사. 몸은 약하지만 화력은 최강.' },
+  namgung: { n: '남궁세가', job: '검협', like: '성기사', main: 'str', wt: 'sword', range: 1.9, as: 1.1, base: { str: 16, dex: 12, con: 15, int: 10, wis: 14, cha: 14 }, hp: 1.15, mp: 1, def: 1.15, el: 'sword', sub: 'wis', body: 'armor', hat: 'topknot', d: '창궁의 검기와 호신강기, 회복을 겸비한 만능 검사. 동료와 함께할 때 더 강하다.' },
+  moyong: { n: '모용세가', job: '수신술사', like: '드루이드', main: 'wis', wt: 'staff', range: 5.5, as: 1.2, base: { str: 12, dex: 12, con: 14, int: 13, wis: 18, cha: 14 }, hp: 1.05, mp: 1.2, def: 1, el: 'nature', shot: 'orb', sub: 'cha', body: 'fur', hat: 'wild', d: '늑대를 부리고 곰으로 화신하며 자연의 기로 치유하는 변신술사. 소환과 지속전의 달인.' },
 };
-// i는 무공의 번호다. id(세력_번호)가 저장에 남고 그림(glyph.js)도 번호로 찾으므로, 순서를 바꾸거나 사이에 끼워도 있던 번호는 고치지 않는다. 새 무공은 안 쓴 번호를 받는다
 // 무공의 종류. n 이름, self 상대 없이 쓴다, melee 몸으로 친다(동작과 소리), gate 자동 사냥이 성문에도 쓴다, min 가장 짧은 사거리, free 상대가 없어도 쓴다, snd 소리. 하는 일은 combat.js의 RUN, 자동 사냥이 아끼는 때는 hunt.js의 HOLD에 같은 이름으로 적는다
 export const SKIND = {
   hit: { n: '단일 근접', melee: 1, gate: 1, min: 2.2 }, cone: { n: '전방 부채꼴', melee: 1, gate: 1 }, nova: { n: '주위 광역', melee: 1, self: 1 }, proj: { n: '투사체' }, aoe: { n: '지정 광역' }, chain: { n: '연쇄' },
   dash: { n: '돌진', melee: 1 }, blink: { n: '회피 이동', free: 1 }, buff: { n: '강화', self: 1, snd: 'buff' }, heal: { n: '치유', self: 1, snd: 'buff' }, summon: { n: '소환', self: 1 }, passive: { n: '상시' },
 };
 export const onSelf = k => !!SKIND[k.t].self || k.t === 'aoe' && k.r === 0; // 내 둘레에 쓰는가
+// i는 무공의 번호다. id(세력_번호)가 저장에 남고 그림(glyph.js)도 번호로 찾으므로, 순서를 바꾸거나 사이에 끼워도 있던 번호는 고치지 않는다. 새 무공은 안 쓴 번호를 받는다
 const S = (own, rows) => rows.map(r => ({ id: own + '_' + r.i, own, ...r }));
 const P = (i, n, h, st, req, mods, d) => ({ i, n, h, t: 'passive', st, req, mods, d });
 export const SKILLS = [

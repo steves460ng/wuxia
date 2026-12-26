@@ -192,23 +192,7 @@ export function field(id) {
     m.add(k, tx + x, tz + z, { r: 0, br: 0.6 });
   m.add('paifang', tx, tz + 15, { r: 0 });
   for (const x of [-2.6, -1.35, 1.35, 2.6]) m.block(tx + x, tz + 15, 0.5);
-  const NP = {
-    potion: [-5.6, -3],
-    gear: [5.6, -3.3],
-    smith: [9.5, 6.4],
-    store: [-9.5, -5.6],
-    siege: [-4.5, 9.2],
-    tele: [0, -1.6],
-    envoy: [-3.6, -6.4],
-    gacha: [3.6, -6.2],
-    merc: [-9.6, 7.6],
-    bounty: [9.8, 0.6],
-    inn: [-9.8, 0.2],
-  };
-  for (const n of NPCS) {
-    const p = NP[n.k];
-    m.npcs.push({ ...n, x: tx + p[0], z: tz + p[1], dir: n.k === 'merc' || n.k === 'inn' ? 1.2 : 0.5 });
-  }
+  for (const n of NPCS) m.npcs.push({ ...n, x: tx + n.at[0], z: tz + n.at[1], dir: n.dir || 0.5 });
   // 성
   const c0 = m.props.length;
   m.add('gatehouse', kx, kz + 6, { r: 0 });
