@@ -1,0 +1,23 @@
+// 절전 화면: 화면을 까맣게 덮고 최소한의 정보만 보인다. 게임 처리와 그리기는 그대로 둔다
+import { G } from '../core/g.js';
+import { clamp } from '../core/util.js';
+import { xpNeed, MAXLV } from '../data/world.js';
+import { isOpen, close } from './windows.js';
+const TICK = 1; // 숫자를 고치는 간격(초)
+let el = null, tm = 0;
+export function darkOff() { if (!el) return; clearInterval(tm); removeEventListener('keydown', key, true); el.remove(); el = null; }
+// 풀려고 누른 키가 약이나 무공까지 쓰지 않게 한다
+function key(e) { e.preventDefault(); e.stopImmediatePropagation(); darkOff(); }
+function draw() {
+  const s = G.s, p = G.p;
+  if (isOpen() || p.dead || G.over) return darkOff(); // 쓰러짐, 공성 결과, 자리 비움 보상처럼 봐야 할 창이 뜨면 화면을 돌려준다
+  const d = new Date(), hp = Math.ceil(clamp(p.hp / p.maxhp, 0, 1) * 100), xp = s.lv >= MAXLV ? '최고 경지' : `경험치 ${(s.xp / xpNeed(s.lv) * 100).toFixed(2)}%`;
+  const st = G.siege ? '공성전 중' : G.trial ? '비무 중' : G.auto ? '자동 사냥 중' : '자동 사냥 꺼짐';
+  el.firstChild.innerHTML = `<b>${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</b><span>레벨 ${s.lv} · ${xp}</span><span${hp < 30 ? ' class="low"' : ''}>생명력 ${hp}%</span><span${G.auto || G.siege || G.trial ? '' : ' class="low"'}>${st}</span><small>화면을 누르면 돌아갑니다</small>`;
+  const m = d.getMinutes(); el.firstChild.style.transform = `translate(${m % 5 * 8 - 16}px,${m % 7 * 14 - 42}px)`; // 같은 자리에 글자가 오래 남지 않게 1분마다 조금씩 옮긴다
+}
+export function darkOn() {
+  if (el || !G.p || G.p.dead || G.over) return;
+  close(); el = document.createElement('div'); el.id = 'dark'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', '절전 화면 끄기'); el.innerHTML = '<div></div>';
+  el.onclick = darkOff; document.body.append(el); addEventListener('keydown', key, true); tm = setInterval(draw, TICK * 1000); draw();
+}
