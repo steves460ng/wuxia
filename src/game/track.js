@@ -58,9 +58,11 @@ export function questGo(q) {
   if (g.here && g.mob) { G.p.cmd = { t: 'atk', e: g.mob, man: 1 }; G.p.path = null; G.p.target = g.mob; }
   g.moved = g.here && g.off > 3 ? (stop(), true) : fare(x, z, into, { q }); if (g.por && g.moved && G.auto) { setAuto(false); } if (g.post != null) { setGoal(g.post); toast(G.auto ? '수비병을 쓰러뜨리고 깃발을 빼앗습니다' : '수비병을 모두 쓰러뜨린 뒤 깃발 옆에 서세요'); } return g;
 }
+// 첫 꺾이는 점을 이미 지났는지. 다음 점이 모서리에 가려 있을 때 그대로 두면 되돌아갔다 오는 길이 되어 화살표가 제자리를 가리킨다
+const passed = (p, [a, b]) => b && (p.x - a[0]) * (b[0] - a[0]) + (p.z - a[1]) * (b[1] - a[1]) > .5 * dist2(a[0], a[1], b[0], b[1]);
 // 먼 길은 한 번 찾아 두고 따라간다. 목적지가 바뀌거나 길에서 벗어나면 다시 찾는다
 function route(t, g) {
-  const m = G.map, p = G.p, L = t.way; if (L && t.wm === m && dist2(t.wx, t.wz, g.x, g.z) < 5) { for (let i = Math.min(L.length, 3) - 1; i >= 0; i--) if (dist2(p.x, p.z, ...L[i]) < 26 && m.los(p.x, p.z, ...L[i])) { L.splice(0, i); return L; } }
+  const m = G.map, p = G.p, L = t.way; if (L && t.wm === m && dist2(t.wx, t.wz, g.x, g.z) < 5) { for (let i = Math.min(L.length, 3) - 1; i >= 0; i--) if (dist2(p.x, p.z, ...L[i]) < 26 && m.los(p.x, p.z, ...L[i])) { L.splice(0, i); if (passed(p, L)) break; return L; } }
   t.wm = m; t.wx = g.x; t.wz = g.z; return t.way = m.path(p.x, p.z, g.x, g.z, 9000) || [];
 }
 function upd() {
