@@ -1,0 +1,33 @@
+// 데이터 정합성: 서로 가리키는 이름이 모두 있는지, 저장에 남는 이름(id)이 바뀌거나 밀리지 않았는지
+// 새 콘텐츠를 더해 'id' 줄만 걸렸으면 FIX=1을 앞에 붙여 한 번 돌리면 fixed/ids.json에 더해진다. 이미 있던 id는 FIX로도 바꾸지 않는다
+import fs from 'fs'; import path from 'path'; import { prep, verdict } from './prep.mjs';
+const file = path.join(path.dirname(process.argv[1]), 'fixed/ids.json');
+export default async p => {
+  await prep(p, 'paeng', 30, 1);
+  const { L, ids } = await p.evaluate(async () => {
+    const F = await import('/src/data/factions.js'), K = await import('/src/data/skills.js'), I = await import('/src/data/items.js'), W = await import('/src/data/world.js'), GL = await import('/src/ui/glyph.js'), Q = await import('/src/game/quest.js'), T = await import('/src/game/tower.js'), { WIN } = await import('/src/ui/windows.js'), { MAKE } = await import('/src/data/rules.js');
+    const L = [], bad = (n, l) => L.push([n, !l.length, l.slice(0, 8).join(', ')]), { FAC, SPECIES, RIVAL, FACTIONS } = F, { SK, SKILLS, STATS, EL } = K, { ST, CARD } = I, D = [...W.DUNGEONS, ...W.DENS], dup = l => l.filter((x, i) => l.indexOf(x) !== i);
+    bad('세력: 적대 문파와 적', FACTIONS.flatMap(f => [FAC[RIVAL[f.id]] ? '' : `${f.id}의 적대 문파`, ...[0, 1, 2].map(r => f.sp.some(s => s.rank === r) ? '' : `${f.id}의 등급 ${r}`)]).filter(Boolean));
+    bad('세가', Object.keys(K.CLASSES).filter(c => !FAC[c] || !K.HOUSE[c] || !I.WT[K.CLASSES[c].wt] || !K.skillsOf(c).length));
+    bad('무공: 이름이 겹침', dup(SKILLS.map(k => k.id)));
+    bad('무공: 가리키는 것', SKILLS.flatMap(k => [FAC[k.own] ? '' : k.id + ' 세력', STATS[k.st] ? '' : k.id + ' 능력치', k.t === 'passive' || EL[k.el] ? '' : k.id + ' 속성', !k.pet || SPECIES[k.pet] ? '' : k.id + ' 소환', !k.form || SPECIES[k.form] ? '' : k.id + ' 화신', GL.skGlyph(k.id) ? '' : k.id + ' 그림']).filter(Boolean));
+    bad('무공: 가르치는 여섯', [...K.SECTS, ...Object.keys(K.HOUSE)].filter(f => K.taught(f).length !== K.SECT_REQ.length || K.taught(f).some(k => !k)));
+    bad('물건: 그림', Object.keys(ST).filter(k => !GL.stGlyph(k)));
+    const give = (n, rw) => Object.keys(rw).filter(k => k !== 'gold' && k !== 'gem' && !ST[k]).map(k => `${n} ${k}`);
+    bad('물건: 보상과 제작과 전리품', [...W.QUESTS.flatMap(q => give(q.n, q.rw)), ...Object.entries(MAKE).flatMap(([k, m]) => give(k, { [k]: 1, ...m })), ...Array.from({ length: 3000 }, (_, i) => I.rollStack(i % 3)[0]).filter(k => !ST[k])]);
+    bad('화신과 영물', Object.values(CARD).filter(c => !SPECIES[c.sp] || !I.RAR[c.r]).map(c => c.id));
+    bad('지역', W.REGIONS.flatMap((r, i) => [W.BIOME[r.biome] ? '' : i + ' 지형', ...[...r.loc, ...r.dem, r.own].map(f => FAC[f] ? '' : `${i} ${f}`)]).filter(Boolean));
+    bad('던전', D.flatMap(d => [W.THEME[d.theme] ? '' : d.id + ' 테마', W.REGIONS[d.reg] ? '' : d.id + ' 지역', d.lord && !SPECIES[d.lord] ? d.id + ' 주인' : '', ...d.fac.map(f => FAC[f] ? '' : `${d.id} ${f}`)]).filter(Boolean));
+    M.go('r0'); bad('마을 사람: 자리', W.NPCS.filter(n => !G.map.npcs.some(m => m.k === n.k && Number.isFinite(m.x + m.z))).map(n => n.k));
+    const s = G.s, q0 = s.q, err = []; W.QUESTS.forEach((q, i) => { s.q = { i, c: 0 }; try { const [a, b] = Q.qProg(); if (!Number.isFinite(a + b) || !q.n || !q.d || /undefined/.test(q.n + q.d)) err.push(i + ' ' + q.n); } catch (e) { err.push(i + ' ' + e.message); } }); s.q = q0; bad('임무: 진행과 글', err);
+    bad('비무대: 상대와 특성', Array.from({ length: 100 }, (_, i) => T.floorInfo(i + 1)).filter(x => !SPECIES[x.sp] || x.tr.some(t => !T.TRAITS[t])).map(x => x.f));
+    // 저장에 남는 이름과, 순서나 개수에서 나오는 구성
+    const ids = { 무공: Object.fromEntries(SKILLS.map(k => [k.id, k.n])), 카드: Object.fromEntries(Object.values(CARD).map(c => [c.id, c.n])), 물건: Object.fromEntries(Object.entries(ST).map(([k, t]) => [k, t.n])), 적: Object.fromEntries(Object.values(SPECIES).map(x => [x.id, x.n])), 던전: Object.fromEntries(D.map(d => [d.id, d.n])), 비무대: Object.fromEntries(Array.from({ length: 100 }, (_, i) => { const x = T.floorInfo(i + 1); return [x.f, [x.sp, ...x.tr].join(' ')]; })) };
+    return { L, ids };
+  });
+  for (const l of L) verdict(...l);
+  const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, more = [];
+  for (const g in ids) { const o = old[g] || {}, l = Object.keys(o).filter(k => ids[g][k] !== o[k]).map(k => `${k}: ${o[k]} → ${ids[g][k] ?? '없음'}`); verdict(`id ${g}: 있던 것이 그대로`, !l.length, l.slice(0, 5).join(', ') || Object.keys(o).length); const n = Object.keys(ids[g]).filter(k => !(k in o)); if (n.length) more.push(`${g} ${n.slice(0, 5)}`); }
+  verdict('id 새것이 모두 적혀 있음', !more.length || !!process.env.FIX, more.join(' / '));
+  if (process.env.FIX) fs.writeFileSync(file, JSON.stringify(Object.fromEntries(Object.keys(ids).map(g => [g, { ...ids[g], ...old[g] }])), null, 1) + '\n');
+};
