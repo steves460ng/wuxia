@@ -73,6 +73,7 @@ body.touch #joy{display:block}body.touch .sk .k{display:none}
 #boot{position:fixed;inset:0;z-index:99;display:grid;place-content:center;text-align:center;background:#0c0906}
 @media (max-width:760px) and (orientation:portrait){.wmg{grid-template-columns:1fr}.wf{padding:9px 10px}.wb{padding:11px}}
 .it .e,.it .l,.it .up,.it .nw{z-index:1}.it .hj{line-height:1}
+@media (min-width:761px) and (min-height:501px){.w.md{width:660px}}.fzr{display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:8px;font-size:22px;color:var(--gold2)}.fzr .it{width:72px;height:72px;flex:none}.fzr .no{display:grid;place-items:center;border-style:dashed;font-size:26px}
 @media (min-width:761px){.eqg{grid-template-columns:repeat(10,1fr)}.li>.it .hj{font-size:28px}}
 @media (max-width:1560px){body:not(.touch) #chat{bottom:calc(98px + var(--sb));height:132px}}
 @media (max-height:520px){.tab{min-height:38px;padding:0 14px}.tabs{padding-top:5px}.wf{padding:6px 10px}.wf .btn{min-height:42px}}

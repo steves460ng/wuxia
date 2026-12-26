@@ -82,6 +82,7 @@ WIN.gear = st => {
     h: '兵',
     t: '무기·방어구점',
     cu: 1,
+    md: 1,
     tabs: Object.entries(CATS),
     tab,
     b: `${st.say ? `<p class="say">“${esc(st.say)}”</p>` : ''}<p class="dim">${m}분 뒤 새 물건이 들어옵니다. 같은 등급끼리 승급하거나, 여러 개를 강화해 살아남은 것을 쓰세요.</p><div class="stack">${l
@@ -115,6 +116,7 @@ WIN.store = st => {
   return {
     h: '庫',
     t: '창고',
+    md: 1,
     b: `<p class="dim">${s.hard ? '이 인물만 쓰는 창고입니다. 죽으면 귀한 장비 몇 점만 유해에 남을 수 있습니다.' : '이 브라우저의 영생모드 인물이 함께 쓰는 창고입니다.'} 누르면 옮겨집니다.</p><h3>창고 ${A.length} / ${STOREMAX}</h3><div class="inv">${A.map(i => itemBox(i, { act: 'out' })).join('') || '<span class="dim">비어 있음</span>'}</div><h3>가방 ${s.inv.length} / ${INVMAX}</h3><div class="inv">${s.inv.map(i => itemBox(i, { act: 'in' })).join('')}</div>`,
   };
 };
