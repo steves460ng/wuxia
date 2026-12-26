@@ -19,7 +19,7 @@ import { TIP } from './tip.js'; import { skGlyph, stGlyph, buffGlyph } from './g
 import { prof, profI, pickProf, skCond } from '../game/prof.js';
 const $ = s => document.querySelector(s); const hud = $('#hud');
 export const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-const MENU = [['bag', '囊', '가방'], ['char', '身', '인물'], ['skill', '功', '무공'], ['card', '化', '화신'], ['map', '圖', '지도'], ['quest', '令', '임무'], ['tower', '武', '비무'], ['reborn', '蛻', '환생'], ['book', '獸', '도감'], ['set', '設', '설정']];
+const MENU = [['bag', '囊', '가방'], ['char', '身', '인물'], ['skill', '功', '무공'], ['moves', '式', '초식'], ['card', '化', '화신'], ['map', '圖', '지도'], ['quest', '令', '임무'], ['tower', '武', '비무'], ['reborn', '蛻', '환생'], ['book', '獸', '도감'], ['set', '設', '설정']];
 export function buildHud() {
   document.body.classList.toggle('touch', touch);
   hud.innerHTML = `<button id="me" class="frame" data-open="char" aria-label="인물 정보"><span class="lv"></span><div class="nm"><b></b><span class="pw"></span></div><div class="bar hp"><i></i><em></em></div><div class="bar mp"><i></i><em></em></div></button><div id="buffs"></div><div id="quest"></div>
@@ -53,7 +53,7 @@ const skB = i => hud.querySelectorAll('#sks .sk')[i], itB = k => hud.querySelect
 on('cast', id => flash(skB(G.s.bar.indexOf(id)))); on('used', k => flash(itB(k)));
 function drawProf() { const b = $('#prof'); if (!b) return; const i = profI(); b.querySelectorAll('button').forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('base', k === G.s.ps && k !== i); x.setAttribute('aria-pressed', k === i); x.setAttribute('aria-label', `자동 사냥 설정 ${k + 1}번${k === i ? ', 다시 누르면 고치기' : ''}`); }); }
 on('prof', () => { if (hud.hidden) return; drawProf(); drawSkills(); });
-export const press = i => { const id = G.s.bar[i]; if (!id) { open('skill'); return; } tick_(); const p = G.p, c = p.cds[id]; if (cast(id)) return; const go = p.cmd?.t === 'skill' && p.cmd.id === id; flash(skB(i), go); if (!go && c > 0) toast(`${SK[id].n}: ${Math.ceil(c)}초 뒤에 쓸 수 있습니다`, 'bad'); };
+export const press = i => { const id = G.s.bar[i]; if (!id) { open('moves'); return; } tick_(); const p = G.p, c = p.cds[id]; if (cast(id)) return; const go = p.cmd?.t === 'skill' && p.cmd.id === id; flash(skB(i), go); if (!go && c > 0) toast(`${SK[id].n}: ${Math.ceil(c)}초 뒤에 쓸 수 있습니다`, 'bad'); };
 export function pressItem(k) { tick_(); if (!use_(k)) flash(itB(k), 0); }
 function use_(k) { const p = G.p, why = (h, full) => { if (useItem(h)) return true; toast(p.cds['i' + h] > 0 ? `${ST[h].n}: ${Math.ceil(p.cds['i' + h])}초 뒤에 쓸 수 있습니다` : full, 'bad'); }; if (k === 'hp') { const b = [...HEALS].reverse().find(h => G.s.bag[h] > 0); if (!b) { toast('회복약이 없습니다', 'bad'); return; } return why(b, '생명력이 가득합니다'); } if (k === 'ret' && G.siege) { emit('askQuit'); return true; } if (!G.s.bag[k]) { toast(`${josa(ST[k].n, '이/가')} 없습니다`, 'bad'); return; } return k === 'mp1' && p.mp >= p.maxmp ? toast('내력이 가득합니다', 'bad') : k === 'mp1' ? why(k, '') : useItem(k); }
 export function toggleAuto() { if (!G.auto && !G.siege && !G.trial && inTown()) { sfx('ui'); huntGo(); return; } if (G.auto) G.p.cmd = null; setAuto(!G.auto); sfx('ui'); }

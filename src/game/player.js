@@ -48,7 +48,7 @@ export function updPlayer(dt) {
 export function gainXp(v) { const s = G.s; if (s.lv >= MAXLV) return; v *= G.d.xp; s.xp += v; let up = 0; const was = s.lv; while (s.lv < MAXLV && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; up++; s.pts += 3; s.sp++; } if (up) { learnClass(); if (s.set.autoStat !== false) recommend(); calc(); G.p.hp = G.p.maxhp; G.p.mp = G.p.maxmp; levelUpFx(G.p); sfx('level'); log(`레벨이 ${josa(String(s.lv), '이/가')} 되었다!`, 'good'); emit('level', s.lv); byLv(r => { if (r.lv[0] > was && r.lv[0] <= s.lv) toast(`이제 ${r.n}(레벨 ${r.lv[0]}~${r.lv[1]})에 갈 만합니다`, 'good'); }); if (was < DEEPLV && s.lv >= DEEPLV) toast(`${josa(DEEP.n, '이/가')} 열렸습니다. 전송 술사가 보내 줍니다`, 'rare'); save(); } emit('xp'); }
 export function recommend() { const s = G.s, C = CLASSES[s.cls], sub = { paeng: 'con', dang: 'int', jegal: 'wis', namgung: 'wis', moyong: 'cha' }[s.cls]; let i = s.lv; while (s.pts > 0) { s.pts--; const o = i++ % 5; s.st[o < 3 ? C.main : o === 3 ? 'con' : sub]++; } }
 // 새 무공을 빈 단축 칸에 넣는다. 자리가 없으면 알린다
-function toBar(id) { const b = G.s.bar, i = b.indexOf(null); if (i >= 0) b[i] = id; else log(`단축 칸이 차서 『${SK[id].n}』${josa(SK[id].n, '을/를').slice(-1)} 넣지 못했다. [무공] 창에서 바꿀 수 있다.`); }
+function toBar(id) { const b = G.s.bar, i = b.indexOf(null); if (i >= 0) b[i] = id; else log(`단축 칸이 차서 『${SK[id].n}』${josa(SK[id].n, '을/를').slice(-1)} 넣지 못했다. [초식] 창에서 바꿀 수 있다.`); }
 export function learnClass() { const s = G.s; for (const k of skillsOf(s.cls)) if (s.lv >= k.req && !s.sk[k.id]) { s.sk[k.id] = { lv: 1, xp: 0 }; if (k.t !== 'passive') toBar(k.id); log(`새로운 무공 『${k.n}』${josa(String(k.n), '을/를').slice(-1)} 깨우쳤다!`, 'good'); toast(`무공 습득 — ${k.n}`, 'good'); } }
 export const sectCost = i => [800, 4000, 20000, 80000, 300000, 1200000][i];
 
