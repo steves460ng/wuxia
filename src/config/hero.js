@@ -2,9 +2,9 @@
 export default {
   // hp·mp·def 배수, as 기본 공격 간격(초, 작을수록 빠르다), range 사거리, base 처음 능력치(근력 신법 체질 오성 심성 위엄)
   cls: {
-    paeng: { hp: 1.3, mp: .7, def: 1.2, as: 1.15, range: 1.9, base: { str: 18, dex: 12, con: 18, int: 8, wis: 9, cha: 10 } }, // 하북팽가
-    dang: { hp: .95, mp: 1, def: .9, as: .95, range: 7.5, base: { str: 9, dex: 19, con: 12, int: 11, wis: 12, cha: 12 } }, // 사천당가
-    jegal: { hp: .85, mp: 1.5, def: .8, as: 1.35, range: 7, base: { str: 7, dex: 11, con: 11, int: 20, wis: 16, cha: 10 } }, // 제갈세가
+    paeng: { hp: 1.2, mp: .7, def: 1.1, as: 1.15, range: 1.9, base: { str: 18, dex: 12, con: 18, int: 8, wis: 9, cha: 10 } }, // 하북팽가
+    dang: { hp: 1.15, mp: 1, def: 1.1, as: .95, range: 7.5, base: { str: 9, dex: 19, con: 12, int: 11, wis: 12, cha: 12 } }, // 사천당가
+    jegal: { hp: 1.15, mp: 1.5, def: 1.05, as: 1.35, range: 7, base: { str: 7, dex: 11, con: 11, int: 20, wis: 16, cha: 10 } }, // 제갈세가
     namgung: { hp: 1.15, mp: 1, def: 1.15, as: 1.1, range: 1.9, base: { str: 16, dex: 12, con: 15, int: 10, wis: 14, cha: 14 } }, // 남궁세가
     moyong: { hp: 1.05, mp: 1.2, def: 1, as: 1.2, range: 5.5, base: { str: 12, dex: 12, con: 14, int: 13, wis: 18, cha: 14 } }, // 모용세가
   },

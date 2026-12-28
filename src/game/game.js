@@ -14,7 +14,7 @@ import { go } from './travel.js';
 import { packDown } from './spawn.js';
 import { postDown } from './post.js';
 G.cardOf = id => CARD[id];
-on('go', (id, pos) => go(id, pos)); on('aggro', (b, a) => { if (b.kind === 'player' || b.back || !foe(b, a) && b.side) return; if (!b.tgt || (a.kind === 'player' && R() < .3)) b.tgt = a; b.back = 0; if (!b.side) aggroPack(b, a); });
+on('go', (id, pos) => go(id, pos)); on('aggro', (b, a) => { if (b.kind === 'player' || b.back || !foe(b, a) && b.side) return; if (!b.tgt || a.kind === 'player' && R() < MATE.back[b.tgt.draw ? 1 : 0] || a.draw && b.kind === 'mob' && R() < a.draw) b.tgt = a; /* 고용한 동료는 적의 시선을 끈다 */ b.back = 0; if (!b.side) aggroPack(b, a); });
 on('die', (b, a) => {
   if (b.dead) return; if (b.kind === 'player') return die(a); b.dead = true; b.hp = 0; b.tgt = null;
   if (b.kind === 'gate') { G.map.rect(b.x - 2, b.z - 2, b.x + 2, b.z + 2, 1); burst(b.x, 1.8, b.z, 90, 'earth', { sp: 9, size: 2.2, tex: 2, solid: 1, life: 1.8 }); burst(b.x, 1.8, b.z, 50, 'fire', { sp: 8, size: 1.6 }); G.gfx.shake(.45); sfx('boom'); sfx('gong'); toast(`${b.name}이 무너졌다!`, 'war'); for (const e of G.ents) if (e.tgt === b) e.tgt = null; setTimeout(() => removeEnt(b), 0); emit('siege', G.siege); return; }

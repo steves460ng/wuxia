@@ -8,7 +8,7 @@ import { mkMob } from './ents.js';
 export const respawn = [];
 function pickSp(fac, t, kind) { const i = kind === 2 ? 12 + rint(0, 2) : kind === 1 ? 8 + clamp(Math.floor(t * 3 + rnd(0, 1.6)), 0, 3) : clamp(Math.round(t * 6.5 + rnd(-1.6, 1.6)), 0, 7); return fac + i; }
 export function spawnPack(q, i, o = {}) {
-  const m = G.map, lv0 = m.lv[0] + (m.lv[1] - m.lv[0]) * q.t, k = q.boss && i === 0 ? 2 : q.elite && i === 0 ? 1 : 0, [x, z] = m.near(q.x, q.z, k ? 1 : 3.4), lv = Math.max(1, Math.round(lv0 + rnd(-.8, .8) + FOE.rank.lv[k])); const sp = k === 2 && q.boss === 3 && m.D?.lord ? m.D.lord : k === 2 ? q.fac + (q.boss === 3 ? 14 : 12 + rint(0, q.boss === 2 ? 1 : 2)) : pickSp(q.fac, q.t, k); const e = mkMob(sp, lv, x, z, { pack: q, pi: i, ...o }); if (k === 2 && q.boss === 3) { e.lord = 1; e.hp = e.maxhp *= FOE.lord; e.mark = null; } (q.ms ||= [])[i] = e; return e;
+  const m = G.map, lv0 = m.lv[0] + (m.lv[1] - m.lv[0]) * q.t, k = q.boss && i === 0 ? 2 : q.elite && i === 0 ? 1 : 0, [x, z] = m.near(q.x, q.z, k ? 1 : 3.4), lv = Math.max(1, Math.round(lv0 + rnd(-.8, .8) + FOE.rank.lv[k])); const sp = k === 2 && q.boss === 3 && m.D?.lord ? m.D.lord : k === 2 ? q.fac + (q.boss === 3 ? 14 : 12 + rint(0, q.boss === 2 ? 1 : 2)) : pickSp(q.fac, q.t, k); const e = mkMob(sp, lv, x, z, { pack: q, pi: i, wild: 1, ...o }); if (k === 2 && q.boss === 3) { e.lord = 1; e.hp = e.maxhp *= FOE.lord; e.mark = null; } (q.ms ||= [])[i] = e; return e;
 }
 // 우두머리 재등장 시각은 저장해 둔다: 맵을 나갔다 와도 바로 되살아나지 않는다
 const bossKey = q => G.map.id + ':' + G.map.packs.indexOf(q), bossLater = (q, t) => respawn.push({ t, f: () => { const e = spawnPack(q, 0); log(`우두머리 ${josa(String(e.name), '이/가')} 나타났다!`, 'war'); } });
