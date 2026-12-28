@@ -10,8 +10,8 @@ async function check() {
   try { const r = await fetch(`${FILE}?t=${last}`, { cache: 'no-store' }); v = r.ok && (await r.text()).match(/VER = '([^']+)'/)?.[1]; } catch { } // 인터넷이 끊겼으면 다음에 본다
   if (!v || v === 'dev') return; if (v === VER) { el?.remove(); el = null; } else if (v !== no && !el) show(v);
 }
-// 공성전, 비무, 쓰러진 화면에서는 끝날 때까지 감춘다
-const hush = () => { if (!el) return; el.hidden = !!(!mode().roam || G.over || G.p?.dead); el.classList.toggle('ti', !G.p); /* 처음 화면에서는 제목을 가리지 않게 맨 위로 */ };
+// 공성전, 비무, 내 거점의 쟁탈전, 쓰러진 화면에서는 끝날 때까지 감춘다. 쟁탈전은 새로고침하면 그 자리에서 결판난다
+const hush = () => { if (!el) return; el.hidden = !!(!mode().roam || G.war?.o === 'player' || G.over || G.p?.dead); el.classList.toggle('ti', !G.p); /* 처음 화면에서는 제목을 가리지 않게 맨 위로 */ };
 function show(v) {
   el = document.createElement('div'); el.id = 'upd'; el.setAttribute('role', 'status');
   el.innerHTML = '<button class="go"><b>새 버전이 있습니다</b><small>눌러서 새로고침 · 진행은 저장됩니다</small></button><button class="x" aria-label="나중에">✕</button>';

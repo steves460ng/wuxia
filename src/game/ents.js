@@ -2,7 +2,7 @@
 import { near, place, put, add, drop, MAXRAD } from './grid.js';
 import { G, emit, log, toast } from '../core/g.js';
 import { clamp, dist, dist2, rnd, rint, R, chance, TAU, angDiff, pick } from '../core/util.js';
-import { SPECIES, FAC, isDemon } from '../data/factions.js'; import { REP } from '../data/rules.js';
+import { SPECIES, FAC, isDemon } from '../data/factions.js'; import { REP, POST } from '../data/rules.js';
 import { creatureSpec, npcSpec, playerSpec } from '../gfx/models.js';
 import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, envenom, cc, after, zone, targets, buff } from './combat.js';
 import { isFriend, isFriendFac, att } from './faction.js';
@@ -16,7 +16,7 @@ export const mobStat = (sp, lv, rank = sp.rank) => ({ hp: (30 + 14 * lv + 1.3 * 
 export function mkMob(id, lv, x, z, o = {}) {
   const sp = SPECIES[id], b = mobStat(sp, lv), spec = creatureSpec(sp), sc = spec.scale || 1; if (o.scale) spec.scale = sc * o.scale;
   const e = { id: nid++, kind: 'mob', sp: id, a: sp.a, name: sp.n, fac: sp.fac, rank: sp.rank, lv, x, z, dir: rnd(0, TAU), hp: b.hp, maxhp: b.hp, atk: b.atk, def: b.def, base: { atk: b.atk, def: b.def, spd: sp.spd }, spd: sp.spd, as: sp.as * SLOW, range: sp.range, asM: 1, rad: .38 * sc * ('gbo'.includes(sp.a) ? 1.5 : 1), st: 'idle', stT: 0, stD: 1, ai: 1, home: { x, z }, cd: rnd(0, 1), think: rnd(0, .4), skT: rnd(4, 8), spec, lift: 0, ...o };
-  if (o.mul) { e.hp = e.maxhp *= o.mul; e.base.atk = e.atk *= Math.sqrt(o.mul); } const rb = G.s.reb; if (rb && e.side !== 'P' && !e.trial) { e.hp = e.maxhp *= 1 + rb * .3; e.base.atk = e.atk *= 1 + rb * .15; } if (sp.rank === 2) e.glowC = FAC[sp.fac].c[2]; label(e); add(e); return e;
+  if (o.mul) { e.hp = e.maxhp *= o.mul; e.base.atk = e.atk *= Math.sqrt(o.mul); } const rb = G.s.reb, my = e.side === 'P'; if (rb && (!my || e.post != null) && !e.trial) { e.hp = e.maxhp *= 1 + rb * (my ? POST.reb : .3); e.base.atk = e.atk *= 1 + rb * .15; } if (sp.rank === 2) e.glowC = FAC[sp.fac].c[2]; label(e); add(e); return e;
 }
 export function label(e) {
   if (e.kind === 'npc') { e.nameC = '#a8ffb8'; return; } if (e.side === 'P') { e.friendly = 1; e.nameC = '#8fd8ff'; e.title = e.title || FAC[e.fac]?.n; return; }
