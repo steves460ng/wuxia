@@ -1,21 +1,22 @@
 // 죽음과 유해(영생모드 제외): 쓰러진 인물은 저장에서 사라지고, 죽은 자리에 유품 일부가 남는다
+import LOOT from '../config/reward.js';
 import { near as around } from './grid.js';
 import { G, on, emit, log } from '../core/g.js';
 import { chance } from '../core/util.js';
-import { REGIONS, mapInfo } from '../data/world.js';
+import { REGIONS, mapInfo, MAXLV } from '../data/world.js';
 import { FAC } from '../data/factions.js';
 import { itemScore, KEEP } from '../data/items.js';
 import { playerSpec } from '../gfx/models.js';
 import { corpses, erase } from './save.js';
 import { addItem, INVMAX } from './bag.js';
 import { mkNpc, removeEnt } from './ents.js'; import { MAPV, WIDE, WIDTHS } from '../data/rules.js';
-export const MAXC = 10, MAXITEM = 8;
+const L = LOOT.relic; export const MAXC = 10, MAXITEM = L.max;
 // 유품: 무기는 반드시, 나머지 착용 장비는 절반, 가방과 창고의 영웅 이상은 셋 중 하나. 강화 수치는 그대로
 function relics(s) {
-  const eq = Object.keys(s.eq).filter(k => s.eq[k] && (k === 'weapon' || chance(.5))).map(k => s.eq[k]), etc = [...s.inv, ...(s.store || [])].filter(i => (i.r >= 3 || i.e >= 7) && chance(.34)).sort((a, b) => b.r - a.r || itemScore(b) - itemScore(a));
-  const bag = {}; for (const k of KEEP) { const n = Math.ceil((s.bag[k] || 0) * .5); if (n) bag[k] = n; }
-  const learned = Math.floor((s.lv + s.reb * 99) / 10); if (learned) bag.manual = (bag.manual || 0) + learned; // 평생 익힌 무공도 비급으로 남는다
-  return { items: [...eq, ...etc].slice(0, MAXITEM), bag, gold: Math.round(s.gold * .3) };
+  const eq = Object.keys(s.eq).filter(k => s.eq[k] && (k === 'weapon' || chance(L.worn))).map(k => s.eq[k]), etc = [...s.inv, ...(s.store || [])].filter(i => (i.r >= 3 || i.e >= 7) && chance(L.bag)).sort((a, b) => b.r - a.r || itemScore(b) - itemScore(a));
+  const bag = {}; for (const k of KEEP) { const n = Math.ceil((s.bag[k] || 0) * L.item); if (n) bag[k] = n; }
+  const learned = Math.floor((s.lv + s.reb * MAXLV) / L.manual); if (learned) bag.manual = (bag.manual || 0) + learned; // 평생 익힌 무공도 비급으로 남는다
+  return { items: [...eq, ...etc].slice(0, MAXITEM), bag, gold: Math.round(s.gold * L.gold) };
 }
 export function perish(by) {
   const s = G.s, p = G.p, m = G.map; let map = m.id, x = p.x, z = p.z; if (m.type === 'siege') { map = 'r' + m.reg; x = z = null; } // 공성전에서 죽으면 성문 앞에 묻힌다

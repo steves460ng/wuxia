@@ -1,5 +1,6 @@
 // 19개 세력(오대세가 5 · 구파일방 10 · 사대마교 4) × 크리쳐 15종(잡몹 8 · 정예 4 · 우두머리 3)
 // 체형 코드: m검객 r궁수/암기 c술사 t중갑 q자객 x의원 | w늑대 g호랑이 b곰 o멧돼지 s뱀 v맹금 p독충 z강시 k목인/석상 d용
+import FOE from '../config/foe.js';
 import { REP } from './rules.js';
 // el은 무공의 속성이다
 const F = (id, n, h, grp, c, wp, look, el, desc, mobs, elites, bosses) => ({ id, n, h, grp, c, wp, look, el, desc, sp: [...mobs, ...elites, ...bosses] });
@@ -83,18 +84,13 @@ F('myeong','명교','明','마교',['#f2efe6','#b3431e','#ffb03a'],'sword','robe
  ['광명우사|m','성화 대술사|c','파사 근위병|t','화염사자|g'],
  ['청익복왕 위천|v','성녀 아리야|c','교주 광명왕 장무영|c']),
 ];
-const ROLE = { // hp, atk, 공속(초), 이동, 사거리
-  m: [1, 1, 1.5, 3.4, 1.7], r: [.75, .95, 1.7, 3.2, 8], c: [.7, 1.25, 2.2, 2.9, 7.5], t: [1.6, .95, 2, 2.6, 1.8], q: [.75, 1.15, 1.05, 4.5, 1.6], x: [.85, .7, 1.9, 3, 6.5],
-  w: [.85, .95, 1.2, 4.6, 1.6], g: [1.15, 1.15, 1.4, 4.4, 1.8], b: [1.6, 1.15, 1.9, 3, 1.9], o: [1.3, .9, 1.7, 3.6, 1.7], s: [.8, 1.1, 1.5, 3.2, 1.9], v: [.7, 1, 1.2, 4.6, 1.8], p: [.8, 1, 1.4, 3.6, 1.7],
-  z: [1.4, 1, 2, 2.3, 1.7], k: [1.9, .95, 2.3, 2.2, 1.9], d: [1.6, 1.3, 2, 3.2, 5],
-};
 export const FACTIONS = L, FAC = {}, SPECIES = {};
 for (const f of L) {
   FAC[f.id] = f;
   f.sp = f.sp.map((s, i) => {
-    const [n, a] = s.split('|'), [hp, atk, as, spd, range] = ROLE[a];
+    const [n, a] = s.split('|'), { hp, atk, def, as, spd, range } = FOE.role[a];
     const rank = i < 8 ? 0 : i < 12 ? 1 : 2;
-    return SPECIES[f.id + i] = { id: f.id + i, i, n, a, fac: f.id, rank, tier: i < 8 ? i : i - (i < 12 ? 8 : 12), hp, atk, as, spd, range, shot: 'cxd'.includes(a) ? 'orb' : /궁|노/.test(n) ? 'arrow' : 'dagger' };
+    return SPECIES[f.id + i] = { id: f.id + i, i, n, a, fac: f.id, rank, tier: i < 8 ? i : i - (i < 12 ? 8 : 12), hp, atk, def, as, spd, range, shot: 'cxd'.includes(a) ? 'orb' : /궁|노/.test(n) ? 'arrow' : 'dagger' };
   });
 }
 FAC.player = { id: 'player', n: '내 방파', h: '我', grp: '방파', c: ['#caa04a', '#3a2c18', '#ffe08a'], wp: 'sword', look: 'armor', el: 'gold', sp: [] };

@@ -1,4 +1,5 @@
 // 던전과 마굴
+import FOE from '../config/foe.js';
 import { mapInfo, THEME } from '../data/world.js';
 import { WIDE } from '../data/rules.js';
 import { GMap } from './map-core.js';
@@ -213,8 +214,8 @@ export function dungeon(id) {
         z: p[1],
         fac: b ? F[F.length - 1] : k ? F[(i + 1) % F.length] : f,
         t: clamp(((r.dep || 0) / deep) * 0.8 + R() * 0.3, 0, 1),
-        n: b ? 4 : clamp(n >> 1, 2, 4),
-        elite: b || R() < 0.4,
+        n: b ? FOE.pack.lordN : clamp(n >> 1, 2, 4),
+        elite: b || R() < FOE.pack.denElite,
         boss: b ? 3 : 0,
       });
     }

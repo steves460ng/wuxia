@@ -1,4 +1,5 @@
 // 맵 전환: 있던 것을 치우고, 새 맵에 인물과 무리를 세우고, 용병과 동행을 데려온다
+import MATE from '../config/ally.js';
 import { G, emit } from '../core/g.js';
 import { CARD } from '../data/items.js';
 import { clamp } from '../core/util.js';
@@ -26,6 +27,6 @@ export function go(id, pos) {
   if (s.pet) petIn(); for (const n of m.npcs) mkNpc(n); spawnAll(); if (m.type === 'field') { m.posts.forEach((_, i) => setupPost(i)); castleFlag(); }
   attachNear(99); setMood(MODE[m.type].mood || (inTown() ? 'town' : 'field')); emit('map', m); if (old) warpFx(p, 1); if (MODE[m.type].keep) { s.map = id; save(); }
 }
-export function petIn() { for (const e of G.ents.filter(e => e.pet)) removeEnt(e); const c = CARD[G.s.pet]; if (c) mkAlly(c.sp, { pet: 1, tag: 'pet', name: c.n, title: '영물', pow: .16 + c.r * .05, hpk: 1 }); }
+export function petIn() { for (const e of G.ents.filter(e => e.pet)) removeEnt(e); const c = CARD[G.s.pet]; if (c) mkAlly(c.sp, { pet: 1, tag: 'pet', name: c.n, title: '영물', pow: MATE.pet.pow + c.r * MATE.pet.grade, hpk: MATE.pet.hp }); }
 export function attachNear(lim) { let n = 0; const p = G.p; for (const e of near(p.x, p.z, 46)) if (!e.m && !e.hidden && Math.abs(e.x - p.x) + Math.abs(e.z - p.z) < 46 && n < lim) { G.gfx.attach(e, e.spec); n++; } }
 export const detachFar = () => { const p = G.p; for (const e of G.ents) if (e.m && e.kind !== 'player' && e.kind !== 'gate' && Math.abs(e.x - p.x) + Math.abs(e.z - p.z) > 70) G.gfx.detach(e); };

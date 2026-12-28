@@ -1,7 +1,11 @@
 // 마을 사람의 창: 상점, 창고, 용병, 객잔. 우호 세력과의 대화
+import HERO from '../config/hero.js';
+import GEAR from '../config/gear.js';
+import MATE from '../config/ally.js';
+import GOODS_ from '../config/item.js';
 import { WIN, btn, ACT, open, push, close, top } from './windows.js';
 import { G, toast, emit, on } from '../core/g.js';
-import { esc, fmt, chance, pct, pick, weighted } from '../core/util.js';
+import { esc, fmt, chance, pct, pick, weighted, square } from '../core/util.js';
 import { ST, makeItem, itemPrice, RAR, WT, SLOTS, itemName, catOf, CATS } from '../data/items.js';
 import { stackBox, itemBox } from './icons.js';
 import { buy } from '../game/ops.js';
@@ -27,7 +31,7 @@ const GOODS = {
   smith: ['wen', 'aen', 'cen'],
   friend: ['hp1', 'hp2', 'hp3', 'mp1', 'haste', 'brave', 'aen', 'wen', 'cen'],
 };
-const NP = k => (k === 'friend' ? 0.75 : 1);
+const NP = k => (k === 'friend' ? GOODS_.friend : 1);
 WIN.shop = st => {
   const s = G.s,
     n = st.n || 10,
@@ -73,7 +77,7 @@ const getStock = () => {
   }
   return s.shop.l;
 };
-const gp = it => Math.round(itemPrice(it) * 1.6 * G.d.price);
+const gp = it => Math.round(itemPrice(it) * GEAR.buy * G.d.price);
 WIN.gear = st => {
   const tab = st.tab || 'weapon',
     l = getStock().filter(i => catOf(i) === tab),
@@ -146,28 +150,28 @@ Object.assign(ACT, {
 });
 // ── 용병 · 객잔 · 우호 세력 ──
 const MERC = [
-    ['paeng5', '철갑 창병', 0.3, 1.1, 1],
-    ['mudang8', '떠돌이 검객', 0.45, 0.7, 2.2],
-    ['jegal8', '은거 술사', 0.6, 0.5, 3.5],
-  ],
-  hire = () => 150 + G.s.lv ** 2 * 5;
+    ['paeng5', '철갑 창병', 'spear'],
+    ['mudang8', '떠돌이 검객', 'sword'],
+    ['jegal8', '은거 술사', 'mage'],
+  ].map(([sp, n, k]) => [sp, n, MATE.merc.list[k].pow, MATE.merc.list[k].hp, MATE.merc.list[k].cost]),
+  hire = () => square(MATE.merc.price, G.s.lv);
 const hired = () => G.ents.filter(e => e.tag === 'merc' && alive(e)).length;
 WIN.merc = st => ({
   h: '傭',
   t: '용병 고용',
   cu: 1,
   sm: 1,
-  b: `<p class="say">“${esc(st.say || '')}”</p><p>${mins(ALLY.merc)} 동안 함께 싸웁니다. 지역을 옮기면 계약이 끝나고, 두 명까지 부릴 수 있습니다. 현재 ${hired()} / 2</p><div class="stack">${MERC.map(
+  b: `<p class="say">“${esc(st.say || '')}”</p><p>${mins(ALLY.merc)} 동안 함께 싸웁니다. 지역을 옮기면 계약이 끝나고, ${['한', '두', '세', '네'][MATE.merc.max - 1] || MATE.merc.max} 명까지 부릴 수 있습니다. 현재 ${hired()} / ${MATE.merc.max}</p><div class="stack">${MERC.map(
     (m, i) => {
       const c = Math.round(hire() * m[4] * G.d.price);
-      return `<div class="li"><div class="th" style="width:56px;height:66px" data-th="${m[0]}"></div><div class="m"><b>${m[1]}</b><div>공격 ${pct(m[2])} · 생명 ${pct(m[3])}</div></div>${btn(`고용<br><span class="gd">${fmt(c)}냥</span>`, 'h', i, 's', G.s.gold < c || hired() >= 2)}</div>`;
+      return `<div class="li"><div class="th" style="width:56px;height:66px" data-th="${m[0]}"></div><div class="m"><b>${m[1]}</b><div>공격 ${pct(m[2])} · 생명 ${pct(m[3])}</div></div>${btn(`고용<br><span class="gd">${fmt(c)}냥</span>`, 'h', i, 's', G.s.gold < c || hired() >= MATE.merc.max)}</div>`;
     },
   ).join('')}</div>`,
 });
 ACT['merc.h'] = i => {
   const m = MERC[i],
     c = Math.round(hire() * m[4] * G.d.price);
-  if (G.s.gold < c || hired() >= 2) return;
+  if (G.s.gold < c || hired() >= MATE.merc.max) return;
   G.s.gold -= c;
   const e = mkAlly(m[0], { life: ALLY.merc, tag: 'merc', name: m[1], title: '용병', pow: m[2], hpk: m[3] });
   say(e, '값은 하겠소.');
@@ -175,8 +179,8 @@ ACT['merc.h'] = i => {
 };
 WIN.inn = st => {
   const s = G.s,
-    xc = Math.round(s.lost * 0.3 * G.d.price),
-    rc = Math.round((500 + s.lv ** 2 * 20) * G.d.price);
+    xc = Math.round(s.lost * HERO.inn.xp * G.d.price),
+    rc = Math.round(square(HERO.inn.reset, s.lv) * G.d.price);
   return {
     h: '宿',
     t: '객잔',
@@ -193,7 +197,7 @@ Object.assign(ACT, {
   },
   'inn.x': () => {
     const s = G.s;
-    s.gold -= Math.round(s.lost * 0.3 * G.d.price);
+    s.gold -= Math.round(s.lost * HERO.inn.xp * G.d.price);
     const v = s.lost / G.d.xp;
     s.lost = 0;
     gainXp(v);
@@ -201,7 +205,7 @@ Object.assign(ACT, {
   },
   'inn.s': () => {
     const s = G.s;
-    s.gold -= Math.round((500 + s.lv ** 2 * 20) * G.d.price);
+    s.gold -= Math.round(square(HERO.inn.reset, s.lv) * G.d.price);
     for (const k in s.st) {
       s.pts += s.st[k];
       s.st[k] = 0;
@@ -227,7 +231,7 @@ WIN.friend = st => {
   const e = st.e,
     F = FAC[e.fac],
     s = G.s,
-    c = Math.round((80 + e.lv ** 2 * 2.5) * [1, 3, 8][e.rank]),
+    c = Math.round(square(MATE.friend.price, e.lv) * MATE.friend.cost[e.rank]),
     hf = G.ents.some(x => x.tag === 'friend' && alive(x)),
     ally = att(e.fac) >= REP.ally,
     beast = 'wgbosvpd'.includes(SPECIES[e.sp]?.a);
@@ -237,7 +241,7 @@ WIN.friend = st => {
     t: e.name,
     cu: 1,
     sm: 1,
-    b: `<div class="li"><div class="th" style="width:72px;height:84px" data-th="${e.sp}"></div><div class="m"><b class="good">${F.n} · ${ally ? '동맹' : '우호'}</b><div>${beast ? '낮게 울며 곁을 맴돈다.' : `“${(st.l ||= pick(LINE))}”`}</div></div></div><div class="stack" style="margin-top:9px">${beast ? '' : `<button class="li" data-act="tr"><div class="m"><b>거래</b><div>${F.n} 물자를 25% 싸게 삽니다.</div></div></button>`}<button class="li" data-act="jo" ${hf || (s.gold < c && !ally) ? 'disabled' : ''}><div class="m"><b>동행 부탁 ${ally ? '<span class="good">무료</span>' : `<span class="gd">${fmt(c)}냥</span>`}</b><div>${hf ? '이미 동행이 있습니다.' : mins(ALLY.friend) + ' 동안 함께 싸웁니다.'}</div></div></button><button class="li" data-act="gi" ${s.bag.herb ? '' : 'disabled'}><div class="m"><b>공헌패 바치기 <span class="gd">보유 ${s.bag.herb || 0}</span></b><div>${F.n} 평판 +${Math.round(herbRep())} · ${FAC[RIVAL[e.fac]].n} 평판 하락</div></div></button>${e.post != null && ally ? `<button class="li" data-act="po" ${noYield(e) ? 'disabled' : ''}><div class="m"><b>거점 양도 요청</b><div>${noYield(e) || `평판 ${REP.give}을 쓰고 이 거점을 넘겨받습니다.`}</div></div></button>` : ''}</div>`,
+    b: `<div class="li"><div class="th" style="width:72px;height:84px" data-th="${e.sp}"></div><div class="m"><b class="good">${F.n} · ${ally ? '동맹' : '우호'}</b><div>${beast ? '낮게 울며 곁을 맴돈다.' : `“${(st.l ||= pick(LINE))}”`}</div></div></div><div class="stack" style="margin-top:9px">${beast ? '' : `<button class="li" data-act="tr"><div class="m"><b>거래</b><div>${F.n} 물자를 ${pct(1 - GOODS_.friend)} 싸게 삽니다.</div></div></button>`}<button class="li" data-act="jo" ${hf || (s.gold < c && !ally) ? 'disabled' : ''}><div class="m"><b>동행 부탁 ${ally ? '<span class="good">무료</span>' : `<span class="gd">${fmt(c)}냥</span>`}</b><div>${hf ? '이미 동행이 있습니다.' : mins(ALLY.friend) + ' 동안 함께 싸웁니다.'}</div></div></button><button class="li" data-act="gi" ${s.bag.herb ? '' : 'disabled'}><div class="m"><b>공헌패 바치기 <span class="gd">보유 ${s.bag.herb || 0}</span></b><div>${F.n} 평판 +${Math.round(herbRep())} · ${FAC[RIVAL[e.fac]].n} 평판 하락</div></div></button>${e.post != null && ally ? `<button class="li" data-act="po" ${noYield(e) ? 'disabled' : ''}><div class="m"><b>거점 양도 요청</b><div>${noYield(e) || `평판 ${REP.give}을 쓰고 이 거점을 넘겨받습니다.`}</div></div></button>` : ''}</div>`,
   };
 };
 Object.assign(ACT, {
@@ -255,8 +259,8 @@ Object.assign(ACT, {
       life: ALLY.friend,
       tag: 'friend',
       title: FAC[st.e.fac].n + ' 동행',
-      pow: [0.3, 0.45, 0.7][st.e.rank],
-      hpk: [0.7, 1, 1.4][st.e.rank],
+      pow: MATE.friend.pow[st.e.rank],
+      hpk: MATE.friend.hp[st.e.rank],
     });
     say(e, '함께 가겠소!');
     close();

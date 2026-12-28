@@ -1,4 +1,6 @@
 // 평판과 우호 판정
+import LOOT from '../config/reward.js';
+import SKL from '../config/skill.js';
 import { G, emit, log, toast } from '../core/g.js';
 import { FAC, FACTIONS, isDemon, RIVAL, attOf } from '../data/factions.js';
 import { REGIONS } from '../data/world.js';
@@ -7,14 +9,14 @@ import { josa } from '../core/util.js';
 import { REWARD, HERBREP } from './tempo.js'; import { SK } from '../data/skills.js';
 // 실효 평판 = 개인 평판 + 해당 지역 점령 보정(rules.js의 REP). 서로 적대하는 둘이 함께 사는 지역에서는 나와 더 가까운 쪽만 받는다
 const lean = f => (G.s.rep[f] || 0) + (kin(f) ? 1e5 : 0);
-export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; const R_ = REGIONS[reg]; if (!R_.loc.includes(f) && !R_.dem.includes(f)) return 0; const s = G.s; if (s.castle[reg].o !== 'player' && !s.posts[reg].some(p => p.o === 'player')) return 0; const v = RIVAL[f], l = [...R_.loc, ...R_.dem]; if (l.includes(v)) { const a = lean(f), b = lean(v); if (a < b || (a === b && l.indexOf(v) < l.indexOf(f))) return 0; } const w = R_.loc.includes(f) ? 1 : .5; return Math.round(((s.castle[reg].o === 'player' ? REP.castle : 0) + s.posts[reg].filter(p => p.o === 'player').length * REP.post) * w); }
+export function occBonus(f, reg) { if (reg == null || f === 'player') return 0; const R_ = REGIONS[reg]; if (!R_.loc.includes(f) && !R_.dem.includes(f)) return 0; const s = G.s; if (s.castle[reg].o !== 'player' && !s.posts[reg].some(p => p.o === 'player')) return 0; const v = RIVAL[f], l = [...R_.loc, ...R_.dem]; if (l.includes(v)) { const a = lean(f), b = lean(v); if (a < b || (a === b && l.indexOf(v) < l.indexOf(f))) return 0; } const w = R_.loc.includes(f) ? 1 : REP.demon; return Math.round(((s.castle[reg].o === 'player' ? REP.castle : 0) + s.posts[reg].filter(p => p.o === 'player').length * REP.post) * w); }
 export const att = (f, reg = G.map?.reg) => f === 'player' ? REP.max : (G.s.rep[f] || 0) + occBonus(f, reg);
 // 입문한 문파는 식구로 대한다. 자동 사냥이 제 문파 사람을 베어 무공을 잃는 일을 막는다
 export const kin = f => G.s.sects.includes(f);
 export const isFriendFac = (f, reg) => f === 'player' || att(f, reg) >= REP.friend || kin(f);
 // 창에 보여 줄 실제 관계. 들판에서 대하는 것과 같게, 입문과 이 지역의 거점·성까지 친다. 무공을 배울 때는 개인 평판만 본다
 export function relOf(f, reg = G.map?.reg) { const v = Math.round(G.s.rep[f] || 0), b = occBonus(f, reg), k = kin(f); return { ...attOf(k ? Math.max(REP.friend, v + b) : v + b), v, b, why: [k && '입문', b && `${G.s.castle[reg].o === 'player' ? '성·거점' : '거점'} +${b}`].filter(Boolean).join(' · ') }; }
-export const maxSects = () => G.s.reb ? 4 : 3;
+export const maxSects = () => G.s.reb ? SKL.sect.maxReb : SKL.sect.max;
 export const side = (o, reg) => o === 'player' ? ['내 거점', '#ffd24a'] : isFriendFac(o, reg) ? ['우호', '#7dff8a'] : ['적대', '#ff6a5a'];
 // 던전·마굴의 무리는 광기에 물들어 평판과 무관하게 적대한다(주요 임무가 막히지 않도록)
 // 지역의 모든 세력이 우호가 되면 무리의 절반은 이탈자로 남아 계속 적대한다(사냥감이 사라지지 않도록)
@@ -47,5 +49,5 @@ export function homeMsg(f, v) {
 }
 export const tributeMsg = (f, n) => { const r = RIVAL[f], v = Math.min(Math.min(n, herbMax(f)) * herbRep(), REP.max - G.s.rep[f]); return r ? expelMsg(r, v) || homeMsg(r, v) : null; };
 export function killRep(e) { // 처치하면 그 세력의 평판이 떨어진다. 오르는 쪽은 없다
-  const f = e.fac, w = [1, 5, 25][e.rank] * REWARD[e.rank]; if (f === 'player') return; if (!isFriendFac(f)) addRep(f, -w * (isDemon(f) ? 1 : 2), true);
+  const f = e.fac, w = LOOT.rep[e.rank] * REWARD[e.rank]; if (f === 'player') return; if (!isFriendFac(f)) addRep(f, -w * (isDemon(f) ? 1 : LOOT.repSect), true);
 }

@@ -1,4 +1,5 @@
 // 임무 창과 도감
+import LOOT from '../config/reward.js';
 import { WIN, btn, ACT } from './windows.js';
 import { G, emit } from '../core/g.js';
 import { curQ, todo, qProg, rwText, qDone, claimQ, newBounty, claimBounty } from '../game/quest.js';
@@ -66,7 +67,7 @@ WIN.book = st => {
     t: `도감 ${tot} / ${Object.keys(SPECIES).length}`,
     tabs: FACTIONS.map(f => [f.id, f.n]),
     tab,
-    b: `<p>${F.desc} <span style="color:${a.c}">${a.n} ${Math.round(s.rep[tab])}</span></p><p class="dim">출몰지: ${where.join(', ')}</p><p class="dim">1 · 10 · 40회 처치할 때마다 원보를 받습니다.</p><div class="cards">${F.sp
+    b: `<p>${F.desc} <span style="color:${a.c}">${a.n} ${Math.round(s.rep[tab])}</span></p><p class="dim">출몰지: ${where.join(', ')}</p><p class="dim">${LOOT.codex.at.join(' · ')}회 처치할 때마다 원보를 받습니다.</p><div class="cards">${F.sp
       .map(x => {
         const n = s.kills[x.id] || 0;
         return `<div class="cd_ ${n ? '' : 'no'}" style="--rc:${['#8a7a5a', '#ff9a30', '#ff4aff'][x.rank]}"><div class="th" data-th="${x.id}"></div>${x.n}<br><small class="dim">${RANK_NAME[x.rank] ? RANK_NAME[x.rank] + ' · ' : ''}${n}회</small></div>`;

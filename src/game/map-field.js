@@ -1,4 +1,5 @@
 // 들판: 마을, 성, 거점, 길, 수풀, 적 무리
+import FOE from '../config/foe.js';
 import { WIDE, SHORE } from '../data/rules.js';
 import { GMap } from './map-core.js';
 import { BIOME, mapInfo, DUNGEONS, DENS, NPCS } from '../data/world.js';
@@ -338,7 +339,7 @@ export function field(id) {
     const [x, z] = [R.range(14, S - 14), R.range(14, S - 14)];
     anc.push([x, z, F[i % F.length]]);
   }
-  for (let i = 0; i < 27 * A; i++) {
+  for (let i = 0; i < FOE.pack.field * A; i++) {
     let x,
       z,
       k = 0;
@@ -356,14 +357,14 @@ export function field(id) {
     if (k > 300) continue;
     const t = clamp((dist2(x, z, tx, tz) - 20) / (80 * WIDE), 0, 1),
       a = anc.reduce((b, c) => (gap(c[0], c[1], x, z) < gap(b[0], b[1], x, z) ? c : b));
-    m.packs.push({ x, z, fac: a[2], t, n: R.int(3, 5), elite: R() < 0.28 });
+    m.packs.push({ x, z, fac: a[2], t, n: R.int(...FOE.pack.n), elite: R() < FOE.pack.elite });
   }
   const bs = m.packs.filter(p => p.t > 0.45);
-  for (let i = 0; i < 6 && bs.length; i++) {
+  for (let i = 0; i < FOE.pack.boss && bs.length; i++) {
     const p = bs.splice(R.int(0, bs.length - 1), 1)[0];
     p.boss = 1;
     p.elite = false;
-    p.n = 3;
+    p.n = FOE.pack.bossN;
     if (i % 2) p.fac = mapInfo(id).r.dem[0];
     else p.fac = mapInfo(id).r.loc[0];
   }

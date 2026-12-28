@@ -1,8 +1,10 @@
 // 죽음, 유해, 자리 비움 보상
+import WAR from '../config/war.js';
+import LOOT from '../config/reward.js';
 import { mode } from '../game/mode.js';
 import { WIN, btn, ACT, close, open, top } from './windows.js';
 import { G, on, toast } from '../core/g.js';
-import { esc, fmt, josa } from '../core/util.js';
+import { esc, fmt, josa, curve, square } from '../core/util.js';
 import { respawnHere } from '../game/game.js';
 import { itemBox } from './icons.js';
 import { kindTxt, place, loot, graves } from '../game/corpse.js';
@@ -104,12 +106,12 @@ export function offline(sec) {
   const s = G.s,
     m = Math.min(AWAY.max, sec / 60);
   if (m < AWAY.min) return;
-  const xp = Math.round(Math.min(m * (3 + s.lv * 0.12) * mobXp(s.lv), xpNeed(s.lv) * 3)),
-    gold = Math.round(m * 5 * (4 + s.lv * 2.2 + s.lv ** 2 * 0.09) * 0.3),
+  const xp = Math.round(Math.min(m * curve(AWAY.kill, s.lv) * mobXp(s.lv), xpNeed(s.lv) * AWAY.maxLv)),
+    gold = Math.round(m * AWAY.gold[0] * curve(LOOT.gold, s.lv) * AWAY.gold[1]),
     tax = Math.floor(m);
   s.castle.forEach((c, k) => {
     if (c.o === 'player') {
-      const u = 120 + REGIONS[k].lv[1] ** 2 * 3;
+      const u = square(WAR.income.castle, REGIONS[k].lv[1]);
       c.tr = Math.min(c.tr + Math.round(u * tax), u * VAULT);
     }
   });

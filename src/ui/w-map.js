@@ -1,8 +1,9 @@
 // 지도 창: 현재 지역, 천하
+import WORLD from '../config/world.js';
 import { mode } from '../game/mode.js';
 import { REGIONS, mapInfo, POSTN, DUNGEONS, DENS, DEEP, fitReg, setWorld } from '../data/world.js';
 import { G, toast, emit } from '../core/g.js';
-import { clamp, dist2, josa, fbm, fmt, esc } from '../core/util.js';
+import { clamp, dist2, josa, fbm, fmt, esc, square } from '../core/util.js';
 import { alive } from '../game/combat.js';
 import { waypoints, fare } from '../game/track.js';
 import { side, isFriendFac } from '../game/faction.js';
@@ -16,7 +17,7 @@ import { graves } from '../game/corpse.js';
 import { sfx } from '../core/audio.js';
 import { go } from '../game/travel.js';
 import { DEEPLV } from '../data/rules.js';
-const travel = r => Math.round((60 + (REGIONS[r] || DEEP).lv[0] ** 2 * 2.5) * G.d.price); // r이 8이면 천마 심마굴
+const travel = r => Math.round(square(WORLD.tele, (REGIONS[r] || DEEP).lv[0]) * G.d.price); // r이 8이면 천마 심마굴
 const lk = (W, H, m) => {
   const D = (m.W + m.H) / Math.SQRT2,
     k = Math.min(W / D, H / (D * 0.7)) * 0.98;

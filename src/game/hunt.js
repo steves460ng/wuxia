@@ -1,4 +1,5 @@
 // 자동 사냥의 판단: 대상 고르기, 사냥 자리, 위급 귀환과 마을 심부름, 거점 맡기. 켜짐·자리 같은 상태는 auto.js에 있다
+import AUTO from '../config/auto.js';
 import { mode } from './mode.js';
 import { near } from './grid.js';
 import { setAuto, setSpot, dropSpot, setGoal, setBack, setErrand } from './auto.js';
@@ -19,7 +20,7 @@ export function autoPot(p) {
   if (A.pot && p.hp < p.maxhp * A.pot) { const fit = k => p.lv >= ST[k].lv * .7; for (const k of [...HEALS.filter(fit).reverse(), ...HEALS.filter(k => !fit(k))]) if (s.bag[k] > 0 && useItem(k)) break; } if (G.auto && s.set.autoRet && mode().roam && !p.warp && !inTown() && s.bag.ret > 0) { const why = errand(p); if (why) { const at = spotAt(); toast(`${why} 마을에 다녀옵니다`, 'bad'); useItem('ret'); setBack(at); setErrand(1); return; } } if (A.mpot && p.mp < p.maxmp * A.mpot && s.bag.mp1) useItem('mp1'); if (G.auto && A.buffPot && G.time - p.inCombat < 5) for (const k of BUFFS) if (s.bag[k] && !p.buffs[k]) { useItem(k); break; } }
 // 위급해서 귀환했으면 회복한 뒤 있던 자리로 돌아간다. 5분 안에 세 번 쫓겨 오면 버거운 곳으로 보고 그만둔다
 // 사냥 자리: 자동을 켠 곳이다. 이 둘레만 걸어 다니며 보이는 적을 잡는다. 순간이동은 피신과 보급에서 돌아올 때만 한다
-export const SIGHT = 15; const ROAM = 16, LEASH = 26;
+export const SIGHT = AUTO.sight; const ROAM = AUTO.roam, LEASH = AUTO.leash;
 const spotHere = () => G.spot?.m === G.map.id ? G.spot : null;
 const spotAt = () => { const s = spotHere() || G.p; return { m: G.map.id, x: s.x, z: s.z }; };
 const strayed = e => { const s = G.auto && G.map.type !== 'x' && mode().roam && G.postGoal == null && spotHere(); return !!s && dist2(e.x, e.z, s.x, s.z) > LEASH; };
@@ -51,10 +52,10 @@ const HOLD = {
   blink: (p, t, k, dd) => dd > 2.5 || t.rank === 2 || G.postGoal != null, // 우두머리를 제 구역 밖으로 끌어내면 되살아난다
 };
 export function autoSkill(p, t) { const s = G.s, dd = dist(p, t) - t.rad; for (const id of s.bar) { if (!id || !s.sk[id]) continue; const k = SK[id]; if (!canCast(id) || !condOk(id, p, t)) continue; if ((HOLD[k.t] || (onSelf(k) ? wide : far))(p, t, k, dd, id)) continue; if (t.kind === 'gate' && !SKIND[k.t].gate) continue; if (cast(id, { auto: 1 })) return true; } return false; }
-// 자동 사냥이 덤빌 만한 상한: 초반일수록 조심스럽게, 정예는 세 단계 높게 친다
+// 자동 사냥이 덤빌 만한 상한: 초반일수록 조심스럽게, 정예와 우두머리는 몇 단계 높게 친다
 // '정예·우두머리부터'일 때 먼저 칠 적: 2 우두머리, 1 정예, 0 해당 없음. 너무 높은 적은 고르지 않는다
-const want = (e, p) => prof().pri === 'strong' && e.lv <= p.lv + 3 ? e.rank || 0 : 0;
-const cap_ = p => p.lv + Math.min(9, 1 + (p.lv >> 2)), danger = e => e.lv + [0, 3, 5][e.rank || 0] * (prof().flee !== 'none' ? 2 : 1);
+const want = (e, p) => prof().pri === 'strong' && e.lv <= p.lv + AUTO.strong ? e.rank || 0 : 0;
+const cap_ = p => p.lv + Math.min(AUTO.cap.max, AUTO.cap.base + Math.floor(p.lv / AUTO.cap.per)), danger = e => e.lv + AUTO.danger[e.rank || 0] * (prof().flee !== 'none' ? AUTO.careful : 1);
 const lair = (e, p) => prof().flee !== 'none' && !want(e, p) && near(e.x, e.z, 11).some(b => b.rank === 2 && alive(b) && !isFriend(b) && !want(b, p) && danger(b) > cap_(p) && dist(b, e) < 11); // 조심하는 동안은 우두머리 곁의 적을 노리지 않는다
 // 자동 사냥이 노려도 되는 적인가(이미 덤벼든 적은 언제나 된다)
 function fair(e, p) { if (!foe(p, e) || e.hidden || e.back || e.skip > G.time || postFar(e)) return false; if (onMe(e, p)) return true; if (strayed(e)) return false; if (mode().roam && !want(e, p) && danger(e) > cap_(p)) return false; return G.map.reachable(e.x, e.z) || e.kind === 'gate'; }

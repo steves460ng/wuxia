@@ -1,19 +1,21 @@
 // 툴팁. data-tip="종류:이름"을 붙인 곳에 뜬다. PC는 마우스를 올리면, 휴대폰은 길게 누르면 나온다
+import HERO from '../config/hero.js';
+import SKL from '../config/skill.js';
 import { G, on } from '../core/g.js';
 import { fmt, esc } from '../core/util.js';
 import { SK, SKIND, STATS, modText, EL } from '../data/skills.js';
 import { ST, HEALS } from '../data/items.js';
 import { FAC } from '../data/factions.js';
-import { skillInfo } from '../game/combat.js';
-import { POTCD, HEALK } from '../game/tempo.js';
+import { skillInfo, buffPow, healPow } from '../game/combat.js';
+import { POTCD } from '../game/tempo.js';
 import { COND, skCond, profI } from '../game/prof.js';
 import { ACTS, keyName } from '../core/keys.js';
 import { skGlyph, stGlyph } from './glyph.js';
-const sec = v => `${+v.toFixed(1)}초`, EX = [['stun', v => `기절 ${sec(v)}`], ['freeze', v => `빙결 ${sec(v)}`], ['root', v => `속박 ${sec(v)}`], ['slow', () => '둔화 3초'], ['poison', () => '중독'], ['bleed', () => '출혈'], ['burn', () => '화상'], ['pierce', () => '관통'], ['selfheal', () => '생명력 회복'], ['selfdmg', () => '자신도 피해'], ['taunt', () => '적의 시선을 끎'], ['party', () => '동료에게도 적용']];
+const sec = v => `${+v.toFixed(1)}초`, EX = [['stun', v => `기절 ${sec(v)}`], ['freeze', v => `빙결 ${sec(v)}`], ['root', v => `속박 ${sec(v)}`], ['slow', () => `둔화 ${sec(SKL.time.slow)}`], ['poison', () => '중독'], ['bleed', () => '출혈'], ['burn', () => '화상'], ['pierce', () => '관통'], ['selfheal', () => '생명력 회복'], ['selfdmg', () => '자신도 피해'], ['taunt', () => '적의 시선을 끎'], ['party', () => '동료에게도 적용']];
 export function skInfo(id) { // 무공 수치. 툴팁과 무공 창이 함께 쓴다
   const k = SK[id], h = G.s.sk[id], i = skillInfo(id), n = k.hits || k.ticks || k.n_ || 1, r = [['성취', h ? `${i.lv}성 (최대 ${i.cap}성)` : '미습득']];
-  if (k.m) r.push(['위력', `공격력의 ${Math.round(k.m * i.pow * 100)}%${n > 1 ? ` × ${n}` : ''}`]); if (k.heal) r.push(['치유', `최대 생명력의 ${Math.round(k.heal * HEALK * (1 + .03 * (i.lv - 1)) * (1 + i.st * .003) * G.d.heal * 100)}%`]); if (k.t === 'summon') r.push(['소환', `${k.n_ || 1}마리`]);
-  if (k.mods) r.push(['효과', modText(k.mods, k.t === 'passive' ? i.lv * (1 + i.st * .002) : (1 + .035 * (i.lv - 1)) * (1 + i.st * .002))]);
+  if (k.m) r.push(['위력', `공격력의 ${Math.round(k.m * i.pow * 100)}%${n > 1 ? ` × ${n}` : ''}`]); if (k.heal) r.push(['치유', `최대 생명력의 ${Math.round(healPow(k, i) * 100)}%`]); if (k.t === 'summon') r.push(['소환', `${k.n_ || 1}마리`]);
+  if (k.mods) r.push(['효과', modText(k.mods, k.t === 'passive' ? i.lv * (1 + i.st * HERO.stat.passive) : buffPow(i))]);
   const x = EX.filter(e => k[e[0]]).map(e => e[1](k[e[0]])); if (x.length) r.push(['추가 효과', x.join(', ')]); if (k.dur) r.push(['지속', `${k.dur}초`]); if (k.t !== 'passive') r.push(['내력 소모', i.cost], ['재사용', `${i.cd.toFixed(1)}초`]); return r;
 }
 export const kvs = r => `<div class="kv">${r.map(x => `<span>${x[0]}</span><b>${x[1]}</b>`).join('')}</div>`;
