@@ -15,7 +15,7 @@ export const alive = e => e && !e.dead && e.hp > 0;
 export function foe(a, b) {
   if (a === b || !alive(b) || b.kind === 'npc' || b.kind === 'prop') return false; const P = a.side === 'P', Q = b.side === 'P';
   if (P && Q) return false; if ((P && b.side === 'E') || (Q && a.side === 'E')) return true; if (a.side === 'E' && b.side === 'E') return false; if (a.war && b.war) return a.war !== b.war;
-  if (P) return !isFriend(b); if (Q) return !isFriend(a);
+  if (P) return !a.war && !isFriend(b); if (Q) return !b.war && !isFriend(a); // 쟁탈전 중인 내 수비병은 공격대하고만 싸운다. 들판의 적이 끼어들면 자리에 따라 승패가 갈린다
   const fa = isFriend(a), fb = isFriend(b); return fa !== fb && (a.tgt === b || b.tgt === a || b.tgt?.side === 'P' || a.tgt?.side === 'P');
 }
 export const targets = (a, x, z, r) => near(x, z, r + MAXRAD).filter(e => dist2(e.x, e.z, x, z) <= r + e.rad && !e.hidden && foe(a, e));

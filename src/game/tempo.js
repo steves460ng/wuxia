@@ -9,4 +9,4 @@ export const GEAR = 1 / 8;                // 장비가 떨어지는 양의 배�
 export const HERB = [.05, .3, 1];        // 사대마교 처치 시 문파 공헌패가 나올 확률(졸개·정예·우두머리)
 export const HERBREP = 50;               // 공헌패 한 개의 평판
 // 피해 배수. 사냥터는 간격까지 합쳐 예전보다 약 5배 느리다. 우리 편의 피해는 레벨이 오를수록 더 줄여 한 방에 쓸어버리지 않게 한다
-export const dmgK = (a, b) => mode().dmg || (a?.side === 'P' && b ? (.22 / (1 + (b.lv || 1) * .03) + .035) * [1, 1.3, 2.4][b.rank || 0] : .31);
+export const dmgK = (a, b) => mode().dmg || (a?.side === 'P' && a.post == null && b ? (.22 / (1 + (b.lv || 1) * .03) + .035) * [1, 1.3, 2.4][b.rank || 0] : .31);
