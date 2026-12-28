@@ -26,29 +26,29 @@ export default {
     paeng_5: { req: 32, mods: { atk: .25, crit: .06 }, dur: 30, cd: 40, mp: 30, taunt: 9 }, // 사자후
     paeng_6: { req: 42, mods: { aspd: .4, spd: .15, def: -.1 }, dur: 25, cd: 50, mp: 36 }, // 광풍도무
     paeng_7: { req: 55, m: 7.5, r: 5, a: 4, cd: 24, mp: 70, delay: .55, stun: 1.5 }, // 천붕일도
-    paeng_8: { req: 8, mods: { hp: .02, def: .015 } }, // 금강불괴체
+    paeng_8: { req: 8, mods: { hp: .008, def: .006 } }, // 금강불괴체
     paeng_9: { req: 20, mods: { atk: .018, critd: .02 } }, // 패도
     // 사천당가
     dang_0: { req: 1, m: 1.15, n_: 2, r: 9, cd: 3, mp: 7 }, // 비도술
     dang_1: { req: 5, m: .55, ticks: 5, r: 8, a: 3.2, cd: 9, mp: 18, poison: .25 }, // 독질려
     dang_2: { req: 10, m: 1.9, r: 7, a: 1.3, cd: 7, mp: 18, poison: .3 }, // 산화침
-    dang_3: { req: 16, mods: { spd: .3, eva: .15, aspd: .12 }, dur: 30, cd: 40, mp: 24 }, // 경공 답설무흔
+    dang_3: { req: 16, mods: { spd: .3, eva: .3, aspd: .12 }, dur: 30, cd: 40, mp: 24 }, // 경공 답설무흔
     dang_4: { req: 24, m: 2, n_: 5, r: 8, cd: 9, mp: 28, poison: .3 }, // 추혼비접
     dang_5: { req: 32, mods: { atk: .22, onpoison: .35 }, dur: 40, cd: 50, mp: 32 }, // 만독불침
     dang_6: { req: 42, m: .85, n_: 11, r: 9, pierce: 3, spread: 1.2, cd: 13, mp: 44 }, // 폭우이화침
     dang_7: { req: 55, m: 1.35, ticks: 7, r: 9, a: 5.5, cd: 26, mp: 80, poison: .3 }, // 만천화우
-    dang_8: { req: 8, mods: { atk: .016, range: .05 } }, // 암기정통
+    dang_8: { req: 8, mods: { atk: .024, range: .05 } }, // 암기정통
     dang_9: { req: 20, mods: { poisond: .05, crit: .004 } }, // 독왕지체
     // 제갈세가
     jegal_0: { req: 1, m: 2.1, n_: 1, r: 9, burst: 1.8, cd: 2.5, mp: 9 }, // 화염부
     jegal_1: { req: 5, m: 1.6, n_: 4, r: 9, cd: 6, mp: 18 }, // 천뢰인
     jegal_2: { req: 10, m: 1.7, r: 9, a: 3.6, cd: 10, mp: 24, freeze: 1.5, slow: .5 }, // 빙백진
-    jegal_3: { req: 16, mods: { shield: .35, mpreg: .01 }, dur: 25, cd: 35, mp: 30 }, // 팔괘호신진
+    jegal_3: { req: 16, mods: { shield: .6, mpreg: .01 }, dur: 25, cd: 35, mp: 30 }, // 팔괘호신진
     jegal_4: { req: 24, m: 1, ticks: 5, r: 9, a: 4.2, cd: 13, mp: 40, burn: .25 }, // 화룡소환진
     jegal_5: { req: 32, m: 1.8, r: 8, a: 3, cd: 14, mp: 28, slow: .4 }, // 기문둔갑
     jegal_6: { req: 42, mods: { atk: .3, cdr: .2 }, dur: 30, cd: 55, mp: 50 }, // 칠성등
     jegal_7: { req: 55, m: 1.7, ticks: 7, r: 10, a: 6, cd: 28, mp: 110, stun: .4 }, // 천지멸절대진
-    jegal_8: { req: 8, mods: { atk: .017, mp: .02 } }, // 기문둔갑술
+    jegal_8: { req: 8, mods: { atk: .025, mp: .02 } }, // 기문둔갑술
     jegal_9: { req: 20, mods: { mpreg: .0012, cdr: .007 } }, // 천기누설
     // 남궁세가
     namgung_0: { req: 1, m: 2.2, r: 2.4, cd: 4, mp: 8 }, // 창궁일검
