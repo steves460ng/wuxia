@@ -339,7 +339,10 @@ export function field(id) {
     const [x, z] = [R.range(14, S - 14), R.range(14, S - 14)];
     anc.push([x, z, F[i % F.length]]);
   }
-  for (let i = 0; i < FOE.pack.field * A; i++) {
+  // 정예의 무리를 먼저 멀찍이 놓고, 남은 땅에 졸개의 무리를 놓는다. 우두머리는 정예의 자리 가운데서 고른다
+  const N = FOE.pack.field * A;
+  for (let i = 0; i < N; i++) {
+    const elite = i < N * FOE.pack.elite;
     let x,
       z,
       k = 0;
@@ -350,16 +353,16 @@ export function field(id) {
       k++ < 300 &&
       (!m.reachable(x, z) ||
         gap(x, z, tx, tz) < 23 ||
-        m.packs.some(p => gap(p.x, p.z, x, z) < 13) ||
+        m.packs.some(p => gap(p.x, p.z, x, z) < FOE.pack.gap[elite || p.elite ? 1 : 0]) ||
         L.posts.some(p => gap(p[0], p[1], x, z) < 10) ||
         gap(x, z, kx, kz) < 17)
     );
     if (k > 300) continue;
     const t = clamp((dist2(x, z, tx, tz) - 20) / (80 * WIDE), 0, 1),
       a = anc.reduce((b, c) => (gap(c[0], c[1], x, z) < gap(b[0], b[1], x, z) ? c : b));
-    m.packs.push({ x, z, fac: a[2], t, n: R.int(...FOE.pack.n), elite: R() < FOE.pack.elite });
+    m.packs.push({ x, z, fac: a[2], t, n: R.int(...FOE.pack.n), elite });
   }
-  const bs = m.packs.filter(p => p.t > 0.45);
+  const bs = m.packs.filter(p => p.elite && p.t > 0.45);
   for (let i = 0; i < FOE.pack.boss && bs.length; i++) {
     const p = bs.splice(R.int(0, bs.length - 1), 1)[0];
     p.boss = 1;

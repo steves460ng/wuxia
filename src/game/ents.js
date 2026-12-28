@@ -4,7 +4,7 @@ import FIGHT from '../config/fight.js';
 import MATE from '../config/ally.js';
 import { near, place, put, add, drop, MAXRAD } from './grid.js';
 import { G, emit, log, toast } from '../core/g.js';
-import { clamp, dist, dist2, rnd, rint, R, chance, TAU, angDiff, pick, curve, span } from '../core/util.js';
+import { clamp, dist, dist2, rnd, rint, R, chance, TAU, angDiff, pick, curve, span, along } from '../core/util.js';
 import { SPECIES, FAC, isDemon } from '../data/factions.js'; import { REP, POST } from '../data/rules.js';
 import { creatureSpec, npcSpec, playerSpec } from '../gfx/models.js';
 import { haven, alive, foe, damage, heal, setSt, stunned, shoot, updStatus, envenom, cc, after, zone, targets, buff } from './combat.js';
@@ -19,6 +19,7 @@ export const mobStat = (sp, lv, rank = sp.rank) => ({ hp: curve(FOE.hp, lv) * sp
 export function mkMob(id, lv, x, z, o = {}) {
   const sp = SPECIES[id], b = mobStat(sp, lv), spec = creatureSpec(sp), sc = spec.scale || 1; if (o.scale) spec.scale = sc * o.scale;
   const e = { id: nid++, kind: 'mob', sp: id, a: sp.a, name: sp.n, fac: sp.fac, rank: sp.rank, lv, x, z, dir: rnd(0, TAU), hp: b.hp, maxhp: b.hp, atk: b.atk, def: b.def, base: { atk: b.atk, def: b.def, spd: sp.spd }, spd: sp.spd, as: sp.as * SLOW, range: sp.range, asM: 1, rad: .38 * sc * ('gbo'.includes(sp.a) ? 1.5 : 1), st: 'idle', stT: 0, stD: 1, ai: 1, home: { x, z }, cd: rnd(0, 1), think: rnd(0, .4), skT: rnd(...FOE.skill.first), spec, lift: 0, ...o };
+  if (o.wild) { const W = FOE.wild; e.hp = e.maxhp *= along(W.lv, W.hp[e.rank], lv); e.base.atk = e.atk *= along(W.lv, W.atk[e.rank], lv); } // 들판과 던전의 난이도 곡선
   if (o.mul) { e.hp = e.maxhp *= o.mul; e.base.atk = e.atk *= Math.sqrt(o.mul); } const rb = G.s.reb, my = e.side === 'P'; if (rb && (!my || e.post != null) && !e.trial) { e.hp = e.maxhp *= 1 + rb * (my ? POST.reb : FOE.reb.hp); e.base.atk = e.atk *= 1 + rb * FOE.reb.atk; } if (sp.rank === 2) e.glowC = FAC[sp.fac].c[2]; label(e); add(e); return e;
 }
 export function label(e) {
@@ -30,8 +31,8 @@ export function mkNpc(n) { const e = { id: nid++, kind: 'npc', npc: n, name: n.n
 export function mkPlayer(x, z) { const s = G.s, p = G.p = { id: nid++, kind: 'player', side: 'P', name: s.name, title: `<${s.guild}>`, titleC: '#d8b8ff', nameC: '#ffffff', fac: 'player', x, z, dir: .7, hp: 0, mp: 0, rad: .42, st: 'idle', stT: 0, stD: 1, buffs: {}, cds: {}, lock: 0, atkCd: 0, cmd: null, target: null, rank: 0, lv: s.lv, inCombat: -99, shield: 0 }; add(p); return p; }
 export function playerLook() { const s = G.s, p = G.p; const w = s.eq.weapon, a = s.eq.armor; let sp; const f = p.buffs.form; if (f) sp = creatureSpec(SPECIES[f.form]); else if (s.form && G.cardOf) sp = { ...creatureSpec(SPECIES[G.cardOf(s.form).sp]), glow: w && w.e >= 7 ? playerSpec(s.cls, 0, { enh: w.e }).glow : undefined }; else sp = playerSpec(s.cls, s.gender, { tier: a ? (a.r >= 3 ? 2 : 1) : 0, enh: w?.e || 0, rar: w?.r || 0 }); if (sp.scale > 1.25) sp.scale = 1.25; p.spec = sp; G.gfx.attach(p, sp); }
 export function mkAlly(id, o = {}) { // 동료/소환수/영물
-  const p = G.p, sp = SPECIES[id], d = G.d, k = o.pow || MATE.base.pow, [x, z] = G.map.near(p.x, p.z, 2.5), e = mkMob(id, p.lv, x, z, { side: 'P', kind: 'ally', scale: (sp.rank === 2 ? .55 : sp.rank === 1 ? .78 : .9) * (o.big || 1), rank: 0 }); const q = d.ally;
-  e.maxhp = e.hp = d.hp * (o.hpk || MATE.base.hp) * q; e.base = { atk: d.atk * k * q, def: d.def * MATE.base.def, spd: Math.max(MATE.base.spd, sp.spd) }; e.atk = e.base.atk; e.def = e.base.def; e.spd = e.base.spd; e.as = Math.min(MATE.base.as, sp.as) * SLOW; e.life = o.life || 1e9; e.from = [id, o]; e.tag = o.tag; e.pet = o.pet; e.name = o.name || sp.n; e.title = o.title || '동료'; e.immortal = o.pet; e.glowC = null; label(e); return e;
+  const p = G.p, sp = SPECIES[id], d = G.d, k = (o.pow || MATE.base.pow) * (o.draw ? 1 + Math.max(0, p.lv - MATE.grow.from) * MATE.grow.k : 1), [x, z] = G.map.near(p.x, p.z, 2.5), e = mkMob(id, p.lv, x, z, { side: 'P', kind: 'ally', scale: (sp.rank === 2 ? .55 : sp.rank === 1 ? .78 : .9) * (o.big || 1), rank: 0 }); const q = d.ally;
+  e.maxhp = e.hp = d.hp * (o.hpk || MATE.base.hp) * q; e.base = { atk: d.atk * k * q, def: d.def * MATE.base.def, spd: Math.max(MATE.base.spd, sp.spd) }; e.atk = e.base.atk; e.def = e.base.def; e.spd = e.base.spd; e.as = Math.min(MATE.base.as, sp.as) * SLOW; e.life = o.life || 1e9; if (o.draw) { e.draw = o.draw; e.guard = MATE.guard; } e.from = [id, o]; e.tag = o.tag; e.pet = o.pet; e.name = o.name || sp.n; e.title = o.title || '동료'; e.immortal = o.pet; e.glowC = null; label(e); return e;
 }
 export function removeEnt(e) { G.gfx.detach(e); drop(e); e.gone = 1; e.dead = 1; if (G.p?.target === e) G.p.target = null; }
 export function moveBy(e, dx, dz) { const ok = shift(e, dx, dz); put(e); return ok; }
@@ -61,7 +62,7 @@ export function mobAttack(e, t) {
 function special(e, t) { // 정예/우두머리 예고 범위기
   const boss = e.rank === 2, el = elOf(e.fac), K = FOE.skill, r = span(K.r[e.rank]), self = R() < .4, n = boss && e.hp < e.maxhp * K.rage ? K.n : 1; setSt(e, 'cast', 1.1); e.cd = 1.4; e.skT = rnd(...K.cd[e.rank]) * SLOW; if (boss && R() < .4) say(e, pick(['죽음을 두려워하지 마라!', '감히 내 앞에 서다니!', '천하무공의 정수를 보여주마.', '하룻강아지로군.', '이 초식을 받아보아라!']), 2.5);
   for (let k = 0; k < n; k++) { const x = self && !k ? e.x : t.x + (k ? rnd(-4, 4) : 0), z = self && !k ? e.z : t.z + (k ? rnd(-4, 4) : 0), q = self && !k ? r * 1.25 : r; decal('target', x, z, q, '#ff3a20', K.warn + k * K.gap, { a: .75, out: .05 }); decal('soft', x, z, q, '#c01808', K.warn + k * K.gap, { a: .4, grow: .2, out: .05 }); after(K.warn + k * K.gap, () => { if (!alive(e)) return; areaFx(el === 'thunder' ? 'storm' : null, x, z, q, el); ring(x, z, q, '#ffb070', .4); for (const v of near(x, z, q + MAXRAD)) if (alive(v) && foe(e, v) && dist2(v.x, v.z, x, z) < q + v.rad * .5) { damage(e, v, K.dmg[e.rank], { el }); if (R() < .3 && v.kind !== 'player') cc(v, 'stun', 1); } sfx('boom'); if (dist2(x, z, G.p.x, G.p.z) < 12) G.gfx.shake(.18); }); }
-  if (boss && !e.add && e.hp < e.maxhp * FOE.call.at) { e.add = 1; say(e, '여봐라! 저 놈을 끌어내라!'); for (let i = 0; i < FOE.call.n; i++) { const [x, z] = G.map.near(e.x, e.z, 3), m = mkMob(e.fac + rint(0, 7), Math.max(1, e.lv + FOE.call.lv), x, z, { side: e.side, war: e.war, noRespawn: 1 }); m.tgt = t; } }
+  if (boss && !e.add && e.hp < e.maxhp * FOE.call.at) { e.add = 1; say(e, '여봐라! 저 놈을 끌어내라!'); for (let i = 0; i < FOE.call.n; i++) { const [x, z] = G.map.near(e.x, e.z, 3), m = mkMob(e.fac + rint(0, 7), Math.max(1, e.lv + FOE.call.lv), x, z, { side: e.side, war: e.war, wild: e.wild, noRespawn: 1 }); m.tgt = t; } }
 }
 const nearest = (e, r, f) => { let b = null, bd = r; for (const t of near(e.x, e.z, r + 2)) /* 성문은 2, 플레이어는 0.5 가깝게 친다 */ { if (!alive(t) || t.hidden || !foe(e, t) || (f && !f(t))) continue; const d = dist(e, t) - (t.kind === 'gate' ? 2 : 0) + (t.kind === 'player' ? -.5 : 0); if (d < bd) { bd = d; b = t; } } return b; };
 export function updMob(e, dt) {

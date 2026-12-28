@@ -153,7 +153,7 @@ const MERC = [
     ['paeng5', '철갑 창병', 'spear'],
     ['mudang8', '떠돌이 검객', 'sword'],
     ['jegal8', '은거 술사', 'mage'],
-  ].map(([sp, n, k]) => [sp, n, MATE.merc.list[k].pow, MATE.merc.list[k].hp, MATE.merc.list[k].cost]),
+  ].map(([sp, n, k]) => [sp, n, MATE.merc.list[k].pow, MATE.merc.list[k].hp, MATE.merc.list[k].cost, MATE.merc.list[k].draw]),
   hire = () => square(MATE.merc.price, G.s.lv);
 const hired = () => G.ents.filter(e => e.tag === 'merc' && alive(e)).length;
 WIN.merc = st => ({
@@ -164,7 +164,7 @@ WIN.merc = st => ({
   b: `<p class="say">“${esc(st.say || '')}”</p><p>${mins(ALLY.merc)} 동안 함께 싸웁니다. 지역을 옮기면 계약이 끝나고, ${['한', '두', '세', '네'][MATE.merc.max - 1] || MATE.merc.max} 명까지 부릴 수 있습니다. 현재 ${hired()} / ${MATE.merc.max}</p><div class="stack">${MERC.map(
     (m, i) => {
       const c = Math.round(hire() * m[4] * G.d.price);
-      return `<div class="li"><div class="th" style="width:56px;height:66px" data-th="${m[0]}"></div><div class="m"><b>${m[1]}</b><div>공격 ${pct(m[2])} · 생명 ${pct(m[3])}</div></div>${btn(`고용<br><span class="gd">${fmt(c)}냥</span>`, 'h', i, 's', G.s.gold < c || hired() >= MATE.merc.max)}</div>`;
+      return `<div class="li"><div class="th" style="width:56px;height:66px" data-th="${m[0]}"></div><div class="m"><b>${m[1]}</b><div>공격 ${pct(m[2])} · 생명 ${pct(m[3])}${m[5] >= .5 ? '<br>적의 시선을 끈다' : ''}</div></div>${btn(`고용<br><span class="gd">${fmt(c)}냥</span>`, 'h', i, 's', G.s.gold < c || hired() >= MATE.merc.max)}</div>`;
     },
   ).join('')}</div>`,
 });
@@ -173,7 +173,7 @@ ACT['merc.h'] = i => {
     c = Math.round(hire() * m[4] * G.d.price);
   if (G.s.gold < c || hired() >= MATE.merc.max) return;
   G.s.gold -= c;
-  const e = mkAlly(m[0], { life: ALLY.merc, tag: 'merc', name: m[1], title: '용병', pow: m[2], hpk: m[3] });
+  const e = mkAlly(m[0], { life: ALLY.merc, tag: 'merc', name: m[1], title: '용병', pow: m[2], hpk: m[3], draw: m[5] });
   say(e, '값은 하겠소.');
   sfx('coin');
 };
@@ -261,6 +261,7 @@ Object.assign(ACT, {
       title: FAC[st.e.fac].n + ' 동행',
       pow: MATE.friend.pow[st.e.rank],
       hpk: MATE.friend.hp[st.e.rank],
+      draw: MATE.friend.draw,
     });
     say(e, '함께 가겠소!');
     close();

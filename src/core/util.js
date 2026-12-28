@@ -14,6 +14,8 @@ export const chance = p => R() < p;
 // 설정의 [밑값, 레벨마다, 레벨의 제곱마다]와 [밑값, 제곱마다], [최소, 최대](둘이 같으면 난수를 쓰지 않는다)
 export const curve = ([a, b, c = 0], x) => a + b * x + c * x * x;
 export const square = ([a, b], x) => a + x ** 2 * b;
+// 표 x에 적힌 자리마다의 값 y를 곧은 선으로 잇는다. 양 끝 너머는 끝 값이다
+export const along = (x, y, v) => { let i = 1; while (i < x.length - 1 && v > x[i]) i++; const t = Math.min(1, Math.max(0, (v - x[i - 1]) / (x[i] - x[i - 1]))); return y[i - 1] + (y[i] - y[i - 1]) * t; };
 export const span = ([a, b]) => a === b ? a : rnd(a, b);
 export function weighted(list, w = x => x.w) {
   let s = 0; for (const x of list) s += w(x);

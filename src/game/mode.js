@@ -11,7 +11,7 @@ import { G } from '../core/g.js';
 //   wear  싸우면 장비가 닳는다
 //   mortal 쓰러지면 창이 뜨고, 영생모드가 아니면 끝이다
 //   lose  쓰러지면 경험치를 잃는다
-//   mood  음악(없으면 마을과 들판, 쟁탈전에 따라 바뀐다), dmg 피해 배수(없으면 tempo.js의 사냥터 배수), sight 자동 사냥이 보는 거리(없으면 hunt.js의 SIGHT)
+//   mood  음악(없으면 마을과 들판, 쟁탈전에 따라 바뀐다), dmg 피해 배수(없으면 tempo.js의 사냥터 배수), sight 자동 사냥이 보는 거리(없으면 사냥 설정의 탐색 거리)
 const OPEN = { roam: 1, keep: 1, crew: 1, dots: 1, seek: 1, wear: 1, mortal: 1, lose: 1 };
 export const MODE = {
   field: { ...OPEN },

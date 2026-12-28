@@ -35,7 +35,7 @@ const HOLD = REGIONS.map((_, i) => [...DUNGEONS, ...DENS].find(d => d.reg === i 
 let cur = BASE; const okOrd = o => Array.isArray(o) && o.length === 8 && BASE.every(i => o.includes(i));
 export function setWorld(ord, gate = 7) { cur = okOrd(ord) ? ord : BASE; cur.forEach((r, k) => { REGIONS[r].lv = RLV[k]; REGIONS[r].tier = k; HOLD[r].lv = HLV[k]; }); DEEP.reg = REGIONS[gate] ? gate : 7; }
 // 주인을 혼자 상대해 이길 만한 레벨(직접 싸워 보고 정했다). tough는 그 레벨로도 모자라는 던전에 더한다
-export const wantLv = d => d.lv[1] - WORLD.want + (WORLD.tough[d.id] || 0);
+export const wantLv = d => Math.min(HERO.maxLv, d.lv[1] - WORLD.want + (WORLD.tough[d.id] || 0));
 export const nth = k => REGIONS[cur[k]], hold = k => HOLD[cur[k]], byLv = f => cur.map(i => f(REGIONS[i], i));
 export const fitReg = lv => cur[Math.max(0, RLV.filter(l => l[0] <= lv).length - 1)]; // 이 레벨에 맞는 지역의 번호
 export const newWorld = not => { let o; do { o = [...BASE]; for (let i = 7; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } } while (o[0] === not); return o; };

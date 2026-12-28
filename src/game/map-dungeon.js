@@ -205,7 +205,8 @@ export function dungeon(id) {
     if (r.ent) return;
     const f = F[i % F.length],
       b = r.big,
-      c = b ? 1 : Math.max(2, Math.round((r.w * r.h) / 62)),
+      elite = b || R() < FOE.pack.denElite,
+      c = elite ? 1 : Math.max(2, Math.round((r.w * r.h) / 62)),
       n = Math.round(((r.w * r.h) / 26 / c) * 2);
     for (let k = 0; k < c; k++) {
       const p = c > 2 ? m.near(r.x + r.w * (0.2 + 0.6 * R()), r.z + r.h * (0.2 + 0.6 * R()), 3) : m.near(r.cx + (k ? 2 : -2), r.cz, 3);
@@ -215,7 +216,7 @@ export function dungeon(id) {
         fac: b ? F[F.length - 1] : k ? F[(i + 1) % F.length] : f,
         t: clamp(((r.dep || 0) / deep) * 0.8 + R() * 0.3, 0, 1),
         n: b ? FOE.pack.lordN : clamp(n >> 1, 2, 4),
-        elite: b || R() < FOE.pack.denElite,
+        elite,
         boss: b ? 3 : 0,
       });
     }
