@@ -18,7 +18,8 @@ export const maxSects = () => G.s.reb ? 4 : 3;
 export const side = (o, reg) => o === 'player' ? ['내 거점', '#ffd24a'] : isFriendFac(o, reg) ? ['우호', '#7dff8a'] : ['적대', '#ff6a5a'];
 // 던전·마굴의 무리는 광기에 물들어 평판과 무관하게 적대한다(주요 임무가 막히지 않도록)
 // 지역의 모든 세력이 우호가 되면 무리의 절반은 이탈자로 남아 계속 적대한다(사냥감이 사라지지 않도록)
-let calmT = -9, calm = false; const allCalm = () => { if (Math.abs(G.time - calmT) > 1) { calmT = G.time; const R_ = REGIONS[G.map.reg]; calm = [...R_.loc, ...R_.dem].every(f => isFriendFac(f)); } return calm; };
+export const calmIn = reg => [...REGIONS[reg].loc, ...REGIONS[reg].dem].every(f => isFriendFac(f, reg));
+let calmT = -9, calm = false; const allCalm = () => { if (Math.abs(G.time - calmT) > 1) { calmT = G.time; calm = calmIn(G.map.reg); } return calm; };
 export const isRogue = e => e.kind === 'mob' && (G.map?.type === 'dungeon' || (e.pack && (e.pack.no ??= G.map.packs.indexOf(e.pack)) % 2 === 1 && allCalm()));
 export const isFriend = e => e.side === 'P' || (e.side !== 'E' && (e.kind === 'npc' || (isFriendFac(e.fac) && !isRogue(e))));
 export function addRep(f, v, quiet) {

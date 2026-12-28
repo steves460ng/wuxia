@@ -20,5 +20,5 @@ on('die', (b, a) => {
   if (b.kind === 'mob') packDown(b); if (b.post != null && b.kind === 'mob') postDown(b);
   if (b.kind === 'mob' && b.side !== 'P' && (a.side === 'P' || b.tgtP || dist2(b.x, b.z, G.p.x, G.p.z) < 9 && G.time - G.p.inCombat < 3)) { if (G.siege) G.siege.kills++; if (b.trial) { emit('trialDown', b); } else onKill(b); if (b.lord && G.map.type === 'dungeon' && G.map.last) { const id = G.map.D.id, first = !G.s.clears[id]; G.s.clears[id] = (G.s.clears[id] || 0) + 1; toast(`${G.map.D.n} 정복!`, 'good'); if (first) { const t = give({ gem: 200, prot: 1 }); log(`최초 정복 보상: ${t}`, 'rare'); } emit('quest'); } } if (b.rank === 2) { sfx('gong'); G.gfx.shake(.3); pillar(b.x, b.z, 1.6, '#ffb050', 1.4, 8); }
 });
-export function respawnHere(paid) { if (G.siege) { const m = G.map; revive(...m.near(m.cx, G.siege.mode === 'atk' ? m.start.z - 1 : m.throne.z + 8, 2)); return; } if (paid) { revive(G.p.x, G.p.z); return; } G.p.dead = false; G.p.hp = 1; go('r' + G.map.reg); revive(G.p.x, G.p.z); }
+export function respawnHere(paid) { if (G.siege) { const m = G.map; revive(...m.near(m.cx, G.siege.mode === 'atk' ? m.start.z - 1 : m.throne.z + 8, 2)); return; } if (paid) { revive(G.p.x, G.p.z); return; } G.p.dead = false; G.p.hp = 1; go('r' + G.map.reg, 'town'); revive(G.p.x, G.p.z); }
 export function interact(e) { G.p.cmd = { t: 'talk', e }; G.p.path = null; }
