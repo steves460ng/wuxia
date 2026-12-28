@@ -30,8 +30,18 @@ export function setPost(i, o, reg = G.map.reg) { const d = G.s.posts[reg][i], ol
 export function updPosts(dt) {
   const m = G.map, p = G.p; let near = -1; m.posts.forEach((P, i) => { if (dist2(p.x, p.z, P.x, P.z) < 3.4) near = i; }); if (near < 0 || p.dead || G.war?.i === near) { if (postCap) { postCap = 0; emit('cap', null); } return; } const d = G.s.posts[m.reg][near]; if (d.o === 'player' || isFriendFac(d.o)) { if (postCap) { postCap = 0; emit('cap', null); } return; } const df = guards(near).length > 0; if (df) { if (postCap) { postCap = 0; emit('cap', null); } return; } postCap += dt / POST.hold; emit('cap', { t: Math.min(1, postCap), n: `${POSTN[near]} 거점 점령 중` }); if (R() < dt * 20) part(m.posts[near].x + rnd(-1, 1), .3, m.posts[near].z + rnd(-1, 1), 0, 3, 0, .8, .4, '#ffd76a', 1); if (postCap >= 1) { postCap = 0; emit('cap', null); setPost(near, 'player'); }
 }
+// 공격대가 나타날 자리. 호수 건너편처럼 멀리 돌아야 하는 곳이면 병사가 길을 못 찾고 멈추므로 다시 뽑는다. 끝내 없으면 걷는 거리가 가장 짧은 곳
+function warSpot(m, P) {
+  let best, min = Infinity;
+  for (let k = 0; k < POST.tries && min > POST.walk; k++) {
+    const a = rnd(0, 6.28), at = m.near(P.x + Math.sin(a) * 17, P.z + Math.cos(a) * 17, 3); let [x, z] = at, d = 0;
+    for (const [X, Z] of m.path(x, z, P.x, P.z, 1400)) { d += dist2(x, z, X, Z); x = X; z = Z; }
+    if (dist2(x, z, P.x, P.z) > 3) d += 1e6; /* 거점에 닿지 못하는 길 */ if (d < min) { min = d; best = at; }
+  }
+  return best;
+}
 export function startWar(i, f) { // 현재 맵에서 실시간 쟁탈전
-  const m = G.map, d = G.s.posts[m.reg][i], P = m.posts[i], my = d.o === 'player'; if (G.war || d.o === f) return; const a = rnd(0, 6.28), [x, z] = m.near(P.x + Math.sin(a) * 17, P.z + Math.cos(a) * 17, 3), us = [], n = 7 + (my ? d.g : 0); for (let k = 0; k < n; k++) { const [X, Z] = m.near(x, z, 2.5); us.push(mkMob(f + (k === 0 ? rint(8, 11) : rint(0, 7)), postLv(), X, Z, { side: my ? 'E' : undefined, mul: my ? POST.foe[d.g] : 1, war: 'A', goal: { x: P.x, z: P.z, r: 2.4 }, noRespawn: 1 })); }
+  const m = G.map, d = G.s.posts[m.reg][i], P = m.posts[i], my = d.o === 'player'; if (G.war || d.o === f) return; const [x, z] = warSpot(m, P), us = [], n = 7 + (my ? d.g : 0); for (let k = 0; k < n; k++) { const [X, Z] = m.near(x, z, 2.5); us.push(mkMob(f + (k === 0 ? rint(8, 11) : rint(0, 7)), postLv(), X, Z, { side: my ? 'E' : undefined, mul: my ? POST.foe[d.g] : 1, war: 'A', goal: { x: P.x, z: P.z, r: 2.4 }, noRespawn: 1 })); }
   for (const e of G.ents) if (e.post === i) e.war = 'D'; G.war = { i, f, us, o: d.o, g: d.g, t: 0, hold: 0, joined: 0 }; if (my) { G.war.f0 = force(us); /* 처음 병력. 싸우는 중에 산 강화는 치지 않으려고 단계도 처음 것(g)을 쓴다 */ G.s.wr = { r: m.reg, i, f }; tally(G.war); save(); } const t = `[쟁탈전] ${josa(FAC[f].n, '이/가')} ${josa(FAC[d.o].n, '이/가')} 지키는 ${POSTN[i]} 거점을 공격한다!`; log(t, 'war'); toast(t, 'war'); sfx('horn'); emit('war', G.war); say(us[0], '깃발을 빼앗아라!');
 }
 // 내 거점의 형세를 저장에 적어 둔다: 남은 양쪽 수(a, d)와 이대로 두면 지킬 확률(p)
