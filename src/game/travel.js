@@ -13,11 +13,11 @@ import { calc } from './stats.js';
 import { inTown, warpFx } from './act.js';
 import { save, CREW } from './save.js';
 import { respawn, spawnAll } from './spawn.js';
-import { setupPost, clearPosts } from './post.js';
+import { setupPost, clearPosts, leaveWar } from './post.js';
 import { castleFlag } from './realm.js';
 let wait_ = null; // 비무대나 공성전에 간 동안 기다리는 용병과 동행
 export function go(id, pos) {
-  const s = G.s, old = G.map, hp0 = G.p && !G.p.dead ? G.p.hp : s.hp, dots = G.p && !G.p.dead ? G.p.dots : null; const crew = G.ents.filter(e => CREW.includes(e.tag) && alive(e)); clearCombat(); /* removeEnt가 dead를 세우기 전에 생명력을 적어 둔다 */ for (const e of [...G.ents]) removeEnt(e); clear(); G.loot.length = 0; respawn.length = 0; G.war = null; onGo(old?.id === id); clearPosts(); G.siegeGoal = null; const buffs = G.p?.buffs, pp = G.p;
+  leaveWar(); const s = G.s, old = G.map, hp0 = G.p && !G.p.dead ? G.p.hp : s.hp, dots = G.p && !G.p.dead ? G.p.dots : null; const crew = G.ents.filter(e => CREW.includes(e.tag) && alive(e)); clearCombat(); /* removeEnt가 dead를 세우기 전에 생명력을 적어 둔다 */ for (const e of [...G.ents]) removeEnt(e); clear(); G.loot.length = 0; respawn.length = 0; onGo(old?.id === id); clearPosts(); G.siegeGoal = null; const buffs = G.p?.buffs, pp = G.p;
   const m = G.map = genMap(id); G.gfx.loadMap(m); let x, z; if (Array.isArray(pos)) [x, z] = m.near(pos[0], pos[1], .5); else { let st = m.start; if (old && pos !== 'town' && m.type === 'field' && old.type === 'dungeon') { const q = m.portals.find(q => q.to.split('_')[0] === old.D.id); if (q) st = { x: q.x, z: q.z + 3 }; } else if (old && old.type === 'dungeon' && m.type === 'dungeon' && old.floor > m.floor) { const q = m.portals.find(q => !q.up); if (q) st = { x: q.x, z: q.z + 2.5 }; } [x, z] = m.near(st.x, st.z, 1); }
   const p = mkPlayer(x, z); if (buffs) p.buffs = buffs; if (pp) p.cds = pp.cds; if (dots && MODE[m.type].dots) p.dots = dots; /* 귀환해도 독은 풀릴 때까지 남는다 */ p.shield = pp?.shield || 0; calc(); p.hp = clamp(hp0, 1, p.maxhp); p.mp = clamp(pp ? pp.mp : s.mp, 0, p.maxmp); p.portalLock = 1; playerLook();
   // 용병과 동행은 같은 지역의 마을과 던전을 오갈 때 따라온다. 지역을 옮기면 떠난다. 비무대와 공성전에는 함께 가지 않고, 돌아오면 다시 만난다

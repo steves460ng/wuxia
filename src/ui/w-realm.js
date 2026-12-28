@@ -315,6 +315,12 @@ ACT['sres.x'] = () => {
   leaveSiege();
   return false;
 };
+// 침공을 수비대에 맡긴다. 창이 뜰 때 적어 둔 표시는 지운다
+const hand = st => {
+  if (G.s.sg === st.sg) G.s.sg = null;
+  autoDefend(st.reg, st.f);
+  save();
+};
 on('castleAtk', (reg, f) => {
   if (G.over) return;
   const R_ = REGIONS[reg];
@@ -324,13 +330,15 @@ on('castleAtk', (reg, f) => {
     autoDefend(reg, f);
     return;
   }
-  const st = { reg, f };
+  const st = { reg, f, sg: { m: 'def', r: reg, f, g: 0 } };
+  G.s.sg = st.sg; // 창이 떠 있는 사이 게임이 닫혀도 settleSiege가 수비대로 결판낸다
+  save();
   open('cdef', st);
   setTimeout(() => {
     if (st.ok) return;
     st.ok = 1;
     if (top()?.st === st) close();
-    autoDefend(reg, f);
+    hand(st);
   }, SIEGE.ask * 1000);
 });
 WIN.cdef = st => ({
@@ -347,7 +355,7 @@ Object.assign(ACT, {
     close();
     if (G.siege) return false;
     if (G.p.dead) {
-      autoDefend(st.reg, st.f); // 창이 떠 있는 사이 쓰러졌으면 지휘할 수 없다
+      hand(st); // 창이 떠 있는 사이 쓰러졌으면 지휘할 수 없다
       return false;
     }
     emit('fade');
@@ -357,7 +365,7 @@ Object.assign(ACT, {
   'cdef.b': (_, st) => {
     st.ok = 1;
     close();
-    autoDefend(st.reg, st.f);
+    hand(st);
     return false;
   },
 });

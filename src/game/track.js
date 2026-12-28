@@ -2,11 +2,12 @@
 import { mode } from './mode.js';
 import { closest } from './grid.js';
 import { G, on, emit, toast } from '../core/g.js';
-import { dist2 } from '../core/util.js';
+import { dist2, josa } from '../core/util.js';
+import { FAC } from '../data/factions.js';
 import { REGIONS, NPCS, mapInfo } from '../data/world.js';
 import { QKIND } from './quest-kind.js';
 import { alive, foe } from './combat.js';
-import { POSTN } from '../data/world.js'; import { isFriendFac } from './faction.js';
+import { POSTN } from '../data/world.js'; import { isFriendFac, calmIn } from './faction.js';
 import { setAuto, setGoal, forget } from './auto.js'; import { huntable } from './hunt.js'; import { goTo, travelTo, inTown } from './act.js'; import { INVMAX } from './bag.js';
 import { curQ, qDone } from './quest.js';
 const NEAR = 14;
@@ -31,7 +32,7 @@ const TO = { npc, find, dungeon, post: enemyPost, get field() { return G.map.typ
 export function goal(q) {
   const m = G.map; if (!mode().roam) return null; if (q === 'x') return npc('smith'); if (q === 'h') { const e = huntable(); return e && { x: e.x, z: e.z, n: '가까운 사냥터' }; } if (q === 'g') return G.s.inv.length >= INVMAX ? npc('gear') : null;
   if (q === 'w') { const P = G.war && m.posts[G.war.i]; return P ? { x: P.x, z: P.z, n: G.war.o === 'player' ? '내 거점 지키기' : '쟁탈전', off: 6 } : null; }
-  if (q === 'b') { const b = G.s.bounty; if (!b) return null; if (b.n >= b.c) return npc('bounty'); if (m.reg !== b.reg) return other(b.reg); return mob(e => e.fac === b.f && (!b.elite || e.rank === 1)) || { none: 1 }; }
+  if (q === 'b') { const b = G.s.bounty; if (!b) return null; if (b.n >= b.c) return npc('bounty'); const fr = isFriendFac(b.f, b.reg); /* 의뢰를 받은 뒤 우호가 되면 던전의 적과 이탈자만 칠 수 있다 */ if (m.reg !== b.reg) return fr && !calmIn(b.reg) ? { none: 1, fr } : other(b.reg); return mob(e => e.fac === b.f && (!b.elite || e.rank === 1)) || { none: 1, fr }; }
   const Q = curQ(); if (!Q || qDone()) return null; return QKIND[Q.t].to?.(TO, Q) || null;
 }
 // 가까우면 걷고, 지도에서 고른 이정표면(t.q === 'p') 부적을 쓰고, 아니면 화살표를 띄운다. 임무를 눌러서는 순간이동하지 않는다. 움직였으면 true
@@ -49,7 +50,7 @@ on('auto', () => { if (G.auto && G.track?.q === 'h') stop(); });
 export function stop() { if (!G.track) return; G.track = null; emit('quest'); }
 // 임무를 눌렀을 때. 갈 곳이 없는 임무면 null, 다른 지역이면 그 번호를 돌려준다
 export function questGo(q) {
-  const g = goal(q); if (!g) return null; if (g.none) { toast('이 지역에는 지금 찾는 적이나 장소가 없습니다. 마을의 전송 술사에게 다른 지역으로 보내 달라고 하세요', 'bad'); return { none: 1 }; }
+  const g = goal(q); if (!g) return null; if (g.none) { toast(g.fr ? `${josa(FAC[G.s.bounty.f].n, '과/와')} 우호라 들판에서는 칠 수 없습니다. 임무 창의 [현상금]에서 포기하고 새로 받으세요` : '이 지역에는 지금 찾는 적이나 장소가 없습니다. 마을의 전송 술사에게 다른 지역으로 보내 달라고 하세요', 'bad'); return { none: 1 }; }
   if (g.npc) { if (inTown()) { stop(); g.npc.want = g.reg; forget(); G.p.cmd = { t: 'talk', e: g.npc }; G.p.path = null; if (G.auto) { setAuto(false); } } else fare(g.x, g.z, null, { q }, 1); return g; }
   const [x, z] = G.map.near(g.x, g.z + (g.off || 0) * .7, g.off > 3 ? 3 : .8); g.here = dist2(G.p.x, G.p.z, g.x, g.z) < NEAR; const into = g.por && (() => { goTo(g.por.x, g.por.z); if (G.p.cmd) G.p.cmd.portal = g.por; });
   // 찾던 적이 곁에 있으면 바로 친다. 자동 사냥에만 맡기면 센 적을 비켜 간다
@@ -66,7 +67,7 @@ function route(t, g) {
 function upd() {
   const t = G.track, p = G.p, m = G.map; if (!t) return; let g = t.q === 'p' ? (t.m === m.id ? t : null) : goal(t.q);
   const d = g && g.x != null ? dist2(p.x, p.z, g.x, g.z) : 0; if (!g || t.q === 'p' && d < 4 || t.q === 'h' && d < 9 && !inTown()) { stop(); return; }
-  const n = g.none ? '이 지역에 없음' : g.n; if (n !== t.label) { t.label = n; emit('quest'); }
+  const n = g.none ? (g.fr ? '우호라 칠 수 없음' : '이 지역에 없음') : g.n; if (n !== t.label) { t.label = n; emit('quest'); }
   if (g.x == null || d < (t.q === 'p' ? 4 : t.q === 'h' ? 1 : 7) /* 사냥감이 마을 바로 밖에 있어도 나갈 때까지는 가리킨다 */) { t.aim = null; return; }
   let ax = g.x, az = g.z, left = 7, x = p.x, z = p.z, len = 0; const path = route(t, g); let done = 0;
   for (const [X, Z] of path) { const l = dist2(x, z, X, Z); if (!done && l >= left) { ax = x + (X - x) * left / l; az = z + (Z - z) * left / l; done = 1; } left -= l; len += l; x = X; z = Z; }

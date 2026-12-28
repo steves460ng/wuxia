@@ -117,7 +117,7 @@ WIN.store = st => {
     h: '庫',
     t: '창고',
     md: 1,
-    b: `<p class="dim">${s.hard ? '이 인물만 쓰는 창고입니다. 죽으면 귀한 장비 몇 점만 유해에 남을 수 있습니다.' : '이 브라우저의 영생모드 인물이 함께 쓰는 창고입니다.'} 누르면 옮겨집니다.</p><h3>창고 ${A.length} / ${STOREMAX}</h3><div class="inv">${A.map(i => itemBox(i, { act: 'out' })).join('') || '<span class="dim">비어 있음</span>'}</div><h3>가방 ${s.inv.length} / ${INVMAX}</h3><div class="inv">${s.inv.map(i => itemBox(i, { act: 'in' })).join('')}</div>`,
+    b: `<p class="dim">${s.hard ? '이 인물만 쓰는 창고입니다. 죽으면 귀한 장비 몇 점만 유해에 남을 수 있습니다.' : '이 브라우저의 영생모드 인물이 함께 쓰는 창고입니다.'} 누르면 옮겨집니다.</p><h3>창고 ${A.length} / ${STOREMAX}</h3><div class="inv">${A.map(i => itemBox(i, { act: 'out' })).join('') || '<span class="dim" style="grid-column:1/-1">비어 있음</span>'}</div><h3>가방 ${s.inv.length} / ${INVMAX}</h3><div class="inv">${s.inv.map(i => itemBox(i, { act: 'in' })).join('')}</div>`,
   };
 };
 Object.assign(ACT, {
