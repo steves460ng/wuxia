@@ -97,10 +97,13 @@
 - **지역 레벨**: 저장의 `ord`가 낮은 구간부터 적은 지역 번호, `den`이 심마굴에 들어온 지역이다. `world.js`의 `setWorld`가 `REGIONS`와 던전의 `lv`를 바꿔 끼운다. 지역 번호는 난이도가 아니다. 난이도에는 `REGIONS[i].lv`나 `tier`를 쓰고, 순서대로 볼 때는 `nth`, `hold`, `byLv`를 쓴다.
 - **맵 이름**: `r0`~`r7` 지역, `d0_0`~`d4_2` 던전, `m0_0`~`m3_1` 마굴, `s0`~ 공성전, `a1`~ 비무대 층.
 
+- **밸런스 설정**: 난이도와 보상을 정하는 숫자는 모두 `src/config`에 분야별로 있다. 순수한 값만 두고 아무것도 불러오지 않는다. 계산식은 코드에 있다. 파일 목록과 고치는 법은 [src/config/README.md](src/config/README.md). `[밑값, 레벨마다, 레벨의 제곱마다]`는 `core/util.js`의 `curve`, `[밑값, 제곱마다]`는 `square`로 푼다.
+
 | 고치려는 것 | 파일 |
 |---|---|
-| 제한 시간, 점령 시간, 맵 배수, 수면 높이처럼 게임과 문구가 함께 쓰는 숫자 | `src/data/rules.js` |
-| 사냥 속도, 피해 배수, 처치 보상, 장비 드랍 배수(`GEAR`) | `src/game/tempo.js` |
+| 밸런스 숫자(인물, 장비, 강화, 무공, 적, 전투, 동료, 카드, 약, 보상, 지역 레벨, 거점·공성, 비무대, 자동 사냥) | `src/config/*.js`. 아래 표의 파일에는 계산식과 하는 일만 있다 |
+| 맵 배수와 수면 높이, 게임·문구·설명서가 함께 쓰는 규칙 이름(`SIEGE`, `REP`, `FUSE` 등은 설정의 값을 이름만 붙여 내보낸다) | `src/data/rules.js` |
+| 피해 배수의 식(`dmgK`) | `src/game/tempo.js` |
 | 필요 경험치, 임무, 지역·던전 정보 | `src/data/world.js` |
 | 세력과 적 | `src/data/factions.js`, `src/game/ents.js`(AI) |
 | 무공 / 장비·뽑기·강화 확률 | `src/data/skills.js` / `src/data/items.js`, `src/game/ops.js` |
@@ -133,7 +136,7 @@
 | 저장 | `src/game/save.js`, 옛 저장을 지금 모양으로 바꾸기와 없어진 것 거르기는 `src/game/migrate.js` |
 | 게임 화면, 서랍, 전체 화면 | `src/ui/hud.js`(`drawers`, `dwSet`), `src/ui/full.js` |
 | 창 | `src/ui/windows.js`(틀), `w-self.js`(인물 쪽), `w-map.js`(지도), `w-realm.js`(성·거점·공성), `w-town.js`(상점·창고·용병·객잔·우호 세력), `w-quest.js`(임무·도감), `w-set.js`(설정·단축키·자동 사냥 설정), `w-event.js`(죽음·유해·자리 비움), `w-tower.js`(비무대). 함께 쓰는 조각은 `w-common.js` |
-| 장비 승급 / 제작 / 상점 물량 | `src/game/ops.js`(`fuseOk`, `fuseChance`, `fuse`) / `ops.js`(`canMake`, `make`), 조각은 `player.js`의 `dropLoot` / `src/ui/w-town.js`(`getStock`, 저장의 `shop`). 숫자는 `rules.js`의 `FUSE`, `SHARD`, `MAKE`, `SHOP` |
+| 장비 승급 / 제작 / 상점 물량 | `src/game/ops.js`(`fuseOk`, `fuseChance`, `fuse`) / `ops.js`(`canMake`, `make`), 조각은 `player.js`의 `dropLoot` / `src/ui/w-town.js`(`getStock`, 저장의 `shop`). 숫자는 `config/enhance.js`, `reward.js`, `gear.js` |
 | 장비 능력치와 레벨 | `src/data/items.js`(`itemStats`, `axVal`. `calc`가 `setGearLv`로 레벨을 알려 준다), 옛 장비 바꾸기는 `fixItem` |
 | 강화·장비 승급·카드 합성의 연출 | `src/ui/craft-fx.js`(`craft`), `css/style.css` 맨 아래 |
 | 새 버전 알림 | `src/ui/update.js`, 판의 표시는 `src/version.js`(저장소에서는 `dev`, 게시할 때 `pages.yml`이 값을 넣는다) |
@@ -150,10 +153,10 @@
 
 | 더할 것 | 고칠 곳 |
 |---|---|
-| 임무 | `data/world.js`의 `QUESTS`에 한 줄. 새로운 종류면 `quest-kind.js`의 `QKIND`에도 한 줄 |
-| 무공 | `data/skills.js`에 안 쓴 번호 `i`로 한 줄, `ui/glyph.js`의 `SETS`에서 그 번호 자리에 그림. 새로운 종류면 `SKIND`와 `combat.js`의 `RUN` |
-| 물건 | `data/items.js`의 `ST`. 쓰면 하는 일이 있으면 `act.js`의 `USE`, 상점에 놓으려면 `w-town.js`의 `GOODS`, 떨어지게 하려면 `rollStack`, 유해에 남기려면 `KEEP`, 그림은 `ui/glyph.js` |
-| 화신과 영물 | `data/items.js`의 `FORMS`, `PETS` |
+| 임무 | `data/world.js`의 `QUESTS`에 한 줄, 보상은 `config/reward.js`의 `quest`. 새로운 종류면 `quest-kind.js`의 `QKIND`에도 한 줄 |
+| 무공 | `data/skills.js`에 안 쓴 번호 `i`로 한 줄, 숫자는 `config/skill.js`의 `list`, `ui/glyph.js`의 `SETS`에서 그 번호 자리에 그림. 새로운 종류면 `SKIND`와 `combat.js`의 `RUN` |
+| 물건 | `data/items.js`의 `ST`와 `config/item.js`(값과 효과). 쓰면 하는 일이 있으면 `act.js`의 `USE`, 상점에 놓으려면 `w-town.js`의 `GOODS`, 떨어지게 하려면 `config/reward.js`의 `stack`, 유해에 남기려면 `KEEP`, 그림은 `ui/glyph.js` |
+| 화신과 영물 | `data/items.js`의 `FORMS`, `PETS`와 `config/card.js`의 `mods` |
 | 마을 사람 | `data/world.js`의 `NPCS`(자리 `at` 포함)와 `w-town.js`의 `TALK` |
 | 비무대 특성 | `tower.js`의 `TRAITS`와 `TK`. `TK`에 더하면 백 층의 구성이 모두 바뀐다 |
 | 새로운 종류의 맵이나 싸움 | `mode.js`의 `MODE` |
@@ -165,6 +168,10 @@
 
 ```bash
 node tools/test/serve.mjs            # 게임 띄우기: http://localhost:8123/
+```
+
+```bash
+node tools/sim.mjs 레벨=25,65 장비=일반,희귀안전+2 상대=정예,우두머리고용 foe.rank.hp.2=40   # 설정을 고치지 않고 바꿔 보며 승률·시간을 재기
 ```
 
 ```bash
@@ -204,7 +211,7 @@ node tools/test/all.mjs              # 전체 회귀 시험
 | `rep` | 공헌패, 적대 문파, 강제 파문과 제한 수, 우호 세력과 내 거점, 이탈자 표시 |
 | `world` | 지역 레벨 섞기: 새 게임과 환생, 던전 레벨, 심마굴의 잠금과 드나들기, 임무, 옛 저장, 땅을 눌러 이동 설정 |
 | `same` | 묶음에 넣지 않은 비교 도구. `node tools/test/same.mjs <커밋> [장면]`이 난수와 시계를 고정하고 그 커밋과 지금을 똑같이 돌려, 인물·저장·개체·HUD·창이 1초마다 같은지 맞댄다(약 2분). 구조만 다듬을 때 쓴다. 일부러 동작을 바꾸면 다른 것이 맞다 |
-| `data` | 데이터끼리 가리키는 이름이 모두 있는지, 저장에 남는 이름(무공·카드·물건·적·던전)과 비무대 층 구성이 `fixed/ids.json`과 같은지. 새 콘텐츠를 더하면 `FIX=1`을 앞에 붙여 한 번 돌려 새 이름만 적는다 |
+| `data` | 데이터끼리 가리키는 이름이 모두 있는지, 밸런스 설정에 빠지거나 남는 이름·숫자가 아닌 값·틀린 칸 수가 없는지, 저장에 남는 이름(무공·카드·물건·적·던전)과 비무대 층 구성이 `fixed/ids.json`과 같은지. 새 콘텐츠를 더하면 `FIX=1`을 앞에 붙여 한 번 돌려 새 이름만 적는다 |
 | `saves` | 지난 판의 게임에서 실제로 만든 저장 넷(`fixed/save-*.json`)을 열어 잃은 것이 없는지, 창이 모두 열리는지 |
 | `rules` | 규칙 숫자가 창의 문구와 실제 동작에 똑같이 쓰이는지 |
 | `death` | 죽은 인물이 처음 화면에 없고 유해는 지도와 죽은 자리에 있는지, 영생모드에서는 보이지 않는지 |
@@ -218,7 +225,7 @@ node tools/test/all.mjs              # 전체 회귀 시험
 
 | 바꾼 것 | 할 일 |
 |---|---|
-| 무공·지역·규칙 숫자 등 데이터, 설명서 문구 | `node tools/build-manual.mjs` (잊으면 회귀 시험이 알려 준다. `manual/index.html`은 직접 고치지 않는다) |
+| `src/config`의 숫자, 무공·지역 등 데이터, 설명서 문구 | `node tools/build-manual.mjs` (잊으면 회귀 시험이 알려 준다. `manual/index.html`은 직접 고치지 않는다) |
 | 새 글자나 한자 | `python3 tools/build-fonts.py <원본 폰트 폴더>` |
 | 게임 화면 모양 | 서버를 띄우고 `python3 tools/manual-shots.py`(전부 10분 안팎. 뒤에 `a b`처럼 묶음을 적으면 그것만). 장면은 `tools/test/manual-shots.mjs`와 `manual-world.mjs` |
 | 기능 | `manual/test.html`의 사람용 시험 항목, README |
@@ -286,6 +293,14 @@ node tools/test/all.mjs              # 전체 회귀 시험
 ## 변경 기록
 
 새 기록을 맨 위에 더한다. 자세한 내용은 [닫힌 이슈](https://github.com/steves460ng/wuxia/issues?q=is%3Aissue+is%3Aclosed)와 커밋에 있다.
+
+### 2026-12-28 · 밸런스 숫자를 설정 파일로 모음 (이슈 없음, 사용자 요청)
+- 장비, 강화, 무공, 적, 전투 공식, 보상 등 코드에 흩어져 있던 밸런스 숫자를 `src/config`의 분야별 파일 14개로 옮겼다. **값은 하나도 바꾸지 않았다.** 창과 물건 설명의 숫자도 설정을 따라간다.
+- 새 도구 `tools/sim.mjs`: 레벨·세가·장비·상대를 정해 싸움을 돌리고, 명령줄에서 설정값을 바꿔 지금과 나란히 비교한다. 저장소의 파일은 건드리지 않는다.
+- `data` 시험이 설정의 빠진 이름, 숫자가 아닌 값, 틀린 칸 수를 찾는다.
+- 확인: `same`의 18장면이 옛 판과 1초마다 같다. 지역·무공·물건 데이터와 장비 능력치·값·필요 경험치를 옛 판과 맞대 같다(소수점 끝자리의 계산 오차만 다르다). 전체 회귀 시험 통과, 설명서는 그대로다.
+- 코드에 남긴 것: 임무의 목표 수(글과 함께 `world.js`), 자동 사냥의 세부 판단, 공성전에 처음 서는 병사의 배치, 가방·창고 칸 수, 전투력 표시 점수.
+- 남은 것: 밸런스 자체는 아직 고치지 않았다. 레벨이 오를수록 정예와 우두머리가 쉬워진다. 사용자가 원하는 기준은 초반에는 완만하고 뒤로 갈수록 가파르게 어려워지는 것이다. 같은 레벨 정예는 모든 장비를 안전강화까지, 우두머리는 추가 강화와 용병·문파 고용까지 해야 겨우 이기거나 일부 실패해야 한다.
 
 ### 2026-12-28 · 쟁탈전의 공격대가 멈추던 것의 리뷰: 합격 (#198)
 - 리뷰 세션이 따로 잰 값: 24개 거점을 10도 간격으로 864판(절반은 남의 거점) 돌려 60초 안에 싸우지 않은 판이 8판에서 0판이 됐다. 병사가 거점까지 걷는 거리는 가장 멀어도 36칸이다. 전체 회귀 시험을 통과했다.

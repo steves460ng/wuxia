@@ -1,4 +1,5 @@
 // 플레이어의 기본 동작: 사거리, 아이템 사용, 걷기, 순간이동
+import HERO from '../config/hero.js';
 import { mode } from './mode.js';
 import { G, toast, emit } from '../core/g.js';
 import { ST, HEALS } from '../data/items.js';
@@ -32,8 +33,8 @@ const USE = {
     return true;
   },
   manual(p, s) {
-    s.sp++;
-    toast('무공 점수 +1', 'good');
+    s.sp += HERO.manual;
+    toast(`무공 점수 +${HERO.manual}`, 'good');
     return true;
   },
 };

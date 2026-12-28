@@ -1,11 +1,12 @@
 // 세력 창: 성·거점·평판, 공성전 신청과 군량, 공성 중의 사건
+import WAR from '../config/war.js';
 import { garCost, siegeNeed, siegeLv, startSiege, endSiege, leaveSiege } from '../game/siege.js';
 import { setupPost } from '../game/post.js';
 import { autoDefend } from '../game/realm.js';
 import { REGIONS, POSTN, byLv } from '../data/world.js';
 import { WIN, btn, ACT, push, close, open, top } from './windows.js';
 import { G, toast, emit, on } from '../core/g.js';
-import { fmt, esc, josa } from '../core/util.js';
+import { fmt, esc, josa, square } from '../core/util.js';
 import { FAC, FACTIONS, isDemon } from '../data/factions.js';
 import { own, sideTag, flagKey, busy, away } from './w-common.js';
 import { pc, LAND, mins, SIEGE, POST, REP, AID } from '../data/rules.js';
@@ -15,8 +16,8 @@ import { betterThan } from '../game/bag.js';
 import { itemGrain, GEM_GRAIN, RAR, itemName } from '../data/items.js';
 import { itemBox } from './icons.js';
 import { save } from '../game/save.js';
-const gCost = (r, g) => Math.round(garCost(r) * 0.5 * (g + 1)),
-  pCost = (r, g) => Math.round((120 + REGIONS[r].lv[0] ** 2 * 1.6) * (g + 1) * POST.cost);
+const gCost = (r, g) => Math.round(garCost(r) * WAR.garrison[2] * (g + 1)),
+  pCost = (r, g) => Math.round(square(POST.price, REGIONS[r].lv[0]) * (g + 1) * POST.cost);
 WIN.realm = st => {
   const s = G.s,
     tab = st.tab || 'castle';
@@ -28,11 +29,11 @@ WIN.realm = st => {
       (r, i) => {
         const c = s.castle[i],
           me = c.o === 'player';
-        return `<div class="li ${me ? 'on' : ''}"><div class="sk el" style="--e1:${FAC[c.o].c[2]};--e2:${FAC[c.o].c[0]}"><span class="hj">${FAC[c.o].h}</span></div><div class="m"><b>${r.castle}</b> <span class="dim">${r.n} · 레벨 ${r.lv[0]}~${r.lv[1]}</span><div>${own(c.o)}${me ? ` · 수비대 ${c.g}단계 · 세금 <span class="gd">${fmt(c.tr)}냥</span>` : ''}</div></div>${me ? btn(c.g >= 8 ? '수비 최대' : `수비 강화<br><span class="gd">${fmt(gCost(i, c.g))}</span>`, 'gar', i, 's', c.g >= 8 || s.gold < gCost(i, c.g)) : `<span class="dim" style="text-align:right">필요 군량<br><b class="gd">${fmt(siegeNeed(i))}</b></span>`}</div>`;
+        return `<div class="li ${me ? 'on' : ''}"><div class="sk el" style="--e1:${FAC[c.o].c[2]};--e2:${FAC[c.o].c[0]}"><span class="hj">${FAC[c.o].h}</span></div><div class="m"><b>${r.castle}</b> <span class="dim">${r.n} · 레벨 ${r.lv[0]}~${r.lv[1]}</span><div>${own(c.o)}${me ? ` · 수비대 ${c.g}단계 · 세금 <span class="gd">${fmt(c.tr)}냥</span>` : ''}</div></div>${me ? btn(c.g >= WAR.garrisonMax ? '수비 최대' : `수비 강화<br><span class="gd">${fmt(gCost(i, c.g))}</span>`, 'gar', i, 's', c.g >= WAR.garrisonMax || s.gold < gCost(i, c.g)) : `<span class="dim" style="text-align:right">필요 군량<br><b class="gd">${fmt(siegeNeed(i))}</b></span>`}</div>`;
       },
     ).join('')}</div>`;
   else if (tab === 'post')
-    b = `<p class="dim">거점마다 경험치 +${pc(LAND.post.xp)}, 금화 +${pc(LAND.post.gold)}와 매분 수입이 생깁니다. 수비를 한 단계 강화할 때마다 수비병이 ${pc(POST.up)}씩 강해지고, ${POST.more}단계까지는 한 명씩 늘어납니다. <b>빼앗기면 강화 단계가 사라집니다.</b></p>${flagKey()}<div class="stack">${byLv((r, i) => `<div class="li"><div class="m"><b>${r.n}</b> <span class="dim">레벨 ${r.lv[0]}~${r.lv[1]}</span>${s.posts[i].map((p, k) => `<div class="row sp" style="min-height:34px"><span>${POSTN[k]} · ${own(p.o)} ${sideTag(p.o, i)}${p.o === 'player' ? ` · 수비 ${p.g}단계` : ''}</span>${p.o === 'player' && p.g < 5 ? btn(`강화 ${fmt(pCost(i, p.g))}냥`, 'pg', `${i}_${k}`, 's', s.gold < pCost(i, p.g)) : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
+    b = `<p class="dim">거점마다 경험치 +${pc(LAND.post.xp)}, 금화 +${pc(LAND.post.gold)}와 매분 수입이 생깁니다. 수비를 한 단계 강화할 때마다 수비병이 ${pc(POST.up)}씩 강해지고, ${POST.more}단계까지는 한 명씩 늘어납니다. <b>빼앗기면 강화 단계가 사라집니다.</b></p>${flagKey()}<div class="stack">${byLv((r, i) => `<div class="li"><div class="m"><b>${r.n}</b> <span class="dim">레벨 ${r.lv[0]}~${r.lv[1]}</span>${s.posts[i].map((p, k) => `<div class="row sp" style="min-height:34px"><span>${POSTN[k]} · ${own(p.o)} ${sideTag(p.o, i)}${p.o === 'player' ? ` · 수비 ${p.g}단계` : ''}</span>${p.o === 'player' && p.g < POST.max ? btn(`강화 ${fmt(pCost(i, p.g))}냥`, 'pg', `${i}_${k}`, 's', s.gold < pCost(i, p.g)) : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   else
     b =
       ['세가', '구파일방', '마교']

@@ -1,27 +1,31 @@
 // 8개 지역 · 5대 던전(각 3층) · 4대 마굴(각 2층) · 공성 맵
 // 여기 적힌 레벨은 기본 배치다. 새 게임과 환생 때 setWorld가 지역끼리 바꿔 끼운다. 레벨은 늘 REGIONS에서 읽고 따로 적어 두지 않는다
+import WORLD from '../config/world.js';
+import LOOT from '../config/reward.js';
+import HERO from '../config/hero.js';
+import { curve } from '../core/util.js';
 export const REGIONS = [
- { id:'r0', n:'하남 낙양평야', town:'낙양성', castle:'숭산관', lv:[1,12], loc:['gaebang','sorim'], dem:['bae','cheonma'], own:'cheonma', biome:'plain', at:[.57,.45], d:'중원의 한복판. 온 강호의 소문이 모여드는 곳.' },
- { id:'r1', n:'안휘 황산', town:'합비', castle:'창궁성', lv:[11,23], loc:['namgung'], dem:['hyeol','bae'], own:'namgung', biome:'pine', at:[.74,.56], d:'기암괴석과 소나무, 운해가 어우러진 검의 고장.' },
- { id:'r2', n:'호북 동정호', town:'양양', castle:'형주성', lv:[22,34], loc:['mudang','jegal'], dem:['myeong','hyeol'], own:'jegal', biome:'lake', at:[.53,.66], d:'호수와 강줄기가 얽힌 책사와 도사의 땅.' },
- { id:'r3', n:'섬서 화산', town:'서안', castle:'동관', lv:[33,45], loc:['hwasan','jongnam'], dem:['cheonma','myeong'], own:'cheonma', biome:'plum', at:[.39,.36], d:'절벽마다 매화가 피는 검문의 요람.' },
- { id:'r4', n:'하북 요동벌', town:'북평', castle:'산해관', lv:[44,56], loc:['paeng','moyong'], dem:['hyeol','cheonma'], own:'hyeol', biome:'steppe', at:[.7,.2], d:'눈발 날리는 초원. 도객과 짐승의 땅.' },
- { id:'r5', n:'사천 촉도', town:'성도', castle:'검각', lv:[55,67], loc:['dang','ami','cheongseong'], dem:['bae','hyeol'], own:'dang', biome:'bamboo', at:[.31,.62], d:'대숲이 하늘을 가린 독과 암기의 분지.' },
- { id:'r6', n:'운남 대리', town:'대리성', castle:'창산채', lv:[66,78], loc:['jeomchang'], dem:['bae','myeong'], own:'bae', biome:'jungle', at:[.27,.84], d:'독기 어린 밀림과 이방의 신을 모신 땅.' },
- { id:'r7', n:'청해 곤륜설산', town:'서녕', castle:'옥허궁', lv:[77,90], loc:['gonryun','gongdong'], dem:['cheonma','myeong'], own:'myeong', biome:'snow', at:[.14,.36], d:'만년설 너머 십만대산이 보이는 세상의 끝.' },
+ { id:'r0', n:'하남 낙양평야', town:'낙양성', castle:'숭산관', lv:WORLD.region[0], loc:['gaebang','sorim'], dem:['bae','cheonma'], own:'cheonma', biome:'plain', at:[.57,.45], d:'중원의 한복판. 온 강호의 소문이 모여드는 곳.' },
+ { id:'r1', n:'안휘 황산', town:'합비', castle:'창궁성', lv:WORLD.region[1], loc:['namgung'], dem:['hyeol','bae'], own:'namgung', biome:'pine', at:[.74,.56], d:'기암괴석과 소나무, 운해가 어우러진 검의 고장.' },
+ { id:'r2', n:'호북 동정호', town:'양양', castle:'형주성', lv:WORLD.region[2], loc:['mudang','jegal'], dem:['myeong','hyeol'], own:'jegal', biome:'lake', at:[.53,.66], d:'호수와 강줄기가 얽힌 책사와 도사의 땅.' },
+ { id:'r3', n:'섬서 화산', town:'서안', castle:'동관', lv:WORLD.region[3], loc:['hwasan','jongnam'], dem:['cheonma','myeong'], own:'cheonma', biome:'plum', at:[.39,.36], d:'절벽마다 매화가 피는 검문의 요람.' },
+ { id:'r4', n:'하북 요동벌', town:'북평', castle:'산해관', lv:WORLD.region[4], loc:['paeng','moyong'], dem:['hyeol','cheonma'], own:'hyeol', biome:'steppe', at:[.7,.2], d:'눈발 날리는 초원. 도객과 짐승의 땅.' },
+ { id:'r5', n:'사천 촉도', town:'성도', castle:'검각', lv:WORLD.region[5], loc:['dang','ami','cheongseong'], dem:['bae','hyeol'], own:'dang', biome:'bamboo', at:[.31,.62], d:'대숲이 하늘을 가린 독과 암기의 분지.' },
+ { id:'r6', n:'운남 대리', town:'대리성', castle:'창산채', lv:WORLD.region[6], loc:['jeomchang'], dem:['bae','myeong'], own:'bae', biome:'jungle', at:[.27,.84], d:'독기 어린 밀림과 이방의 신을 모신 땅.' },
+ { id:'r7', n:'청해 곤륜설산', town:'서녕', castle:'옥허궁', lv:WORLD.region[7], loc:['gonryun','gongdong'], dem:['cheonma','myeong'], own:'myeong', biome:'snow', at:[.14,.36], d:'만년설 너머 십만대산이 보이는 세상의 끝.' },
 ];
 export const DUNGEONS = [
- { id:'d0', n:'낙양 지하묘역', reg:0, lv:[8,20], fac:['gaebang','sorim','bae'], lord:'bae12', q:'낙양 지하묘역', theme:'tomb', d:'파헤쳐진 옛 왕후들의 무덤.' },
- { id:'d1', n:'검총', reg:2, lv:[24,38], fac:['mudang','namgung','hyeol'], lord:'hyeol12', q:'검총의 주인', theme:'sword', d:'주인 잃은 검 만 자루가 꽂힌 검의 무덤.' },
- { id:'d2', n:'진시황릉', reg:3, lv:[38,54], fac:['jongnam','jegal','cheonma'], lord:'cheonma13', q:'황제의 무덤', theme:'imperial', d:'수은의 강이 흐르는 황제의 지하궁전.' },
- { id:'d3', n:'만독굴', reg:5, lv:[56,72], fac:['dang','cheongseong','bae'], lord:'bae13', q:'만독굴', theme:'poison', d:'당가조차 봉인한 천 가지 독의 둥지.' },
- { id:'d4', n:'북해빙궁', reg:7, lv:[78,94], fac:['gonryun','moyong','myeong'], lord:'myeong12', q:'얼어붙은 궁전', theme:'ice', d:'얼음 속에 잠든 고대 무림의 궁전.' },
+ { id:'d0', n:'낙양 지하묘역', reg:0, lv:WORLD.den.d0, fac:['gaebang','sorim','bae'], lord:'bae12', q:'낙양 지하묘역', theme:'tomb', d:'파헤쳐진 옛 왕후들의 무덤.' },
+ { id:'d1', n:'검총', reg:2, lv:WORLD.den.d1, fac:['mudang','namgung','hyeol'], lord:'hyeol12', q:'검총의 주인', theme:'sword', d:'주인 잃은 검 만 자루가 꽂힌 검의 무덤.' },
+ { id:'d2', n:'진시황릉', reg:3, lv:WORLD.den.d2, fac:['jongnam','jegal','cheonma'], lord:'cheonma13', q:'황제의 무덤', theme:'imperial', d:'수은의 강이 흐르는 황제의 지하궁전.' },
+ { id:'d3', n:'만독굴', reg:5, lv:WORLD.den.d3, fac:['dang','cheongseong','bae'], lord:'bae13', q:'만독굴', theme:'poison', d:'당가조차 봉인한 천 가지 독의 둥지.' },
+ { id:'d4', n:'북해빙궁', reg:7, lv:WORLD.den.d4, fac:['gonryun','moyong','myeong'], lord:'myeong12', q:'얼어붙은 궁전', theme:'ice', d:'얼음 속에 잠든 고대 무림의 궁전.' },
 ];
 export const DENS = [
- { id:'m0', n:'배교 고독마굴', reg:1, lv:[18,30], fac:['bae'], tough:2, q:'고독마굴 토벌', theme:'poison', d:'살아있는 자를 제물로 고독을 키우는 굴.' },
- { id:'m1', n:'혈교 혈마굴', reg:4, lv:[46,60], fac:['hyeol'], q:'혈마굴의 피', theme:'blood', d:'피가 강을 이룬 강시의 산실.' },
- { id:'m2', n:'명교 성화마굴', reg:6, lv:[68,82], fac:['myeong'], q:'꺼지지 않는 성화', theme:'fire', d:'꺼지지 않는 성화가 용암으로 흐른다.' },
- { id:'m3', n:'천마 심마굴', reg:7, lv:[88,99], fac:['cheonma'], apart:1, q:'천마를 베다', theme:'demon', d:'천마가 태어난 곳. 이곳을 살아 나온 자는 없다.' },
+ { id:'m0', n:'배교 고독마굴', reg:1, lv:WORLD.den.m0, fac:['bae'], q:'고독마굴 토벌', theme:'poison', d:'살아있는 자를 제물로 고독을 키우는 굴.' },
+ { id:'m1', n:'혈교 혈마굴', reg:4, lv:WORLD.den.m1, fac:['hyeol'], q:'혈마굴의 피', theme:'blood', d:'피가 강을 이룬 강시의 산실.' },
+ { id:'m2', n:'명교 성화마굴', reg:6, lv:WORLD.den.m2, fac:['myeong'], q:'꺼지지 않는 성화', theme:'fire', d:'꺼지지 않는 성화가 용암으로 흐른다.' },
+ { id:'m3', n:'천마 심마굴', reg:7, lv:WORLD.den.m3, fac:['cheonma'], apart:1, q:'천마를 베다', theme:'demon', d:'천마가 태어난 곳. 이곳을 살아 나온 자는 없다.' },
 ];
 // ── 지역 레벨 섞기 ──
 // 배치(ord)는 레벨이 낮은 자리부터 적은 지역 번호다. 던전과 마굴은 제자리에서 그 지역의 레벨을 따라간다
@@ -31,7 +35,7 @@ const HOLD = REGIONS.map((_, i) => [...DUNGEONS, ...DENS].find(d => d.reg === i 
 let cur = BASE; const okOrd = o => Array.isArray(o) && o.length === 8 && BASE.every(i => o.includes(i));
 export function setWorld(ord, gate = 7) { cur = okOrd(ord) ? ord : BASE; cur.forEach((r, k) => { REGIONS[r].lv = RLV[k]; REGIONS[r].tier = k; HOLD[r].lv = HLV[k]; }); DEEP.reg = REGIONS[gate] ? gate : 7; }
 // 주인을 혼자 상대해 이길 만한 레벨(직접 싸워 보고 정했다). tough는 그 레벨로도 모자라는 던전에 더한다
-export const wantLv = d => d.lv[1] - 2 + (d.tough || 0);
+export const wantLv = d => d.lv[1] - WORLD.want + (WORLD.tough[d.id] || 0);
 export const nth = k => REGIONS[cur[k]], hold = k => HOLD[cur[k]], byLv = f => cur.map(i => f(REGIONS[i], i));
 export const fitReg = lv => cur[Math.max(0, RLV.filter(l => l[0] <= lv).length - 1)]; // 이 레벨에 맞는 지역의 번호
 export const newWorld = not => { let o; do { o = [...BASE]; for (let i = 7; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } } while (o[0] === not); return o; };
@@ -82,38 +86,37 @@ export const NPCS = [
 const land = k => nth(k).n.split(' ').at(-1), dun = (id, k, rw, D = () => hold(k)) => ({ id, get n() { return D().q; }, get d() { const d = D(); return `${d.n} 최하층의 ${d.id[0] === 'm' ? '주인을' : '우두머리를'} 처치하자. 권장 레벨은 ${wantLv(d)} 이상이다.`; }, t: 'dungeon', get k() { return D().id; }, c: 1, rw });
 // id는 저장에 남으므로 바꾸지 않는다. 순서를 바꾸거나 사이에 끼우는 것은 괜찮다: 마치지 않은 것 가운데 맨 앞을 다음 임무로 준다
 export const QUESTS = [
- { id:'kill', n:'강호의 첫걸음', get d() { return `${nth(0).town} 밖으로 나가 적을 쓰러뜨리자. 밖에서 [전투]를 켜면 알아서 싸운다.`; }, t:'kill', c:4, rw:{ gold:300, gem:60, hp1:20 } },
- { id:'equip', n:'쓸 만한 무기', d:'객점 앞 상인이나 전리품으로 장비를 3개 이상 착용하자.', t:'equip', c:3, rw:{ gold:500, wen:3, aen:6 } },
- { id:'enh', n:'대장장이의 망치', d:'마을 대장장이를 찾아가 강화를 3회 시도하자.', t:'enh', c:3, rw:{ gem:120 } },
- { id:'gacha', n:'하늘이 점지한 물건', d:'마을의 천기 뽑기상에게 뽑기를 1회 해 보자. 원보는 임무와 정예·우두머리에게서 얻는다.', t:'gacha', c:1, rw:{ gem:200, haste:3 } },
- { id:'demon', n:'마교의 그림자', d:'사대마교 소속 적을 12명 처치하자. 마교를 치면 문파 공헌패가 나온다.', t:'demon', c:12, rw:{ gold:3000, manual:1, herb:2 } },
- { id:'sect', n:'천하무공을 찾아서', d:'마을의 문파 연락관에게 공헌패를 바쳐 한 문파나 세가의 평판 100을 쌓고, 그곳의 무공을 하나 배우자.', t:'sect', c:1, rw:{ gem:150, manual:2 } },
- { id:'elite', n:'정예 사냥', d:'이름 앞에 ◆가 붙은 정예 적을 3명 처치하자.', t:'elite', c:3, rw:{ gem:150, brave:3 } },
- { id:'post', n:'깃발을 꽂아라', d:'지도에서 붉은 깃발의 거점을 골라 수비병을 모두 쓰러뜨리고 점령하자.', t:'post', c:1, rw:{ gold:8000, gem:200 } },
- { id:'boss', n:'우두머리의 목', d:'지역 우두머리를 1명 처치하자.', t:'boss', c:1, rw:{ gem:250, bwen:1, baen:2 } },
- { id:'lv14', get n() { return `${land(1)} 가는 길`; }, get d() { return `레벨 14를 달성하자. 이쯤이면 ${nth(1).n}에서도 싸울 만하다.`; }, t:'level', c:14, rw:{ gold:15000, wen:3, hp2:20 } },
- dun('dun0', 0, { gem:300, prot:1 }),
- dun('dun1', 1, { gem:350, manual:3 }),
- { id:'castle1', n:'성주의 꿈', d:'마을의 공성 모집관에게 군량을 모아 주고, 공성전에서 이겨 성을 하나 차지하자.', t:'castle', c:1, rw:{ gem:600, prot:2, gold:50000 } },
- { id:'lv25', get n() { return `${land(2)} 가는 길`; }, get d() { return `레벨 25를 달성하자. 다음에 갈 곳은 ${nth(2).n}이다.`; }, t:'level', c:25, rw:{ gem:200, hp2:30 } },
- dun('dun2', 2, { gem:400, bwen:2 }),
- { id:'friend', n:'강호의 벗', d:'세 개 세력과 [우호] 이상이 되자.', t:'friend', c:3, rw:{ gem:300, herb:10 } },
- dun('dun3', 3, { gem:500, prot:2 }),
- dun('dun4', 4, { gem:600, manual:5 }),
- { id:'castle3', n:'세 개의 성', d:'성을 3개 보유하자.', t:'castles', c:3, rw:{ gem:1000, prot:3 } },
- dun('dun5', 5, { gem:700, bwen:3 }),
- dun('dun6', 6, { gem:800, manual:8 }),
- dun('dun7', 7, { gem:1000, prot:5 }),
- dun('deep', 8, { gem:2000, manual:15 }, () => DEEP),
- { id:'castle8', n:'천하제일', d:'여덟 성을 모두 차지해 천하를 통일하자.', t:'castles', c:8, rw:{ gem:5000 } },
- { id:'tower30', n:'비무대의 이름', d:'천하비무대 30층을 돌파하자. 메뉴의 [비무]에서 도전한다.', t:'tower', c:30, rw:{ gem:2000, prot:5 } },
- { id:'reborn', n:'낡은 껍질을 벗다', d:'레벨 99에 이르러 환골탈태하자.', t:'reb', c:1, rw:{ gem:3000, manual:10 } },
- { id:'tower100', n:'고금제일인', d:'천하비무대 100층을 돌파하자.', t:'tower', c:100, rw:{ gem:20000 } },
+ { id:'kill', n:'강호의 첫걸음', get d() { return `${nth(0).town} 밖으로 나가 적을 쓰러뜨리자. 밖에서 [전투]를 켜면 알아서 싸운다.`; }, t:'kill', c:4, rw:LOOT.quest.kill },
+ { id:'equip', n:'쓸 만한 무기', d:'객점 앞 상인이나 전리품으로 장비를 3개 이상 착용하자.', t:'equip', c:3, rw:LOOT.quest.equip },
+ { id:'enh', n:'대장장이의 망치', d:'마을 대장장이를 찾아가 강화를 3회 시도하자.', t:'enh', c:3, rw:LOOT.quest.enh },
+ { id:'gacha', n:'하늘이 점지한 물건', d:'마을의 천기 뽑기상에게 뽑기를 1회 해 보자. 원보는 임무와 정예·우두머리에게서 얻는다.', t:'gacha', c:1, rw:LOOT.quest.gacha },
+ { id:'demon', n:'마교의 그림자', d:'사대마교 소속 적을 12명 처치하자. 마교를 치면 문파 공헌패가 나온다.', t:'demon', c:12, rw:LOOT.quest.demon },
+ { id:'sect', n:'천하무공을 찾아서', d:'마을의 문파 연락관에게 공헌패를 바쳐 한 문파나 세가의 평판 100을 쌓고, 그곳의 무공을 하나 배우자.', t:'sect', c:1, rw:LOOT.quest.sect },
+ { id:'elite', n:'정예 사냥', d:'이름 앞에 ◆가 붙은 정예 적을 3명 처치하자.', t:'elite', c:3, rw:LOOT.quest.elite },
+ { id:'post', n:'깃발을 꽂아라', d:'지도에서 붉은 깃발의 거점을 골라 수비병을 모두 쓰러뜨리고 점령하자.', t:'post', c:1, rw:LOOT.quest.post },
+ { id:'boss', n:'우두머리의 목', d:'지역 우두머리를 1명 처치하자.', t:'boss', c:1, rw:LOOT.quest.boss },
+ { id:'lv14', get n() { return `${land(1)} 가는 길`; }, get d() { return `레벨 14를 달성하자. 이쯤이면 ${nth(1).n}에서도 싸울 만하다.`; }, t:'level', c:14, rw:LOOT.quest.lv14 },
+ dun('dun0', 0, LOOT.quest.dun0),
+ dun('dun1', 1, LOOT.quest.dun1),
+ { id:'castle1', n:'성주의 꿈', d:'마을의 공성 모집관에게 군량을 모아 주고, 공성전에서 이겨 성을 하나 차지하자.', t:'castle', c:1, rw:LOOT.quest.castle1 },
+ { id:'lv25', get n() { return `${land(2)} 가는 길`; }, get d() { return `레벨 25를 달성하자. 다음에 갈 곳은 ${nth(2).n}이다.`; }, t:'level', c:25, rw:LOOT.quest.lv25 },
+ dun('dun2', 2, LOOT.quest.dun2),
+ { id:'friend', n:'강호의 벗', d:'세 개 세력과 [우호] 이상이 되자.', t:'friend', c:3, rw:LOOT.quest.friend },
+ dun('dun3', 3, LOOT.quest.dun3),
+ dun('dun4', 4, LOOT.quest.dun4),
+ { id:'castle3', n:'세 개의 성', d:'성을 3개 보유하자.', t:'castles', c:3, rw:LOOT.quest.castle3 },
+ dun('dun5', 5, LOOT.quest.dun5),
+ dun('dun6', 6, LOOT.quest.dun6),
+ dun('dun7', 7, LOOT.quest.dun7),
+ dun('deep', 8, LOOT.quest.deep, () => DEEP),
+ { id:'castle8', n:'천하제일', d:'여덟 성을 모두 차지해 천하를 통일하자.', t:'castles', c:8, rw:LOOT.quest.castle8 },
+ { id:'tower30', n:'비무대의 이름', d:'천하비무대 30층을 돌파하자. 메뉴의 [비무]에서 도전한다.', t:'tower', c:30, rw:LOOT.quest.tower30 },
+ { id:'reborn', n:'낡은 껍질을 벗다', d:'레벨 99에 이르러 환골탈태하자.', t:'reb', c:1, rw:LOOT.quest.reborn },
+ { id:'tower100', n:'고금제일인', d:'천하비무대 100층을 돌파하자.', t:'tower', c:100, rw:LOOT.quest.tower100 },
 ];
 export const QNAME = { gold:'금화', gem:'원보' };
-export const MAXLV = 99;
-// 20레벨까지는 금방, 그 뒤로는 레벨의 3.7제곱으로 가팔라진다
+export const MAXLV = HERO.maxLv;
 // 다음 레벨까지 잡아야 할 같은 레벨 적의 수 × 그 경험치
-export const xpNeed = L => Math.round((L <= 20 ? 8 + 900 * Math.pow(L / 20, 1.6) : 908 * Math.pow(L / 20, 2.5)) * mobXp(L));
-export const mobXp = m => 10 + 4 * m + .6 * m * m;
+const X = HERO.xp; export const xpNeed = L => Math.round((L <= X.at ? X.base + X.n * Math.pow(L / X.at, X.pow) : X.after * Math.pow(L / X.at, X.afterPow)) * mobXp(L));
+export const mobXp = m => curve(LOOT.xp, m);
 export const POSTN = ['서로군', '동로군', '중로군']; // 거점 이름

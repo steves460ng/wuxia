@@ -8,7 +8,7 @@ import { skGlyph, stGlyph } from '../src/ui/glyph.js';
 import { ACTS, keyName } from '../src/core/keys.js';
 import { ST, RAR, GACHA, FORMS, PETS, PITY, enhChance, MAX_ENH } from '../src/data/items.js';
 const root = new URL('../', import.meta.url);
-const traits = [...readFileSync(new URL('src/game/tower.js', root), 'utf8').matchAll(/h: '(.)', n: '([^']+)', d: '([^']+)', c: '([^']+)'/g)].map(m => m.slice(1).map((x, i) => i === 2 ? x.replace(/\d+% /, '크게 ') : x));
+const traits = [...readFileSync(new URL('src/game/tower.js', root), 'utf8').matchAll(/h: '(.)', n: '([^']+)', d: '([^']+)'.*?, c: '([^']+)'/g)].map(m => m.slice(1).map((x, i) => i === 2 ? x.replace(/N% /, '크게 ') : x));
 const F = n => n.toLocaleString('ko-KR'), have = new Set(readdirSync(new URL('manual/img', root))), size = f => { const b = readFileSync(new URL('manual/img/' + f, root)); return b.toString('latin1', 12, 16) === 'VP8 ' ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : (() => { throw Error('크기를 읽을 수 없는 그림: ' + f); })(); };
 const img = (n, alt, c = '') => { const f = n + '.webp'; if (!have.has(f)) throw Error('그림 없음: ' + f); const [w, h] = size(f); return `<img src="img/${f}" width="${w}" height="${h}" alt="${alt}" loading="lazy"${c ? ` class="${c}"` : ''}>`; };
 const wide = (n, cap) => `<figure class="wide">${img(n, cap)}<figcaption>${cap}</figcaption></figure>`;

@@ -11,6 +11,10 @@ export const rnd = (a, b) => a + R() * (b - a);
 export const rint = (a, b) => Math.floor(rnd(a, b + 1));
 export const pick = a => a[Math.floor(R() * a.length)];
 export const chance = p => R() < p;
+// 설정의 [밑값, 레벨마다, 레벨의 제곱마다]와 [밑값, 제곱마다], [최소, 최대](둘이 같으면 난수를 쓰지 않는다)
+export const curve = ([a, b, c = 0], x) => a + b * x + c * x * x;
+export const square = ([a, b], x) => a + x ** 2 * b;
+export const span = ([a, b]) => a === b ? a : rnd(a, b);
 export function weighted(list, w = x => x.w) {
   let s = 0; for (const x of list) s += w(x);
   let r = R() * s; for (const x of list) { r -= w(x); if (r <= 0) return x; }
